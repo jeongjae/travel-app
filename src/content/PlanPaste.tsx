@@ -6,6 +6,7 @@ import type { ContentRepository } from '../repository';
 import { buildPlanPreview, canSavePreview, type ExistingTrip, type PlanPreview } from '../plan-import/preview';
 import { ChosenList } from './ChosenList';
 import { readPrepDraft } from './prep-state';
+import { hasDraftContent, prepRecordInput } from './prep-store';
 import { collectPlaceCandidates, joinSpans, type CatalogPlace, type CatalogRegion } from '../plan-update';
 import { PlaceEditStage, PlaceFlow, PlaceStage, type EditDone, type StageDone } from './PlaceStage';
 import { UpdatePreview } from './UpdatePreview';
@@ -149,6 +150,9 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
   const [created, setCreated] = useState<{ tripId: string; resultText: string; file: CheckedPlanFile } | null>(null);
   const savingRef = useRef(false);
   const [draft] = useState(readPrepDraft);
+  /** 지금 준비 자료를 새 여행에 함께 남길지(초안이 있을 때만 보인다, 기본 켬). */
+  const [keepPrep, setKeepPrep] = useState(true);
+  const draftToKeep = hasDraftContent(draft) ? draft : undefined;
   const currentPlan = useLiveQuery(
     () => (current ? repo.plan(current.header.tripId, current.header.currentPlanVersionId) : undefined),
     [current?.header.tripId, current?.header.currentPlanVersionId],
@@ -226,8 +230,16 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
     setError('');
     try {
       const { trip } = preview;
+      const prepRecord =
+        keepPrep && draftToKeep
+          ? { prepRecord: prepRecordInput(draftToKeep, trip.header.tripId, crypto.randomUUID()) }
+          : {};
       await repo.execute(
-        command(trip.header.tripId, 'CreateTrip', { header: trip.header, initialPlan: trip.initialPlan }),
+        command(trip.header.tripId, 'CreateTrip', {
+          header: trip.header,
+          initialPlan: trip.initialPlan,
+          ...prepRecord,
+        }),
       );
       const resultText = `활동 ${preview.activityCount}개 · 숙소 ${preview.stayCount}곳`;
       const hasPlaces = collectPlaceCandidates(preview.file, { places: [], regions: [] }).candidates.length > 0;
@@ -396,6 +408,12 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
                   onChange={(event) => setConfirmedDuplicate(event.target.checked)}
                 />
                 같은 이름의 여행이 있습니다. 새 여행으로 하나 더 만듭니다
+              </label>
+            ) : null}
+            {preview.state === 'ready' && draftToKeep ? (
+              <label>
+                <input type="checkbox" checked={keepPrep} onChange={(event) => setKeepPrep(event.target.checked)} />
+                지금 준비 자료(답·가이드·고른 것)를 이 여행에 함께 남기기
               </label>
             ) : null}
             {preview.state === 'ready' ? (

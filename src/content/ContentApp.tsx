@@ -22,6 +22,7 @@ import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { PlanBriefDialog } from './PlanBrief';
+import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
@@ -76,11 +77,29 @@ const tabs = [
   '가져오기 기록',
   '더보기',
   '계획 버전',
+  '이 여행의 준비 자료',
 ] as const;
 type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
-const moreTabs: readonly Tab[] = ['더보기', '준비·회화', '예약·할 일', '변경안', '지도', '계획 버전', '가져오기 기록'];
-const moreItems = ['준비·회화', '예약·할 일', '변경안', '지도', '계획 버전', '가져오기 기록'] as const;
+const moreTabs: readonly Tab[] = [
+  '더보기',
+  '준비·회화',
+  '예약·할 일',
+  '변경안',
+  '지도',
+  '계획 버전',
+  '가져오기 기록',
+  '이 여행의 준비 자료',
+];
+const moreItems = [
+  '준비·회화',
+  '예약·할 일',
+  '변경안',
+  '지도',
+  '계획 버전',
+  '가져오기 기록',
+  '이 여행의 준비 자료',
+] as const;
 export function ContentApp() {
   const [recovery, setRecovery] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -1295,6 +1314,15 @@ export function ContentApp() {
                 proposals={proposals}
                 onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
               />
+            ) : null}
+            {tab === '이 여행의 준비 자료' && header ? (
+              <section className="more-page">
+                <button className="back-to-more" onClick={() => openTab('더보기')}>
+                  더보기로
+                </button>
+                <h2>이 여행의 준비 자료</h2>
+                <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
+              </section>
             ) : null}
             {tab === '가져오기 기록' ? (
               <section>
