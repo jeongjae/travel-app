@@ -41,7 +41,7 @@
 | 새 E2E `tests/e2e/prep-library.spec.ts` | desktop·mobile: 저장→불러오기→반영→이름 바꾸기→덮어쓰기→Esc→파일→삭제→CL-50 안내 / 판 충돌(두 창) / 새 여행+기록→더보기 보기→보관함 복사→초안 불러오기 / 체크 끄면 기록 없음. desktop만: 판 2→3 실제 브라우저 |
 | `pnpm run check` | 통과(804 통과·1 건너뜀) |
 | `pnpm run test:e2e:all` | 4묶음 103·97·98·4 통과, **1 실패**(mobile 보관함 시험의 새 메뉴 위치 검사 x=-18.6). 실행 중에 2번 CSS를 고쳐 실행 시작 때의 빌드에 반영되지 않은 탓. 다시 빌드해 `prep-library`·`action-menu` 시험을 desktop·mobile로 다시 돌려 10 통과·2 건너뜀. 전체 재판정은 CI |
-| CI | CI_RESULT |
+| CI | 통과 — run 46602260756(`5c2e85f`): static·chromium 1~3·webkit 모두 success(전체 E2E 포함) |
 | 캡처 `docs/design/p02-2/` | PC(`-pc`)·390px(`-m`) 각 6장: `save`(저장 이름 칸) · `list`(목록과 `⋯` 메뉴) · `load-preview`(불러오기 미리보기) · `delete-confirm`(삭제 확인) · `new-trip-check`(새 여행 체크) · `trip-record`(이 여행의 준비 자료). 가상 하코다테·후쿠오카 고정 자료 |
 
 ## 미확인
