@@ -22,8 +22,11 @@ import {
 } from './planning.ts';
 import { canonicalJson, digestBytes, parseStrictJson } from './json.ts';
 import { timeRangeReversal } from './time.ts';
+import { tripPrepRecordInputSchema } from './prep.ts';
 
 const packageInput = z.strictObject({ packageId: id, packageDigest: sha256 });
+// T-P2-2a: 새 여행과 같은 트랜잭션에 남기는 준비 기록 1건(선택).
+const prepRecordInput = { prepRecord: tripPrepRecordInputSchema.optional() };
 const update = { expectedDomainRevision: uint };
 type InputRow<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 // Storage-assigned sequence/timestamps/actor must not enter caller fingerprints.
@@ -63,9 +66,10 @@ export const commandSchema = z.discriminatedUnion('kind', [
     z.strictObject({
       header: tripHeaderSchema,
       initialPlan: planVersionSchema.omit({ commitSeq: true, createdAt: true }),
+      ...prepRecordInput,
     }),
   ),
-  command('ImportNewTrip', packageInput),
+  command('ImportNewTrip', packageInput.extend(prepRecordInput)),
   command('EditContentSection', z.strictObject({ target: contentBase, section: sectionSchema }), update),
   command('UpdateContent', z.strictObject({ expectedRevisionId: id, content: contentInputSchema }), update),
   command(
@@ -172,7 +176,8 @@ export async function commandFingerprint(raw: unknown) {
   return digestBytes(new TextEncoder().encode(canonicalJson(validateCommand(raw))));
 }
 
-export const exchangeCollections = [
+/** 판 2 백업·이행 패키지에 반드시 있는 여행 단위 표. */
+export const coreCollections = [
   'trip_headers',
   'content_heads',
   'content_revisions',
@@ -189,6 +194,13 @@ export const exchangeCollections = [
   'proposal_revisions',
   'command_receipts',
 ] as const;
+/** 여행 단위 표 전체(행마다 `tripId`). 판 3 백업에는 모두 있고, 판 2 백업에는 `trip_prep_records`가 없다. */
+export const exchangeCollections = [...coreCollections, 'trip_prep_records'] as const;
+/** 공간 단위 표(여행에 속하지 않음). 판 3 백업에만 있다. */
+export const spaceCollections = ['prep_library'] as const;
+export const archiveCollections = [...exchangeCollections, ...spaceCollections] as const;
+export type ArchiveCollection = (typeof archiveCollections)[number];
+export const BACKUP_VERSION = 3;
 export const LIMITS = {
   zipBytes: 256 * 1024 ** 2,
   uncompressedBytes: 512 * 1024 ** 2,
@@ -210,7 +222,7 @@ export const fileEntrySchema = z
     role: z.enum(['records', 'asset', 'report']),
     byteLength: uint,
     sha256,
-    collection: z.enum(exchangeCollections).optional(),
+    collection: z.enum(archiveCollections).optional(),
     recordCount: uint.optional(),
   })
   .superRefine((f, ctx) => {
@@ -242,7 +254,6 @@ const source = z.strictObject({
   normalizationVersion: text,
 });
 const common = {
-  version: z.literal(2),
   domainSchemaVersion: z.literal(2),
   createdAt: instant,
   files: z.array(fileEntrySchema).max(LIMITS.files),
@@ -252,6 +263,8 @@ export const manifestSchema = z
     z.strictObject({
       ...common,
       format: z.literal('travel-app-package'),
+      // 패키지 판은 그대로 2다. 준비 기록 파일은 있을 때만 담는다.
+      version: z.literal(2),
       packageId: id,
       purpose: z.enum(['migration', 'trip-transfer']),
       source,
@@ -260,12 +273,17 @@ export const manifestSchema = z
     z.strictObject({
       ...common,
       format: z.literal('travel-app-backup'),
+      version: z.union([z.literal(2), z.literal(3)]),
       snapshotId: id,
       cutSeq: uint,
       tripIds: z.array(id),
     }),
   ])
   .superRefine((m, ctx) => {
+    const allowed = allowedCollections(m);
+    if (m.files.some((f) => f.collection !== undefined && !allowed.includes(f.collection))) {
+      ctx.addIssue({ code: 'custom', path: ['files'], message: '이 판에서 허용하지 않는 collection입니다.' });
+    }
     if (new Set(m.files.map((f) => f.path.toLowerCase())).size !== m.files.length) {
       ctx.addIssue({ code: 'custom', path: ['files'], message: '중복/대소문자 충돌 경로.' });
     }
@@ -279,6 +297,18 @@ export const manifestSchema = z
       ctx.addIssue({ code: 'custom', path: ['files'], message: '해제 크기/레코드 합계 한도 초과.' });
     }
   });
+type ManifestKind = { format: 'travel-app-package' | 'travel-app-backup'; version: number };
+/** 판별 파일에 반드시 있어야 하는 collection. */
+export function requiredCollections(m: ManifestKind): readonly ArchiveCollection[] {
+  return m.format === 'travel-app-backup' && m.version === 3 ? archiveCollections : coreCollections;
+}
+/** 판별 파일에 들어올 수 있는 collection. 패키지는 준비 기록만 선택으로, 보관함은 판 3 백업에만. */
+export function allowedCollections(m: ManifestKind): readonly ArchiveCollection[] {
+  if (m.format === 'travel-app-backup') {
+    return m.version === 3 ? archiveCollections : coreCollections;
+  }
+  return exchangeCollections;
+}
 export const sourceExtractSchema = z.strictObject({
   format: z.literal('travel-app-source-extract'),
   version: z.literal(1),

@@ -24,6 +24,7 @@ import {
   type LastAnswers,
 } from '../plan-import/prep-helpers';
 import { GuidePanel } from './GuidePanel';
+import type { ContentRepository } from '../storage/content-repository';
 import { usePrepState } from './prep-state';
 import { Modal } from './ui';
 
@@ -87,7 +88,7 @@ async function copyText(text: string) {
   await navigator.clipboard.writeText(text);
 }
 
-export function PlanBriefDialog({ onClose }: { onClose: () => void }) {
+export function PlanBriefDialog({ repo, onClose }: { repo: ContentRepository; onClose: () => void }) {
   const { prep, setPrep, discard, saveFailed, discardedNotice } = usePrepState();
   const answers = prep.answers;
   const [status, setStatus] = useState('');
@@ -274,7 +275,7 @@ export function PlanBriefDialog({ onClose }: { onClose: () => void }) {
           <textarea rows={3} value={answers.notes ?? ''} onChange={(event) => update({ notes: event.target.value })} />
         </label>
       </details>
-      <GuidePanel prep={prep} onChange={setPrep} copy={copy} />
+      <GuidePanel repo={repo} prep={prep} onChange={setPrep} copy={copy} />
       <h3 id="brief-preview-heading" tabIndex={-1}>
         요청서 미리보기
       </h3>

@@ -1,5 +1,5 @@
 import Dexie, { type IndexableType } from 'dexie';
-import { canonicalJson, digestBytes, exchangeCollections, LIMITS } from '../contracts/v2/index.ts';
+import { archiveCollections, canonicalJson, digestBytes, exchangeCollections, LIMITS } from '../contracts/v2/index.ts';
 import { blankRows } from '../transfer/package.ts';
 import {
   backupPackageRow,
@@ -35,7 +35,8 @@ type Job = {
   error?: string;
 };
 type Snapshot = { snapshotId: string; spaceId: string; cutSeq: number; roots: BackupRows };
-const roots = ['trip_headers', 'content_heads', 'import_heads', 'proposal_heads'] as const;
+// 바뀔 수 있는 표는 기준 고정 트랜잭션 안에서 함께 읽는다(보관함 포함).
+const roots = ['trip_headers', 'content_heads', 'import_heads', 'proposal_heads', 'prep_library'] as const;
 const strip = (row: Row) => {
   const { spaceId: _, ...value } = row;
   return value;
@@ -49,7 +50,7 @@ const allTables = (db: Dexie) =>
   [
     'workspace_meta',
     'trips',
-    ...exchangeCollections,
+    ...archiveCollections,
     'asset_blobs',
     'transfer_jobs',
     'staged_rows',
@@ -64,10 +65,12 @@ const meta = async (db: Dexie) => {
 };
 const spaceRows = (db: Dexie, name: string, space: string) =>
   db.table<Row>(name).where(':id').between([space], [space, Dexie.maxKey], true, true).toArray();
+// 보관함이 있는 공간에 복원하면 공간이 바뀌어 보관함이 보이지 않게 되므로 빈 공간으로 보지 않는다.
 const isEmpty = async (db: Dexie, m: Workspace) =>
   m.mode === 'v2' &&
   (await db.table('trips').count()) === 0 &&
-  (await spaceRows(db, 'trip_headers', m.activeSpaceId)).length === 0;
+  (await spaceRows(db, 'trip_headers', m.activeSpaceId)).length === 0 &&
+  (await spaceRows(db, 'prep_library', m.activeSpaceId)).length === 0;
 const abort = (signal?: AbortSignal) => signal?.throwIfAborted();
 
 export async function createBackup(
@@ -187,7 +190,7 @@ export async function prepareRestore(
   };
   await db.table('transfer_jobs').add(job);
   try {
-    for (const n of exchangeCollections) {
+    for (const n of archiveCollections) {
       await onProgress?.(`${n} 복원 준비 중입니다.`);
       const values = n === 'import_packages' ? backup.rows[n].map((r) => backupPackageRow(r, true)) : backup.rows[n];
       for (let i = 0; i < values.length; i += 200) {
@@ -248,7 +251,7 @@ export async function activateRestore(db: Dexie, jobId: string, signal?: AbortSi
   }
   assert(job.status === 'ready', '준비가 완료된 복원만 적용할 수 있습니다.');
   const rows = blankRows();
-  for (const n of exchangeCollections) {
+  for (const n of archiveCollections) {
     rows[n] = (await spaceRows(db, n, job.spaceId)).map(strip);
   }
   rows.import_packages = rows.import_packages.map((r) => backupPackageRow(r));
@@ -380,7 +383,7 @@ export async function discardTransfer(db: Dexie, jobId: string) {
     if (job.mode === 'restore') {
       assert(job.spaceId !== m.activeSpaceId, '활성 여행을 정리할 수 없습니다.');
       await retireAssetFiles(db, (await spaceRows(db, 'asset_blobs', job.spaceId)) as Asset[]);
-      for (const n of [...exchangeCollections, 'asset_blobs']) {
+      for (const n of [...archiveCollections, 'asset_blobs']) {
         const table = db.table(n);
         const keys = await table
           .where(':id')

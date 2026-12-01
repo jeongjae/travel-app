@@ -73,7 +73,8 @@ it('S-01~20를 추가하면서 v1 원문과 영수증을 보호하고 검토 후
   await repo.activateLegacy(prepared);
   expect((await repo.meta()).mode).toBe('v2');
   expect(await db.trips.get(old.id)).toEqual(old);
-  expect(db.tables).toHaveLength(21);
+  // DB 판 3(T-P2-2a)에서 prep_library·trip_prep_records 표 2개가 늘었다(21 → 23).
+  expect(db.tables).toHaveLength(23);
   await expect(new TravelRepository(db).rename(old.id, old.revision, '덮어씀')).rejects.toThrow('읽기 전용');
 });
 it('기존 데이터가 검토 중 변경되면 전환을 취소하고 활성 영역을 유지한다', async () => {

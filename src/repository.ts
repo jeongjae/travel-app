@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { storesV2, type Workspace } from './storage/schema';
+import { storesV2, storesV3, type Workspace } from './storage/schema';
 import { reviewWorkspace } from './storage/workspace-name';
 import {
   backupSchema,
@@ -25,6 +25,8 @@ export class TravelDB extends Dexie {
     super(name);
     this.version(1).stores({ trips: 'id, name, startDate' });
     this.version(2).stores(storesV2);
+    // 판 3: 준비 자료 표 추가만. 업그레이드 함수 없음(기존 자료 변환 없음).
+    this.version(3).stores(storesV3);
   }
 }
 export class TravelRepository {
