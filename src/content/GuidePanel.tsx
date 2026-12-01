@@ -14,8 +14,11 @@ import {
   type Choice,
 } from '../guide-import/selection';
 import { GUIDE_KINDS, type GuideIssue, type GuideItem, type GuideKind, type GuideResult } from '../guide-import/types';
+import type { ContentRepository } from '../storage/content-repository';
+import { PrepLibrary } from './PrepLibrary';
 
 type Props = {
+  repo: ContentRepository;
   prep: PrepState;
   onChange: (next: PrepState) => void;
   copy: (text: string, doneMessage: string) => Promise<void>;
@@ -344,11 +347,13 @@ function GuideBrowser({ prep, onChange }: BrowserProps) {
   );
 }
 
-export function GuidePanel({ prep, onChange, copy }: Props) {
+export function GuidePanel({ repo, prep, onChange, copy }: Props) {
   const [text, setText] = useState('');
   const [result, setResult] = useState<GuideResult | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [prepFile, setPrepFile] = useState<ReadyPrepFile | null>(null);
+  /** 미리보기를 연 곳: 붙여넣기·파일이면 입력 칸 아래, 보관함이면 보관함 아래에 보인다. */
+  const [prepFromLibrary, setPrepFromLibrary] = useState(false);
   const [hint, setHint] = useState('');
   const [replacing, setReplacing] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -375,6 +380,7 @@ export function GuidePanel({ prep, onChange, copy }: Props) {
       setPending(null);
       if (prepResult.accepted) {
         setResult(null);
+        setPrepFromLibrary(false);
         setPrepFile(prepResult);
       } else {
         setResult({
@@ -455,6 +461,25 @@ export function GuidePanel({ prep, onChange, copy }: Props) {
     }
   }
 
+  const prepPreview = prepFile ? (
+    <PrepFilePreview file={prepFile} prep={prep} onApply={applyPrepFile} onCancel={() => setPrepFile(null)} />
+  ) : null;
+
+  const library = (
+    <PrepLibrary
+      repo={repo}
+      prep={prep}
+      download={downloadText}
+      onPreview={(file) => {
+        setResult(null);
+        setPending(null);
+        setPrepFromLibrary(true);
+        setPrepFile(file);
+      }}
+      preview={prepFile && prepFromLibrary ? prepPreview : null}
+    />
+  );
+
   const pasteArea = (
     <div>
       <div className="button-row prep-actions">
@@ -496,9 +521,7 @@ export function GuidePanel({ prep, onChange, copy }: Props) {
         </button>
       </div>
       {result ? <GuideProblems result={result} /> : null}
-      {prepFile ? (
-        <PrepFilePreview file={prepFile} prep={prep} onApply={applyPrepFile} onCancel={() => setPrepFile(null)} />
-      ) : null}
+      {prepFile && !prepFromLibrary ? prepPreview : null}
       {pending !== null ? (
         <div role="alert" className="notice">
           <p>고른 것이 모두 지워집니다. 다른 가이드로 바꿀까요?</p>
@@ -578,6 +601,7 @@ export function GuidePanel({ prep, onChange, copy }: Props) {
           {pasteArea}
         </>
       )}
+      {library}
     </details>
   );
 }

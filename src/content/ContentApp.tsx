@@ -1496,7 +1496,7 @@ export function ContentApp() {
           }}
         />
       ) : null}
-      {planBrief ? <PlanBriefDialog onClose={() => setPlanBrief(false)} /> : null}
+      {planBrief ? <PlanBriefDialog repo={repo} onClose={() => setPlanBrief(false)} /> : null}
       {updateExport && header ? (
         <UpdateExportDialog
           repo={repo}

@@ -76,6 +76,8 @@ export function ActionMenu({
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // 대화상자 안의 메뉴라면 Esc가 대화상자까지 닫지 않도록 기본 동작(닫기 요청)을 막는다.
+        event.preventDefault();
         setOpen(false);
         toggleRef.current?.focus();
       }

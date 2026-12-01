@@ -47,6 +47,15 @@ export default function Recovery({
   const assets = useLiveQuery(() => (tripId ? repo.assetStatus(tripId) : []), [repo, tripId], []),
     jobs = useLiveQuery(() => repo.pendingTransfers(), [repo], []),
     headers = useLiveQuery(() => repo.list(), [repo], []),
+    libraryCount = useLiveQuery(
+      () =>
+        repo.library().then(
+          (rows) => rows.length,
+          () => 0,
+        ),
+      [repo],
+      0,
+    ),
     meta = useLiveQuery(() => repo.meta(), [repo]);
   const snapshots = useLiveQuery(() => repo.pendingSnapshots(), [repo], []);
   useEffect(() => {
@@ -167,7 +176,19 @@ export default function Recovery({
         </p>
       ) : null}
       <h3>빈 저장소 전체 복원</h3>
-      <p>기존 여행이 있으면 복원하지 않습니다. 비공개 영역에서 검증하고 확인 후 여행 목록에 표시합니다.</p>
+      <p>
+        기존 여행이나 준비 자료 보관함이 있으면 복원하지 않습니다. 비공개 영역에서 검증하고 확인 후 여행 목록에
+        표시합니다.
+      </p>
+      {headers.length === 0 && libraryCount > 0 ? (
+        <div className="notice">
+          <p>
+            이 공간의 준비 자료 보관함에 {libraryCount}건이 있어 전체 복원을 할 수 없습니다. 복원하면 공간이 바뀌어
+            보관함이 보이지 않게 됩니다. → `새 빈 공간 열기`에서 복원하거나, 보관함 건을 파일로 저장해 두세요.
+          </p>
+          <button onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>새 빈 공간 열기</button>
+        </div>
+      ) : null}
       {headers.length > 0 ? (
         <div className="notice">
           <p>
