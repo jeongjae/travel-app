@@ -1,6 +1,6 @@
 # travel-app 현재 상태
 
-2026-12-01 · **AI 개편 E1·P1·E2 확인 완료. E3-1·E3-2·E3-2b·P2-1 병합(확인 대기, 일괄). P2-2a 통과·b·c 지시**
+2026-12-01 · **AI 개편 E1·P1·E2 확인 완료. E3-1·E3-2·E3-2b·P2-1 병합(확인 대기, 일괄). P2-2 a·b·c 검토 통과 — 병합 조건(사용자 백업) 대기**
 
 새 Codex 역할 세션은 먼저 [세션 인계](codex-session-handoff.md)를 읽는다.
 
@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. Claude: [T-P2-2b·c](claude-task-p02-2bc-screens.md)(같은 브랜치, [a 검토](claude-task-p02-2a-review.md) 통과). **P2-2 병합 조건: 다른 매체 백업(사용자).**
+1. 사용자: **다른 매체에 전체 백업**(P2-2 병합 조건) → Codex가 `codex/p02-2-prep-db`(`5c2e85f`, [검토](claude-task-p02-2bc-review.md)) 병합·배포(DB·백업 판 3, 되돌릴 수 없음) → E-2 확인. Claude에 걸린 일 없음.
 2. 사용자(11/27 지시): [일괄 확인 목록](batch-check-list.md)과 단계 E(E-1·E-2) 진행.
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
