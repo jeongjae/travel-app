@@ -218,6 +218,16 @@
   padding: 4px 14px;
   font-size: 14px;
 }
+.content-app .day-info-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 0;
+}
+.content-app .day-info-actions button {
+  min-height: 40px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
 .day-intro {
   margin: 12px 0 12px;
 }
@@ -573,6 +583,11 @@ body:has(.journey-bottomnav) .update-bar {
   background: var(--surface);
   box-shadow: 0 8px 28px #122b2033;
   scroll-margin-bottom: 96px;
+}
+/* 아래 공간이 모자라면 단추 위로 연다(ActionMenu가 열 때 잰다). */
+.action-menu-panel.opens-up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 .content-app .action-menu-panel button {
   justify-content: flex-start;
