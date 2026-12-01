@@ -23,6 +23,12 @@ export const storesV2 = {
   staged_rows: '[jobId+collection+rowKey],jobId',
   snapshot_jobs: 'snapshotId,spaceId',
 };
+/** DB 판 3(T-P2-2a): 준비 자료 표 2개만 더한다. 기존 표·자료는 바꾸지 않는다. */
+export const storesV3 = {
+  ...storesV2,
+  prep_library: '[spaceId+entryId],[spaceId+destination]',
+  trip_prep_records: '[spaceId+tripId+recordId],[spaceId+tripId]',
+};
 export type Workspace = {
   id: 'workspace';
   activeSpaceId: string;

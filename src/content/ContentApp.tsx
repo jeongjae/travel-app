@@ -1379,7 +1379,7 @@ export function ContentApp() {
               void action(
                 async () => {
                   const p = preview,
-                    jobId = await repo.prepareImport(p.dataset, p.assets, p.provenance);
+                    jobId = await repo.prepareImport(p.dataset, p.assets, p.provenance, p.prepRecords);
                   if (headers.some((h) => h.tripId === p.dataset.header.tripId)) {
                     setReview(await repo.reviewReimport(jobId));
                     setPreview(null);

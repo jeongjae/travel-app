@@ -5,7 +5,12 @@ import {
   contentKind,
   contentRevisionSchema,
   digestBytes,
+  archiveCollections,
+  BACKUP_VERSION,
+  coreCollections,
   exchangeCollections,
+  prepLibraryEntrySchema,
+  tripPrepRecordSchema,
   id,
   LIMITS,
   recordByteLimit,
@@ -20,12 +25,16 @@ import {
   tripHeaderSchema,
   uint,
 } from '../contracts/v2/index.ts';
-import { storesV2 } from '../storage/schema.ts';
+import { storesV3 } from '../storage/schema.ts';
 import { blankRows, readArchive, rowsDataset, type Collection } from './package.ts';
 
 export type BackupRows = Record<Collection, unknown[]>;
 export async function backupRowsFingerprint(rows: BackupRows) {
-  const ordered = Object.fromEntries(exchangeCollections.map((n) => [n, rows[n].map((r) => canonicalJson(r)).sort()]));
+  // 판 3에서 더한 표는 비어 있으면 넣지 않는다. 판 2 자료의 지문이 이전 앱과 같게 유지된다.
+  const names = archiveCollections.filter(
+    (n) => (coreCollections as readonly string[]).includes(n) || (rows[n] ?? []).length > 0,
+  );
+  const ordered = Object.fromEntries(names.map((n) => [n, rows[n].map((r) => canonicalJson(r)).sort()]));
   return digestBytes(new TextEncoder().encode(canonicalJson(ordered)));
 }
 type Row = Record<string, unknown> & { tripId: string; commitSeq?: number };
@@ -174,7 +183,7 @@ export function validateBackup(rows: BackupRows, tripIds: string[], cutSeq: numb
   }
   for (const collection of exchangeCollections) {
     const keys = new Set<string>();
-    const fields = storesV2[collection]
+    const fields = storesV3[collection]
       .split(']')[0]
       .slice(1)
       .split('+')
@@ -200,6 +209,8 @@ export function validateBackup(rows: BackupRows, tripIds: string[], cutSeq: numb
       }
     }
   }
+  rows.trip_prep_records.forEach((r) => tripPrepRecordSchema.parse(r));
+  validatePrepLibrary(rows.prep_library ?? []);
   rows.import_packages.forEach((r) => importPackage.parse(r));
   rows.import_mappings.forEach((r) => mapping.parse(r));
   rows.import_heads.forEach((r) => importHead.parse(r));
@@ -307,6 +318,21 @@ export function validateBackup(rows: BackupRows, tripIds: string[], cutSeq: numb
   }
 }
 
+/** 보관함 행: 계약 검사, 물리 공간 없음, entryId 중복 없음. 여행에 속하지 않으므로 여행 참조는 보지 않는다. */
+function validatePrepLibrary(rows: unknown[]) {
+  const keys = new Set<string>();
+  for (const raw of rows) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || 'spaceId' in raw) {
+      fail('보관함 행');
+    }
+    const entry = prepLibraryEntrySchema.parse(raw);
+    if (keys.has(entry.entryId)) {
+      fail('중복 prep_library');
+    }
+    keys.add(entry.entryId);
+  }
+}
+
 export async function buildBackup(
   rows: BackupRows,
   assets: Map<string, Uint8Array>,
@@ -318,9 +344,9 @@ export async function buildBackup(
   validateBackup(rows, tripIds, cutSeq);
   const files = new Map<string, Uint8Array>(),
     encode = (s: string) => new TextEncoder().encode(s);
-  for (const n of exchangeCollections) {
+  for (const n of archiveCollections) {
     signal?.throwIfAborted();
-    const lines = rows[n].map((r) => canonicalJson(r));
+    const lines = (rows[n] ?? []).map((r) => canonicalJson(r));
     if (lines.some((l) => encode(l).length > recordByteLimit(n))) {
       fail('단일 행 한도');
     }
@@ -345,12 +371,12 @@ export async function buildBackup(
       role: path.startsWith('records/') ? 'records' : path.startsWith('assets/') ? 'asset' : 'report',
       byteLength: bytes.length,
       sha256: await digestBytes(bytes),
-      ...(path.startsWith('records/') ? { collection, recordCount: rows[collection].length } : {}),
+      ...(path.startsWith('records/') ? { collection, recordCount: (rows[collection] ?? []).length } : {}),
     });
   }
   const manifest = manifestSchema.parse({
     format: 'travel-app-backup',
-    version: 2,
+    version: BACKUP_VERSION,
     domainSchemaVersion: 2,
     createdAt: new Date().toISOString(),
     snapshotId,

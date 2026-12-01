@@ -3,7 +3,10 @@ import { z } from 'zod';
 import {
   canonicalJson,
   digestBytes,
-  exchangeCollections,
+  archiveCollections,
+  coreCollections,
+  requiredCollections,
+  tripPrepRecordSchema,
   LIMITS,
   recordByteLimit,
   manifestSchema,
@@ -24,7 +27,9 @@ import {
   tripHeaderSchema,
   id,
   contentKind,
+  type ArchiveCollection,
   type TripDataset,
+  type TripPrepRecord,
 } from '../contracts/v2/index.ts';
 import { currentMappings } from './normalize.ts';
 import type { Provenance, ImportMapping } from '../storage/content-repository.ts';
@@ -44,10 +49,10 @@ const reportSchema = z.strictObject({
   blocking: z.array(z.string()),
 });
 const planParentSchema = planVersionSchema.omit({ days: true, items: true, legs: true, stays: true });
-export type Collection = (typeof exchangeCollections)[number];
+export type Collection = ArchiveCollection;
 export function blankRows() {
   const rows = {} as Record<Collection, unknown[]>;
-  for (const n of exchangeCollections) {
+  for (const n of archiveCollections) {
     rows[n] = [];
   }
   return rows;
@@ -112,11 +117,17 @@ export async function buildPackage(
   },
   report: unknown = {},
   mappings?: ImportMapping[],
+  prepRecords: unknown[] = [],
 ) {
   const dataset = validateTripDataset(raw),
     rows = datasetRows(dataset),
     files = new Map<string, Uint8Array>();
-  for (const collection of exchangeCollections) {
+  rows.trip_prep_records = packagePrepRecords(prepRecords, dataset.header.tripId);
+  // 준비 기록은 있을 때만 담는다. 없으면 지금까지와 같은 파일 목록이다(패키지 판 2 유지).
+  const collections: readonly Collection[] = rows.trip_prep_records.length
+    ? [...coreCollections, 'trip_prep_records']
+    : coreCollections;
+  for (const collection of collections) {
     files.set(`records/${collection}.ndjson`, encode(rows[collection].map((r) => canonicalJson(r) + '\n').join('')));
   }
   for (const c of dataset.contents) {
@@ -260,7 +271,7 @@ export async function readArchive(blob: Blob, signal?: AbortSignal) {
         report = parseStrictJson(decode(bytes), LIMITS.commandBytes);
       }
     }
-    for (const n of exchangeCollections) {
+    for (const n of requiredCollections(manifest)) {
       if (!manifest.files.some((f) => f.collection === n)) {
         throw new Error(`필수 collection 누락: ${n}`);
       }
@@ -300,6 +311,7 @@ export async function readPackage(blob: Blob, signal?: AbortSignal) {
   if (dataset.header.tripId !== manifest.tripIds[0]) {
     throw new Error('manifest 여행 불일치.');
   }
+  const prepRecords = packagePrepRecords(rows.trip_prep_records, dataset.header.tripId);
   for (const c of dataset.contents) {
     if (c.kind === 'asset') {
       const b = assets.get(c.payload.hash);
@@ -320,5 +332,16 @@ export async function readPackage(blob: Blob, signal?: AbortSignal) {
   if (encode(canonicalJson(provenance)).length + 1024 > LIMITS.provenanceBytes) {
     throw new Error('패키지 출처·대응 기준의 보관 한도를 초과했습니다. 대응표는 파일 자산으로 분리하세요.');
   }
-  return { dataset, assets, manifest, provenance };
+  return { dataset, assets, manifest, provenance, prepRecords };
+}
+/** 패키지의 준비 기록: 계약 검사, 같은 여행, recordId 중복 없음. */
+function packagePrepRecords(raw: unknown[], tripId: string): TripPrepRecord[] {
+  const records = raw.map((r) => tripPrepRecordSchema.parse(r));
+  if (records.some((r) => r.tripId !== tripId)) {
+    throw new Error('다른 여행의 준비 기록입니다.');
+  }
+  if (new Set(records.map((r) => r.recordId)).size !== records.length) {
+    throw new Error('중복 준비 기록입니다.');
+  }
+  return records;
 }

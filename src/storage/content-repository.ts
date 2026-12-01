@@ -8,6 +8,7 @@ import {
   validateCommand,
   validateImmutableTransition,
   validateTripDataset,
+  tripPrepRecordSchema,
   LIMITS,
   type Command,
   type ContentRevision,
@@ -16,8 +17,11 @@ import {
   type Proposal,
   type RevisionRef,
   type TripDataset,
+  type TripPrepRecord,
+  type PrepLibraryContent,
 } from '../contracts/v2/index';
-import { storesV2, type Stored, type Workspace } from './schema';
+import { storesV3, type Stored, type Workspace } from './schema';
+import * as prep from './prep-library';
 import { convertLegacy, legacyId, legacyCanonical } from './legacy';
 import type { Trip } from '../domain';
 import { canonicalPlanValue, comparablePlan, comparableTrip } from '../transfer/comparable';
@@ -98,6 +102,8 @@ type Prepared = {
   status: 'ready';
   dataset: TripDataset;
   provenance: Provenance;
+  /** 패키지에 담겨 온 준비 기록. 새 여행 가져오기 때만 저장한다. 판 2 이전 작업에는 없다. */
+  prepRecords?: TripPrepRecord[];
 };
 type Reviewed = Prepared & { review?: Review; choices?: Record<string, Choice>; reviewDigest?: string };
 
@@ -135,8 +141,29 @@ export class ContentRepository {
       .filter((j) => j.status !== 'succeeded')
       .map((j) => ({ jobId: j.jobId as string, status: j.status as string, mode: (j.mode ?? 'import') as string }));
   }
+  saveLibraryEntry(name: string, content: PrepLibraryContent) {
+    return prep.saveLibraryEntry(this.db, name, content);
+  }
+  overwriteLibraryEntry(entryId: string, expectedRevision: number, content: PrepLibraryContent) {
+    return prep.overwriteLibraryEntry(this.db, entryId, expectedRevision, content);
+  }
+  renameLibraryEntry(entryId: string, expectedRevision: number, name: string) {
+    return prep.renameLibraryEntry(this.db, entryId, expectedRevision, name);
+  }
+  deleteLibraryEntry(entryId: string, expectedRevision: number) {
+    return prep.deleteLibraryEntry(this.db, entryId, expectedRevision);
+  }
+  libraryEntry(entryId: string) {
+    return prep.getLibraryEntry(this.db, entryId);
+  }
+  library() {
+    return prep.listLibrary(this.db);
+  }
+  tripPrepRecords(tripId: string) {
+    return prep.tripPrepRecords(this.db, tripId);
+  }
   private tables() {
-    return Object.keys(storesV2).map((name) => this.db.table(name));
+    return Object.keys(storesV3).map((name) => this.db.table(name));
   }
   async init() {
     return this.db.transaction('rw', [this.db.table('workspace_meta'), this.db.table('trips')], async () => {
@@ -492,9 +519,25 @@ export class ContentRepository {
       true,
     );
   }
-  async prepareImport(raw: unknown, assets: Map<string, Uint8Array>, provenance: Provenance) {
+  async prepareImport(
+    raw: unknown,
+    assets: Map<string, Uint8Array>,
+    provenance: Provenance,
+    prepRecords: unknown[] = [],
+  ) {
     const dataset = validateTripDataset(raw),
       meta = await this.meta();
+    const records = prepRecords.map((record) => tripPrepRecordSchema.parse(record));
+    must(
+      records.every((record) => record.tripId === dataset.header.tripId),
+      'BROKEN_REFERENCE',
+      '다른 여행의 준비 기록입니다.',
+    );
+    must(
+      new Set(records.map((record) => record.recordId)).size === records.length,
+      'INVALID_INPUT',
+      '중복 준비 기록입니다.',
+    );
     must(
       new TextEncoder().encode(canonicalJson(provenance)).length + 1024 <= LIMITS.provenanceBytes,
       'LIMIT_EXCEEDED',
@@ -587,6 +630,7 @@ export class ContentRepository {
             status: 'ready',
             dataset,
             provenance,
+            ...(records.length ? { prepRecords: records } : {}),
           });
         },
       );
@@ -640,6 +684,12 @@ export class ContentRepository {
       const seq = m.writeSeq + 1;
       let before: TripDataset | undefined, t: TripDataset;
       const refs: Result['resultRefs'] = [];
+      // 새 여행과 같은 트랜잭션에 넣을 준비 기록. 저장이 실패하면 여행과 함께 되돌아간다.
+      const prepRecords: TripPrepRecord[] = [];
+      const commandPrep = (c.kind === 'ImportNewTrip' || c.kind === 'CreateTrip') && c.payload.prepRecord;
+      if (commandPrep) {
+        prepRecords.push({ ...commandPrep, recordedAt: now() });
+      }
       if (c.kind === 'ImportNewTrip') {
         must(!(await this.db.table('trip_headers').get([space, c.tripId])), 'CONFLICT', '같은 여행이 있습니다.');
         const job = (await this.db.table<Prepared>('transfer_jobs').where('spaceId').equals(space).toArray()).find(
@@ -650,6 +700,7 @@ export class ContentRepository {
         );
         must(job, 'INVALID_INPUT', '검증된 패키지를 먼저 준비하세요.');
         t = structuredClone(job.dataset);
+        prepRecords.unshift(...(job.prepRecords ?? []));
         // Imported histories share this activation boundary; ordering within each immutable chain is retained.
         const max = Math.max(
           0,
@@ -713,6 +764,7 @@ export class ContentRepository {
         space,
       );
       await this.putDataset(t, space, before);
+      await prep.addTripPrepRecords(this.db, space, prepRecords);
       m.writeSeq = Math.max(m.writeSeq, seq);
       await this.db.table<Workspace>('workspace_meta').put(m);
       const result: Result = {
