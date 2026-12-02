@@ -10,7 +10,7 @@
 - D 단계: [종료 근거표](d-phase-closeout.md)(G-03~07 모두 "부분"으로 종료, 미검증 목록 유지) · [T-D5 결과](claude-task-d05-result.md) · [검토](claude-task-d05-review.md).
 - 배포: Pages = main. **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).
 - AI 개편: [설계서 v0.6](ai-rework-requirements-design.md)·[양식 규격 v1](plan-format-v1.md). 챗봇이 md 양식을 만들고 앱이 AI 없이 읽는다.
-- 열린 항목은 [변경 목록](change-log.md) CL 표. D에서 이월: CL-20·23·25·29·32·36·37·40~45, REG-02, U4 재수행, Node 서버 정리.
+- 열린 항목은 [변경 목록](change-log.md) CL 표. D에서 이월: CL-20·23·25·29·32·36·37·40~45, REG-02, U4 재수행.
 - 원본·verified ZIP `d1832280…bbe0`·백업 보존.
 
 ## 최근 검증·한계
@@ -22,8 +22,8 @@
 
 ## 다음 작업·확인 관문
 
-1. 사용자: P2-2 배포 뒤 **E-2**(PC·iPhone 기존 여행 보존, 새 전체 백업) → [일괄 확인 목록](batch-check-list.md). 판 2 백업은 다른 매체에 보관됨(12/01). Claude에 걸린 일 없음.
-2. 단계 E: E-1은 다른 매체 보관만 완료(12/01), 복원 훈련 전. 다음 개발은 사용자와 정한다([인계](codex-session-handoff.md) §4).
+1. Claude: [T-E3-2c](claude-task-e03-2c-activity-display.md)(종류 표시·카드 표시 시험) — 전달 대기. D5 [범위안](d5-trip-duration-proposal.md)은 사용자 승인 전.
+2. 사용자(미룸 12/02): **E-2**(PC·iPhone 기존 여행 보존, 새 전체 백업) → [일괄 확인 목록](batch-check-list.md). 단계 E 복원 훈련 전.
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
 - 기존 여행 삭제 금지. pnpm 12.14.0/Node 24.13.1. `pnpm dev`=Vite+Worker(`worker/.dev.vars`, `localhost:5173`), UI 5173, 미리보기 4173, 회귀 `check:deferred`. PC 전체 E2E `pnpm run test:e2e:all`.
