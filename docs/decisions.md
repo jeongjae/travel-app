@@ -1,5 +1,9 @@
 # 결정 기록
 
+## 2026-12-02 13:50 · 새 Codex 세션 인계 문서·시작 지시문 (사용자 요청)
+
+- [세션 인계](codex-session-handoff.md) 12/02판으로 교체(11/18판은 [history](history/codex-session-handoff-2026-11-18.md)), [시작 지시문](codex-session-start-prompt.md) 추가, handoff 갱신. 상태 변화 없음(main `749f678` 이후 코드 변경 없음, Claude에 걸린 일 없음).
+
 ## 2026-12-01 18:20 · P2-2 main 병합 (사용자 병합 조건 충족)
 
 - **사용자 보고(18:15)**: "백업 완료" — 현재 형식(판 2) 전체 백업을 다른 매체에 보관. 11/27 병합 조건 충족.

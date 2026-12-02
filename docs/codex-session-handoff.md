@@ -1,57 +1,55 @@
-# Codex 역할 세션 인계 · 2026-11-18
+# Codex 역할 세션 인계 · 2026-12-02
 
-Codex 역할(계획·검증·병합)을 이어받는 세션이 읽는 문서다. 11/13 인계([history](history/codex-session-handoff-2026-11-13.md))를 대체한다. 현재 상태는 [handoff.md](handoff.md), 결정은 [decisions.md](decisions.md) 맨 위부터.
+Codex 역할(계획·독립 검토·결정 기록·main 병합)을 이어받는 세션이 읽는 문서다. 11/18 인계([history](history/codex-session-handoff-2026-11-18.md))를 대체한다. 현재 상태는 [handoff.md](handoff.md), 결정은 [decisions.md](decisions.md) 맨 위부터 읽는다. 새 세션을 여는 지시문은 [시작 지시문](codex-session-start-prompt.md).
 
 ## 1. 역할
 
-- **Codex 역할 세션(Claude 대화 세션)**: 지시서 작성, Claude Code 결과 독립 검토(`docs/claude-task-<id>-review.md`), 결정 기록, handoff 관리, **main 병합·push·CI/Pages 확인·PC main 참조 갱신**. git 명령은 이 세션이 직접 한다.
-- **Claude Code(사용자 PC, Sonnet)**: 구현·시험·캡처·결과 문서, `codex/<id>` 브랜치 push.
-- **사용자**: 결정, Claude Code에 전달, 화면 확인. 완료 보고를 이 대화에 붙여 넣는다.
-- 앱 결함은 Codex가 고치지 않고 수정 지시(R)로 돌린다. 문서·CI 설정은 직접 고친다.
-- 확인 상태 `검토 준비 / 확인 대기 / 수정 요청 / 확인 완료`. "통과" 한마디는 세부를 "보고 없음"으로 적는다. 제안·가정을 사용자 합의로 적지 않는다.
-- 응답: `[상태] → [적용한 변경] → [다음 행동]`, 사실·해석·미확인 구분, 간단명료, 기술 용어에 짧은 풀이, Claude Code 전달 문구를 코드 블록으로 준다.
+- **Codex 역할 세션(Claude 대화 세션)**: 지시서 작성, Claude Code 결과 독립 검토(`docs/claude-task-<id>-review.md`), 결정 기록, handoff 관리, **main 병합·push·CI/Pages 확인·PC 원격 참조 갱신**. git 명령은 이 세션이 직접 한다(사용자에게 push를 넘기지 않는다).
+- **Claude Code(사용자 PC, Sonnet)**: 구현·시험·캡처·결과 문서, `codex/<id>` 브랜치 push. main에는 병합하지 않는다.
+- **사용자(Jason)**: 결정, Claude Code에 전달 문구 붙이기, 화면·실기기 확인. 보고를 이 대화에 붙여 넣는다.
+- 앱 결함은 Codex가 고치지 않고 수정 지시(R)로 돌린다. 문서는 직접 고친다.
+- 확인 상태 `검토 준비 / 확인 대기 / 수정 요청 / 확인 완료`. 제안·가정·Codex가 정한 세부를 사용자 합의로 적지 않는다(지시서·결정 기록에 "Codex가 정했다"를 밝힌다).
+- 권한이 모자라면 우회하거나 멈추지 말고 바로 사용자 승인을 요청한다(사용자 지시 11/09).
+- 응답: `[상태] → [적용한 변경] → [다음 행동]`, 사실·해석·미확인 구분, 간단명료, 기술 용어에 짧은 풀이, Claude Code 전달 문구는 코드 블록. 결정이 필요하면 추천안을 먼저 두고 묻는다.
 
 ## 2. 한 사이클
 
-1. 지시서를 main에 push → 전달 문구 제공.
-2. 보고를 받으면: `git fetch -q --depth=200 origin +refs/heads/X:refs/remotes/origin/X` → 데이터 경계 diff(`src/contracts`·`src/storage`·`src/transfer`·`src/repository.ts`) **0건** → 변경 범위 → `gh run list --branch X`로 CI → 위험한 diff 정독 → 캡처가 있으면 본다.
-3. 검토 절 작성(통과/조건부). 조건부면 R 지시.
-4. 통과: main을 브랜치에 병합 → 브랜치 push → main fast-forward → `decisions.md`(맨 위에 `## 날짜 시각 · 제목`)·`handoff.md`(**50줄·2,500자**, `wc -lm`) → push → Pages 실행 확인(약 10~15분, 30초 간격 `gh run list` 반복이 `gh run watch`보다 안정적. 문서만 push했으면 실행이 없다) → PC `git fetch; git branch -f main origin/main`.
-5. 프로젝트 문서 `claude/status-review-YYYY-MM-DD-HHMM.md`에 상태를 남긴다(사실/해석/미확인/다음 행동). 지시서 사본도 `claude/`에 올린다.
+1. 범위가 크면 범위안·설계서를 먼저 써서 사용자 승인(예: [E3-2b 목록안](e3-2-direct-entry-proposal.md), [P2 설계 §10](p2-design.md)). 승인 뒤 지시서를 main에 push → 전달 문구 제공. Claude는 `git show origin/main:docs/<지시서>`로 읽게 한다.
+2. 보고를 받으면 **Claude 보고를 기다리지 말고 CI·브랜치를 직접 본다**: `git fetch -q --depth=20 origin refs/heads/X:refs/remotes/origin/X` → `git log`·`git diff --stat` → 데이터 경계(`src/contracts`·`src/storage`·`src/transfer`·`src/repository.ts`)·`worker/`·`.github` 변경 여부 → `gh run list --branch X`/`gh run view <id> --json jobs` → 위험한 diff 정독 → 결과 문서의 "지시서 밖 판단"을 하나씩 판정.
+3. 검토 문서 작성(통과/조건부). 조건부면 지시서 끝에 "추가 지시 R…"을 덧붙여 push.
+4. 통과: `git checkout -B main origin/main` → `git merge --no-ff origin/X` → 결정·handoff·[일괄 확인 목록](batch-check-list.md) 갱신 → push → Pages 실행을 30초 간격으로 확인(약 8~10분) → PC `git fetch` 후 잠금 정리.
+5. 프로젝트 문서 `claude/status-review-YYYY-MM-DD-HHMM.md`(사실/해석/미확인/다음 행동)와 지시서 사본 `claude/claude-task-…-YYYY-MM-DD.md`를 남긴다.
 
 ## 3. 환경과 함정
 
 | 항목 | 내용 |
 |---|---|
-| 세션 시작 | `add_repo jeongjae/travel-app`(push) → `/home/claude/travel-app`에 얕은 클론 → `register_repo_root`. PC 폴더 `C:\Users\NB-24021500\Projects\travel-app` 연결 요청(`device_bash` 경로 `$HOME/mnt/travel-app`) |
+| 세션 시작 | `add_repo jeongjae/travel-app`(push) → `git clone --depth 1 … /home/claude/travel-app`(시간 넉넉히) → `register_repo_root`. PC 폴더 `C:\Users\NB-24021500\Projects\travel-app` 연결 요청(`device_bash` 경로 `$HOME/mnt/travel-app`) |
+| 얕은 클론 | 병합 전 `git fetch --depth=20` 이상으로 main·브랜치를 함께 받는다(병합 기준 커밋이 있어야 함). `--unshallow` 쓰지 않음 |
 | 커밋 | `-c user.name="Jason-jeongjae" -c user.email="jeongjae.kim@bankwareglobal.com"`, 메시지 끝에 세션 attribution 두 줄. push는 `git -c push.negotiate=true push origin HEAD:main` |
-| PC git | fetch가 `.git/objects/maintenance.lock`을 남긴다. 삭제 권한 없이 `mv … .git/stale-…`로 치운다. 체크아웃된 브랜치가 main이면 `branch -f` 불가. 작업 트리는 건드리지 않는다 |
+| PC git | `git fetch`가 `.git/objects/maintenance.lock`·`tmp_obj_*`를 남긴다(삭제 권한 없음). **세션마다 `device_request_delete_permission`으로 폴더 삭제 권한을 받아** `rm`/`find … -mmin +1 -delete`로 정리. 실행 중인 git이 없는지(`pgrep -a git`) 먼저 본다. 작업 트리·체크아웃 브랜치는 건드리지 않는다 |
 | 접근 불가 | `github.io`(배포 화면). 배포는 워크플로 성공까지만 확인하고 그렇게 적는다 |
-| CI | 11/20부터: `checks.yml` = `static`(check·check:pilot) + `e2e` 4작업(chromium 1/3·2/3·3/3, webkit은 Playwright 이미지). 약 7~11분. **문서만 바뀐 push는 실행 없음**, 브랜치는 `ci.yml`(`gh run list --branch X`), **main은 `pages.yml`만**(검사 후 배포 — main 확인은 Pages 실행을 본다). 같은 브랜치의 새 push는 앞 실행을 취소한다. `@playwright/test` 버전을 올리면 이미지 태그도 올린다. Claude의 PC 로컬 vitest 흔들림은 CI에서 재현되지 않는다 |
-| 자동 시험의 한계 | Playwright는 실기기 iPhone Safari의 날짜 입력 폭을 재현하지 못했다(R2-3 통과 → 실기기 겹침). iPhone 화면은 사용자 확인이 기준 |
-| 문서 | LF. 파이썬으로 고치고 치환이 실제로 됐는지 확인한다 |
-| 금지 | 실제 여행 데이터·백업·비밀값 커밋, 기존 여행 삭제, PC 평소 공간 DB·"Clear site data" |
+| CI | 브랜치 `travel-app checks`(static·chromium 1~3·webkit), main은 `Publish travel-app to GitHub Pages`(같은 검사 + build·deploy). **문서만 바뀐 push는 브랜치 CI 실행 없음**. 같은 브랜치 새 push는 앞 실행을 취소 |
+| 자동 시험의 한계 | iPhone Safari 실기기 화면은 Playwright로 재현되지 않는다 — 사용자 확인이 기준. Claude PC의 WebKit은 IndexedDB 오류로 못 돌 때가 있다(CI webkit은 돈다) |
+| 문서 | LF. 파이썬으로 고치고 `assert`로 치환을 확인. `docs`는 Prettier 검사 대상 아님. `handoff.md`는 50줄·2,500자(`wc -lm`) |
+| 금지 | 실제 여행 데이터·백업·비밀값 커밋, 기존 여행 삭제, PC 평소 공간 DB 조작·"Clear site data", 사용자 승인 없는 공개 배포 범위 변경 |
 
-## 4. 현재 진행 (11/18 14:30)
+## 4. 현재 진행 (12/02 13:40)
 
 | 항목 | 상태 | 다음 |
 |---|---|---|
-| AI 개편 T-E1(새 여행 가져오기) | 확인 완료(G-E1 11/17) | — |
-| T-P1(가이드 고르기) | **확인 완료**(11/19: U-3·U-4 OK, 날짜 칸 11/18) | — |
-| T-P1 R3(iPhone 날짜 칸 겹침) | R3-1 `efc700a` 병합. **사용자 iPhone 확인 완료**(11/18 15:51), 한 줄 유지 확정 | — |
-| T-E2 E2-A(기존 여행 고치기) | **확인 완료**(G-E2A 11/18, R1 11/19, R3 4항목 11/20) | — |
-| T-E2 E2-B(장소) | **확인 완료**(G-E2B 11/20) | — |
-| T-M1(시험 실행 정리) | **통과·병합**(11/20, [검토](claude-task-m01-review.md)). PC 전체 E2E는 `pnpm run test:e2e:all` | — |
-| E3 | E3-1 병합·배포(11/20). **사용자 확인 대기 — UI는 한꺼번에 확인**([일괄 확인 목록](batch-check-list.md)). E3-2·P2는 실사용 점검도 일괄 테스트로 미룸(11/24) | 화면이 바뀌는 작업은 병합 때 일괄 확인 목록에 더한다 |
-| E4 정리 | T-E4-1·2·3 **병합**(11/24, [검토](claude-task-e04-3-review.md)). 저장 쪽 구 명령은 전환·백업 시험이 써서 남김(더 줄이려면 시험 준비를 다시 써야 함 — 권하지 않음) | — |
-| 단계 E | **사용자 지시(11/24)로 미룸** — 완료·판정 아님. [계획](stage-e-plan.md)·[운영 설명서](phase-4-operations.md)는 준비돼 있다. G2·G2′·G-03~07·G4 미판정 | 사용자가 일괄 테스트 때 진행 |
-| E3-2·P2-1 | **통과·병합**(11/26): T-E3-2 R1 `e69d906`([검토](claude-task-e03-2-review.md)), T-P2-1 `00248b4`([검토](claude-task-p02-1-review.md)). 사용자 확인 대기(일괄). P2-2(DB 저장)는 보류 | 다음 작업은 사용자와 정한다(남은 후보: 직접 입력 보완 — 실사용 점검 필요) |
-| 이월 | U4 대본 v2 재수행(CL-20·REG-02), CL-46, Node 서버 정리, T-E3, P2 | [change-log](change-log.md) |
+| AI 개편 E1·P1·E2 | 확인 완료(11/17~20) | — |
+| E3-1, E3-2(장소 내용 수정), P2-1(준비 자료 파일), E4 정리 | 병합·배포. **사용자 확인 대기(일괄)** | 일괄 확인 |
+| **E3-2b 직접 입력 보완**(D1 활동 칸·D2 날짜 제목·도시·D3 여행 이름·D4 CL-45·R0 ⋯ 메뉴 위로 열기) | 통과·병합 `84ac2b0`, 배포 12/01([검토](claude-task-e03-2b-review.md)). 확인 대기. 새 활동 칸은 입력만 되고 카드 표시는 그대로 | 일괄 확인 |
+| **P2-2 준비 자료 DB 저장**(보관함·여행의 준비 기록, **DB·백업 판 3**) | a·b·c 통과([a](claude-task-p02-2a-review.md)·[b·c](claude-task-p02-2bc-review.md)) → 사용자 병합 조건(판 2 전체 백업을 다른 매체에 보관, 12/01 18:15 "백업 완료") 충족 → 병합 `8fbdb94`, 배포 성공(run 46614773931). **되돌릴 수 없음** | 사용자 **E-2** |
+| 단계 E | 11/24 미룸. E-1 중 "다른 매체 보관"만 완료(12/01), 빈 공간 복원 훈련 미실행. E-2·G4 미판정 | 사용자 |
+| 실사용 점검 | 미룸(11/24). G-01·G-03~07 재판정 근거 | 사용자 |
+| 이월 | U4 재수행(CL-20)·REG-02, CL-49(패키지 판)·CL-50(복원 안내, 처리됨·확인 대기) 등 | [change-log](change-log.md) |
+| Claude Code | **걸린 일 없음**. PC는 `codex/p02-2-prep-db`(`d058a4e`) 체크아웃, 변경 없음 | 다음 작업은 사용자와 정함 |
 
-E2-A 검토 때 볼 것: [지시서](claude-task-e02-update-import.md) "A1 검토 뒤 보완" 5건, 완료 조건 표(AC), 빈 칸=변경 없음·`(비움)`=지움, 삭제는 삭제 구역만, 오래된 기준 차단, `ChangePlan` 1회, 실패 시 불변. Claude 보고(11/18): `CreateTrip`·`ImportNewTrip`을 뺀 거의 모든 저장이 `domainRevision`을 올린다(예외 `SaveProposal`·거절) — 복사 뒤 다른 저장이 있으면 붙여넣기가 막힌다는 점을 사용자에게 알렸다.
+다음 개발 후보(Codex 제안, 미결정): 새 활동 칸(설명·식사·예약 안내)의 카드·상세 표시, 여행 기간 늘리기·줄이기(D5), CL-13·CL-09·CL-11, 실행계획서 0절 개정(11/23 기준에 머묾).
 
-## 5. 최근 판단 요약
+## 5. 최근 판단과 교훈
 
-- 양식은 md 표, 앱이 AI 없이 읽는다(E0 시험). 새 여행에는 장소를 한 번에 못 넣어 메모 앞 `[장소: 이름]`으로 보존, 장소 생성은 E2-B.
-- T-E2 사용자 확정(11/17~18): E2-A 먼저 / 내보낼 때 `[장소: X]`를 장소 칸으로 / 숙소 표 지역·예약 칸 비움 / 예약 메모 기본 제외 / 40,000자 넘으면 날짜 범위 권함.
-- 교훈: ① 지시서의 규칙이 틀릴 수 있다(T-P1 "비슷한 항목") — 실제 자료로 확인한다 ② Claude가 "관련 E2E만" 돌렸다고 하면 CI 전체 결과를 반드시 본다(R3) ③ 새 시험 프로젝트를 추가하면 CI 설치 단계도 함께 본다. ④ 화면 위에 붙는(sticky) 요소를 더하면 이미 붙어 있는 요소(창 제목 줄)와 겹치는지 스크롤한 캡처로 본다(T-P1 R2 회귀). ⑥ "막힌다"는 보고는 막히는 경우의 시험이 있는지로 확인한다(T-E3-2 기준 연결). ⑤ Codex가 정한 세부 규칙이 사용자 뜻과 다를 수 있다(R2의 이동 연결 예외) — 정한 세부는 보고에 따로 밝힌다.
+- E3-2b·P2-2는 사용자 "모두 추천대로"(11/27 13:33)로 범위 확정. 세부(연산 `update-day`, 표 `prep_library`·`trip_prep_records`, 새 활동 기본 종류 `기타`, 준비 기록 체크 기본 켬)는 Codex가 정했다.
+- ① **지시서 착오를 의심한다**: "AI 결과 붙여넣기 → 새 여행"은 `ImportNewTrip`이 아니라 `CreateTrip`이었다(Claude가 바로잡음). 경로는 코드로 확인하고 쓴다. ② 시험이 새로 깨지면 기존 결함이 드러난 것인지 본다(⋯ 메뉴가 하단 탭 줄 밑에서 열림 → 메뉴 쪽을 고침). ③ Claude 보고가 늦게 올 수 있다 — CI가 끝나면 먼저 검토하고, 뒤늦은 보고에는 이미 처리한 것을 알린다. ④ 되돌릴 수 없는 배포(DB 판 올림)는 사용자 병합 조건을 세우고 충족 보고를 받은 뒤에만 병합한다. ⑤ 기존 시험 기대값 변경은 "지시가 직접 요구한 것"(화면 칸 목록, 표 개수)만 수용하고 이유를 남긴다.
