@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. Claude: [T-E3-2c](claude-task-e03-2c-activity-display.md)(종류 표시·카드 표시 시험) — 전달 대기. D5 [범위안](d5-trip-duration-proposal.md)은 사용자 승인 전.
+1. Claude: [T-E3-2c](claude-task-e03-2c-activity-display.md)(종류 표시·카드 표시 시험) → [T-D5-1](claude-task-d05-1-add-day.md)(날짜 더하기) — 전달 대기. 날짜 빼기는 [범위안 §6](d5-trip-duration-proposal.md) 결정 대기.
 2. 사용자(미룸 12/02): **E-2**(PC·iPhone 기존 여행 보존, 새 전체 백업) → [일괄 확인 목록](batch-check-list.md). 단계 E 복원 훈련 전.
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
