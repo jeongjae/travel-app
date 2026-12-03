@@ -20,7 +20,7 @@
 - `pnpm run check`: 포맷·ESLint·단위 805 통과(1 skip)·빌드 통과.
 - `direct-entry.spec.ts` desktop·mobile 8건 통과.
 - `pnpm run test:e2e:all`: 로컬 실행이 **시스템 메모리 부족으로 중단**됐다(시험 실패 아님). 중단 전 4묶음 중 1·2묶음 103·97건 통과, 3묶음 62건 통과·실패 0, 4묶음 미실행. 지시서의 대체 규칙에 따라 CI로 대신 확인한다
-- CI: RESULT_CI
+- CI `travel-app checks` run 47076607476 (`aa4a797`): **통과** — static, e2e chromium 1/3·2/3·3/3, webkit 모두 success.
 
 ## 캡처 `docs/design/e03-2c/`
 
