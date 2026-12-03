@@ -16,6 +16,15 @@ export function activityCategoryOptions(current?: string): string[] {
   return options;
 }
 
+/** 카드에 보일 종류 글. 목록 안의 값만 보이고, 기본값 `기타`와 목록 밖 값은 보이지 않는다. */
+export function visibleActivityCategory(category?: string): string | undefined {
+  if (category === undefined || category === DEFAULT_ACTIVITY_CATEGORY) {
+    return undefined;
+  }
+  const known: readonly string[] = ACTIVITY_CATEGORIES;
+  return known.includes(category) ? category : undefined;
+}
+
 export type ActivityDetails = {
   category: string;
   summary: string;

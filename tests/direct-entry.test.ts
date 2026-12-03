@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ContentRepository, TravelDB } from '../src/repository';
 import { buildNewTrip } from '../src/content/trip-factory';
-import { activityCategoryOptions, applyActivityDetails } from '../src/content/activity-details';
+import {
+  activityCategoryOptions,
+  applyActivityDetails,
+  visibleActivityCategory,
+} from '../src/content/activity-details';
 import { planEditOperationSchema, planOperationSchema } from '../src/contracts/v2/index';
 import type { PlanVersion } from '../src/contracts/v2/index';
 
@@ -152,5 +156,15 @@ describe('활동 칸', () => {
     expect(activityCategoryOptions('hotel')).toEqual(['hotel', '관광', '식사', '쇼핑', '휴식', '이동', '기타']);
     expect(activityCategoryOptions('식사')).toEqual(['관광', '식사', '쇼핑', '휴식', '이동', '기타']);
     expect(activityCategoryOptions()).toEqual(['관광', '식사', '쇼핑', '휴식', '이동', '기타']);
+  });
+
+  it('카드 종류 글은 목록 안의 값만 보이고 기타·목록 밖 값·없는 값은 숨긴다', () => {
+    expect(visibleActivityCategory('식사')).toBe('식사');
+    expect(visibleActivityCategory('관광')).toBe('관광');
+    expect(visibleActivityCategory('기타')).toBeUndefined();
+    for (const outside of ['activity', 'hotel', 'legacy', '숙박', '']) {
+      expect(visibleActivityCategory(outside)).toBeUndefined();
+    }
+    expect(visibleActivityCategory(undefined)).toBeUndefined();
   });
 });
