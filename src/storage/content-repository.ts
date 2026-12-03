@@ -21,6 +21,7 @@ import {
   type PrepLibraryContent,
 } from '../contracts/v2/index';
 import { storesV3, type Stored, type Workspace } from './schema';
+import { emptyPlanDay, MAX_TRIP_DAYS, shiftDate } from '../plan-day';
 import * as prep from './prep-library';
 import { convertLegacy, legacyId, legacyCanonical } from './legacy';
 import type { Trip } from '../domain';
@@ -803,6 +804,36 @@ export class ContentRepository {
       }
     }
   }
+  /**
+   * 새 계획 버전 `p`의 앞이나 끝에 빈 날짜 하루를 더하고, 같은 저장 안에서 여행 머리의 기간을 넓힌다.
+   * 앞에 더하면 새 버전의 기존 날짜 순번을 하나씩 민다. 이전 계획 버전은 손대지 않는다.
+   */
+  private addDay(t: TripDataset, p: PlanVersion, position: 'start' | 'end', dayId: string) {
+    must(!p.days.some((d) => d.dayId === dayId), 'INVALID_INPUT', '같은 날짜 ID가 이미 있습니다.');
+    must(p.days.length + 1 <= MAX_TRIP_DAYS, 'INVALID_INPUT', `여행 날짜 수 한도는 ${MAX_TRIP_DAYS}일입니다.`);
+    const sorted = p.days.toSorted((a, b) => a.ordinal - b.ordinal);
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    must(
+      first?.date === t.header.startDate && last?.date === t.header.endDate,
+      'INVALID_INPUT',
+      '지금 계획의 날짜가 여행 기간과 맞지 않아 날짜를 더할 수 없습니다.',
+    );
+    if (position === 'end') {
+      const date = shiftDate(t.header.endDate, 1);
+      const ordinal = Math.max(...p.days.map((d) => d.ordinal)) + 1;
+      p.days.push(emptyPlanDay({ tripId: t.header.tripId, planVersionId: p.planVersionId, dayId, ordinal, date }));
+      t.header.endDate = date;
+      return;
+    }
+    must(t.records.length === 0, 'INVALID_INPUT', '기록이 있는 여행은 앞에 날짜를 더할 수 없습니다.');
+    const date = shiftDate(t.header.startDate, -1);
+    for (const day of p.days) {
+      day.ordinal += 1;
+    }
+    p.days.unshift(emptyPlanDay({ tripId: t.header.tripId, planVersionId: p.planVersionId, dayId, ordinal: 1, date }));
+    t.header.startDate = date;
+  }
   private newPlan(
     t: TripDataset,
     operations: Extract<Command, { kind: 'ChangePlan' }>['payload']['operations'],
@@ -833,8 +864,17 @@ export class ContentRepository {
     const dropLegsOf = (activityId: string) => {
       p.legs = p.legs.filter((l) => l.fromActivityId !== activityId && l.toActivityId !== activityId);
     };
+    must(
+      operations.filter((op) => op.type === 'add-day').length <= 1,
+      'INVALID_INPUT',
+      '날짜 더하기는 한 번에 하루만 할 수 있습니다.',
+    );
     for (const op of operations) {
       switch (op.type) {
+        case 'add-day': {
+          this.addDay(t, p, op.position, op.dayId);
+          break;
+        }
         case 'remove-item': {
           must(
             p.items.some((i) => i.activityId === op.activityId),

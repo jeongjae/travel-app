@@ -1,7 +1,8 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { timeZone as timeZoneSchema, type PlanVersion, type TripDataset } from '../contracts/v2/index';
+import { emptyPlanDay, MAX_TRIP_DAYS } from '../plan-day';
 
-export const MAX_TRIP_DAYS = 3660;
+export { MAX_TRIP_DAYS };
 
 export type NewTripInput = { name: string; start: string; end: string; timeZone?: string };
 
@@ -59,22 +60,7 @@ export function buildNewTrip(input: NewTripInput): {
   const days: PlanVersion['days'] = [];
   for (let offset = 0; offset < dayCount; offset++) {
     const date = first.add({ days: offset }).toString();
-    days.push({
-      tripId,
-      planVersionId,
-      dayId: crypto.randomUUID(),
-      ordinal: offset + 1,
-      date,
-      cityText: '',
-      title: date,
-      regionIds: [],
-      time: { start: { precision: 'date', date } },
-      transport: [],
-      food: [],
-      highlights: [],
-      needsReview: [],
-      assetRefs: [],
-    });
+    days.push(emptyPlanDay({ tripId, planVersionId, dayId: crypto.randomUUID(), ordinal: offset + 1, date }));
   }
   return {
     tripId,

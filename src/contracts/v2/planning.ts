@@ -197,6 +197,8 @@ export const planEditOperationSchema = z.discriminatedUnion('type', [
     title: z.string().refine((value) => value.trim() !== '', '날짜 제목을 입력하세요.'),
     cityText: z.string(),
   }),
+  // 여행 앞(시작일 − 1일)이나 끝(종료일 + 1일)에 빈 날짜 하루를 더하고 여행 기간을 같이 넓힌다(D5). dayId는 화면이 만든다.
+  z.strictObject({ type: z.literal('add-day'), position: z.enum(['start', 'end']), dayId: id }),
 ]);
 export const proposalSchema = z
   .strictObject({
