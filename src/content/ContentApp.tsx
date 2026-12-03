@@ -34,6 +34,7 @@ import { activityPhoto, planDayPhotos } from './day-photos';
 import { activityCategoryOptions, applyActivityDetails, DEFAULT_ACTIVITY_CATEGORY } from './activity-details';
 import { TripRenameDialog } from './TripRename';
 import { DayInfoDialog } from './DayInfo';
+import { AddDayDialog } from './AddDay';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
@@ -104,6 +105,7 @@ export function ContentApp() {
   const [recovery, setRecovery] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
+  const [addDayOpen, setAddDayOpen] = useState(false);
   const [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
@@ -756,6 +758,9 @@ export function ContentApp() {
                     <button disabled={historical || !header} onClick={() => setDayInfoOpen(true)}>
                       날짜 정보 수정
                     </button>
+                    <button disabled={historical || !header} onClick={() => setAddDayOpen(true)}>
+                      날짜 더하기
+                    </button>
                   </div>
                 ) : null}
                 {activeDay ? (
@@ -1387,6 +1392,20 @@ export function ContentApp() {
           onSaved={() => {
             setDayInfoOpen(false);
             setNotice('날짜 정보를 저장했습니다.');
+          }}
+        />
+      ) : null}
+      {addDayOpen && header && plan ? (
+        <AddDayDialog
+          repo={repo}
+          header={header}
+          plan={plan}
+          hasRecords={records.length > 0}
+          onClose={() => setAddDayOpen(false)}
+          onSaved={(newDayId) => {
+            setAddDayOpen(false);
+            openDay(newDayId);
+            setNotice('날짜를 더했습니다.');
           }}
         />
       ) : null}
