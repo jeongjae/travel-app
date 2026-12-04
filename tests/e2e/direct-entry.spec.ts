@@ -55,6 +55,15 @@ test('활동에 종류·설명·식사·예약 안내·선택 활동을 넣고 �
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 시장 구경', exact: true })).toBeVisible();
 
+  // T-E3-2c: 저장한 칸이 일정 카드에 보인다.
+  const card = page.locator('article.timeline-stop').filter({ hasText: '가상 시장 구경' });
+  await expect(card).toContainText('아침 시장을 둘러본다.');
+  await expect(card).toContainText('식사·메뉴: 해산물 덮밥');
+  await expect(card).toContainText('예약 안내: 예약 없이 방문');
+  await expect(card).toContainText('선택 활동');
+  await expect(card.locator('.activity-category')).toHaveText('식사');
+  await capture(page, 'card-category', card);
+
   await menuAction(page, '일정 수정');
   await expect(dialog.getByLabel('종류')).toHaveValue('식사');
   await expect(dialog.getByLabel('설명 (선택)')).toHaveValue('아침 시장을 둘러본다.\n두 번째 줄');
@@ -66,12 +75,28 @@ test('활동에 종류·설명·식사·예약 안내·선택 활동을 넣고 �
   await dialog.getByLabel('선택 활동').uncheck();
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(card).not.toContainText('식사·메뉴:');
+  await expect(card).not.toContainText('예약 안내:');
+  await expect(card).not.toContainText('선택 활동');
+  await expect(card.locator('.activity-category')).toHaveText('식사');
 
   await menuAction(page, '일정 수정');
   await expect(dialog.getByLabel('식사·메뉴 (선택)')).toHaveValue('');
   await expect(dialog.getByLabel('예약 안내 (선택)')).toHaveValue('');
   await expect(dialog.getByLabel('선택 활동')).not.toBeChecked();
   await expect(dialog.getByLabel('종류')).toHaveValue('식사');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // 종류가 기본값 `기타`인 활동의 카드에는 종류 글이 없다.
+  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dialog.getByLabel('활동 제목').fill('가상 산책');
+  await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
+  const defaultCard = page.locator('article.timeline-stop').filter({ hasText: '가상 산책' });
+  await expect(defaultCard).toBeVisible();
+  await expect(defaultCard.locator('.activity-category')).toHaveCount(0);
+  await expect(defaultCard).not.toContainText('기타');
+  await capture(page, 'card-default', defaultCard);
 });
 
 test('날짜 제목·도시를 고치면 일정 화면에 보이고, 바뀐 것이 없으면 저장할 수 없다', async ({ page }) => {

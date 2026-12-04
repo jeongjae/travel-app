@@ -31,7 +31,12 @@ import { isReadingGuide } from './guide-rules';
 import { guideLabels, regionDisplayName, tripDisplayName } from './display-names';
 import { prepSections } from './prep-groups';
 import { activityPhoto, planDayPhotos } from './day-photos';
-import { activityCategoryOptions, applyActivityDetails, DEFAULT_ACTIVITY_CATEGORY } from './activity-details';
+import {
+  activityCategoryOptions,
+  applyActivityDetails,
+  DEFAULT_ACTIVITY_CATEGORY,
+  visibleActivityCategory,
+} from './activity-details';
 import { TripRenameDialog } from './TripRename';
 import { DayInfoDialog } from './DayInfo';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
@@ -824,6 +829,10 @@ export function ContentApp() {
                               ? ` ~ ${clockLabel(i.time.end)}${endsNextDay(i.time.start, i.time.end) ? ' (다음 날)' : ''}`
                               : ''}
                           </p>
+                          {(() => {
+                            const category = visibleActivityCategory(i.category);
+                            return category ? <p className="muted activity-category">{category}</p> : null;
+                          })()}
                           <h3>{i.title}</h3>
                           {(() => {
                             const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
