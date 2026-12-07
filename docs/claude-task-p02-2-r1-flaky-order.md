@@ -1,5 +1,6 @@
 # Claude 지시서 T-P2-2 R1 — 보관함 목록 순서 시험의 간헐 실패
 
+- **처리됨(12/07)**: 사용자 결정으로 Codex가 1~3항을 직접 고쳤다(`8671070`). 4항(다른 시험 조사)은 [T-D5-1 R1 지시서](claude-task-d05-1-r1.md)로 옮겼다. **Claude는 이 지시서를 수행하지 않는다.**
 - 작성 2026-12-04(Codex). 브랜치 `codex/p02-2-r1-flaky-order`(main 기준). 작은 수정 1건.
 - 데이터 경계는 `src/storage/prep-library.ts`의 정렬 한 줄까지만. DB·백업 판, 저장 형식, `validate.ts`, `worker/`, `.github` 변경 0건.
 
