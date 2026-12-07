@@ -159,7 +159,7 @@ function summarize(entry: PrepLibraryEntry): PrepLibrarySummary {
   };
 }
 
-/** 목록: 목적지 순, 같은 목적지는 최근 수정 순. */
+/** 목록: 목적지 순, 같은 목적지는 최근 수정 순. 수정 시각까지 같으면 ID 순으로 두어 순서가 항상 같다. */
 export async function listLibrary(db: Dexie): Promise<PrepLibrarySummary[]> {
   const rows = await db.transaction('r', libraryTables(db), async () => {
     const spaceId = await activeSpace(db);
@@ -171,7 +171,12 @@ export async function listLibrary(db: Dexie): Promise<PrepLibrarySummary[]> {
   });
   return rows
     .map((row) => summarize(strip(row)))
-    .sort((a, b) => a.destination.localeCompare(b.destination) || b.updatedAt.localeCompare(a.updatedAt));
+    .sort(
+      (a, b) =>
+        a.destination.localeCompare(b.destination) ||
+        b.updatedAt.localeCompare(a.updatedAt) ||
+        a.entryId.localeCompare(b.entryId),
+    );
 }
 
 /** 새 여행과 같은 트랜잭션 안에서 부른다(호출자가 `trip_prep_records`를 트랜잭션에 넣어야 한다). */

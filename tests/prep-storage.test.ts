@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import Dexie from 'dexie';
 import { BlobReader, BlobWriter, Uint8ArrayReader, Uint8ArrayWriter, ZipReader, ZipWriter } from '@zip.js/zip.js';
@@ -314,9 +314,19 @@ describe('C. 보관함 저장 경로', () => {
 
   it('같은 목적지 여러 건을 따로 두고 목록에 항목 수·고른 것 수를 보인다', async () => {
     const { repo } = await setup();
-    const first = await repo.saveLibraryEntry('하코다테 1', libraryContent());
-    const second = await repo.saveLibraryEntry('하코다테 2', { ...libraryContent(), selections: {} });
-    await repo.saveLibraryEntry('삿포로', { ...libraryContent('삿포로'), guideText: '' });
+    // 저장 시각이 같은 ms에 겹치면 "최근 것이 먼저"를 판정할 수 없다. 시계(Date)만 고정해 두 저장의 시각을 확실히 다르게 한다.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    let first, second;
+    try {
+      vi.setSystemTime(new Date('2032-05-01T00:00:00.000Z'));
+      first = await repo.saveLibraryEntry('하코다테 1', libraryContent());
+      vi.setSystemTime(new Date('2032-05-01T00:00:01.000Z'));
+      second = await repo.saveLibraryEntry('하코다테 2', { ...libraryContent(), selections: {} });
+      vi.setSystemTime(new Date('2032-05-01T00:00:02.000Z'));
+      await repo.saveLibraryEntry('삿포로', { ...libraryContent('삿포로'), guideText: '' });
+    } finally {
+      vi.useRealTimers();
+    }
     const list = await repo.library();
     expect(list.map((row) => row.name)).toEqual(['삿포로', '하코다테 2', '하코다테 1']);
     const hakodate = list.find((row) => row.entryId === first.entryId)!;
@@ -324,6 +334,25 @@ describe('C. 보관함 저장 경로', () => {
     expect(hakodate.chosenCount).toBe(2);
     expect(list.find((row) => row.entryId === second.entryId)!.chosenCount).toBe(0);
     expect(list.find((row) => row.name === '삿포로')!.itemCount).toBe(0);
+  });
+
+  it('수정 시각이 같은 두 건은 ID 순으로 두어 목록 순서가 항상 같다', async () => {
+    const { repo } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const saved = [];
+    try {
+      vi.setSystemTime(new Date('2032-05-01T00:00:00.000Z'));
+      saved.push(await repo.saveLibraryEntry('하코다테 가', libraryContent()));
+      saved.push(await repo.saveLibraryEntry('하코다테 나', libraryContent()));
+      saved.push(await repo.saveLibraryEntry('하코다테 다', libraryContent()));
+    } finally {
+      vi.useRealTimers();
+    }
+    const list = await repo.library();
+    expect(new Set(list.map((row) => row.updatedAt)).size).toBe(1);
+    const expected = saved.map((entry) => entry.entryId).toSorted((a, b) => a.localeCompare(b));
+    expect(list.map((row) => row.entryId)).toEqual(expected);
+    expect((await repo.library()).map((row) => row.entryId)).toEqual(expected);
   });
 });
 
