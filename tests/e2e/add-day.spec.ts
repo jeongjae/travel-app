@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openTripMenu, planVersionSelect, selectDayByDate } from './helpers/nav';
+import { menuAction, openMore, openTripMenu, planVersionSelect, selectDayByDate } from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import { pilotTrip } from '../fixtures/pilot';
 
@@ -67,8 +67,6 @@ test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 
 
   await page.getByRole('button', { name: '활동 추가', exact: true }).click();
   await dialog.getByLabel('활동 제목').fill('가상 새날 산책');
-  // 활동 양식의 날짜는 지금 보는 날이 아니라 계획의 첫 날짜가 기본값이다(이전부터의 동작). 새 날짜를 고른다.
-  await dialog.getByLabel('계획 날짜').selectOption({ label: '2032-05-03' });
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 새날 산책', exact: true })).toBeVisible();
 
@@ -133,6 +131,27 @@ test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async (
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(strip(page).locator('button')).toHaveCount(4);
+});
+
+test('둘째 날을 보며 연 활동 추가는 둘째 날이 기본값이고, 기존 활동 수정은 그 활동의 날짜다', async ({ page }) => {
+  await newTrip(page);
+  await selectDayByDate(page, '2032-05-02');
+  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const dayField = dialog.getByLabel('계획 날짜');
+  await expect(dayField.locator('option:checked')).toHaveText('2032-05-02');
+  await dialog.getByLabel('활동 제목').fill('가상 둘째 날 활동');
+  await capture(page, 'activity-default-day');
+  await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: '가상 둘째 날 활동', exact: true })).toBeVisible();
+
+  await menuAction(page.locator('article.timeline-stop').filter({ hasText: '가상 둘째 날 활동' }), '일정 수정');
+  await expect(dayField.locator('option:checked')).toHaveText('2032-05-02');
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+
+  await selectDayByDate(page, '2032-05-01');
+  await expect(page.getByRole('heading', { name: '가상 둘째 날 활동', exact: true })).toBeHidden();
 });
 
 test('지난 계획 버전을 보는 동안에는 날짜 더하기가 꺼져 있다', async ({ page }) => {
