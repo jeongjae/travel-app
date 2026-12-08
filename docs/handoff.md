@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. Claude: [T-D5-1 R1](claude-task-d05-1-r1.md) → [T-M2](claude-task-m02-e2e-all-memory.md)(PC 전체 E2E), 전달 대기. 날짜 빼기는 미룸(12/07 결정 A).
+1. 사용자 결정: 옛 방문 표시가 있는 여행의 앞 더하기([R1 검토](claude-task-d05-1-r1-review.md)). Claude: 걸린 일 없음(R1·[T-M2](claude-task-m02-review.md) 병합 12/08).
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
