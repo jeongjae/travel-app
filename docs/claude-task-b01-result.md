@@ -51,7 +51,7 @@
 
 - `pnpm run check`: 통과(단위 827 통과·1 건너뜀, 포맷·ESLint·빌드 통과).
 - `pnpm run test:e2e:all`: **완료 못 함.** 묶음 1(chromium 1/3) 106 통과, 묶음 2(chromium 2/3) 108 통과. 묶음 3 도중 PC 메모리 부족으로 Claude Code가 실행을 중지시켰다(실패 아님, 결과 없음). 묶음 3·4(`--from=3`)는 로컬에서 미실행 — CI 결과로 대신 확인한다. 일부만 돈 결과라 로컬 전체 통과로 기록하지 않는다.
-- push·CI: (아래 갱신)
+- push·CI: `1a12e9e` push, CI run `48027611034` **통과**(static, e2e chromium 1/3·2/3·3/3, webkit 모두 success). 로컬에서 못 돈 묶음 3·4는 CI에서 통과했다.
 
 ## 일괄 확인 목록에 넣을 확인 동작 초안
 
