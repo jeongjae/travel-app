@@ -17,6 +17,7 @@
 - 단위 +4: `task-state`만·`legacy-state`만 → 앞 허용, `actual`·`note` → 거부, 끝은 모두 허용.
 - E2E +2(desktop·mobile): 준비물만 체크한 여행의 앞 더하기, 둘째 날 활동 추가 기본값·기존 활동 수정 날짜.
 - 기존 기대값 변경은 지시된 것만: 차단 문구, "새 날짜에 활동 추가"의 날짜 선택 제거.
+- CI 통과: 실행 48001037694(`0bfa955`) — static, e2e chromium 1~3, webkit.
 
 ## 캡처 (`docs/design/d05-1-r1/`)
 
