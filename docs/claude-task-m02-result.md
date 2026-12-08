@@ -35,7 +35,8 @@
 
 ## 검사
 
-- `pnpm run check` 통과.
+- `pnpm run check` 통과(814 통과·1 건너뜀).
+- CI 통과: 실행 48003744195(`8423bd3`) — static, e2e chromium 1~3, webkit.
 - `--from=9` → 사용법 출력, 종료 코드 1. `--from=4` → webkit만 실행, 나머지 "안 돌림".
 - 전체 실행 출력(실행 2):
 
