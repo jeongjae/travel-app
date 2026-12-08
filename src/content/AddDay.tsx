@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { PlanVersion, TripDataset } from '../contracts/v2';
-import { shiftDate } from '../plan-day';
+import { PREPEND_DAY_BLOCKED, shiftDate } from '../plan-day';
 import { command, errorText, ErrorText, Modal } from './ui';
 
 type Position = 'start' | 'end';
@@ -11,14 +11,14 @@ export function AddDayDialog({
   repo,
   header,
   plan,
-  hasRecords,
+  startBlocked,
   onClose,
   onSaved,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
   plan: PlanVersion;
-  hasRecords: boolean;
+  startBlocked: boolean;
   onClose: () => void;
   onSaved: (dayId: string) => void;
 }) {
@@ -28,7 +28,7 @@ export function AddDayDialog({
   const newEnd = shiftDate(header.endDate, 1);
   const newStart = shiftDate(header.startDate, -1);
   async function save() {
-    if (position === 'start' && hasRecords) {
+    if (position === 'start' && startBlocked) {
       return;
     }
     const dayId = crypto.randomUUID();
@@ -79,12 +79,12 @@ export function AddDayDialog({
             type="radio"
             name="add-day-position"
             checked={position === 'start'}
-            disabled={hasRecords}
+            disabled={startBlocked}
             onChange={() => setPosition('start')}
           />
           앞에 하루 더하기 (새 시작일 {newStart})
         </label>
-        {hasRecords ? <p className="muted">기록이 있는 여행은 앞에 날짜를 더할 수 없습니다.</p> : null}
+        {startBlocked ? <p className="muted">{PREPEND_DAY_BLOCKED}</p> : null}
         <ErrorText error={error} />
         <div className="form-actions">
           <button className="primary" disabled={busy}>

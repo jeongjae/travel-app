@@ -40,6 +40,7 @@ import {
 import { TripRenameDialog } from './TripRename';
 import { DayInfoDialog } from './DayInfo';
 import { AddDayDialog } from './AddDay';
+import { blocksPrependDay } from '../plan-day';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
@@ -1409,7 +1410,7 @@ export function ContentApp() {
           repo={repo}
           header={header}
           plan={plan}
-          hasRecords={records.length > 0}
+          startBlocked={blocksPrependDay(records)}
           onClose={() => setAddDayOpen(false)}
           onSaved={(newDayId) => {
             setAddDayOpen(false);

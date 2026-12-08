@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ContentRepository, TravelDB } from '../src/repository';
 import { buildNewTrip } from '../src/content/trip-factory';
-import { planEditOperationSchema, planOperationSchema, validateTripDataset } from '../src/contracts/v2/index';
-import { emptyPlanDay } from '../src/plan-day';
+import {
+  digestBytes,
+  planEditOperationSchema,
+  planOperationSchema,
+  validateTripDataset,
+  type TripDataset,
+} from '../src/contracts/v2/index';
+import { currentMappings } from '../src/transfer/normalize';
+import { emptyPlanDay, PREPEND_DAY_BLOCKED } from '../src/plan-day';
 import { buildSelection, computeUpdate, exportPlan } from '../src/plan-update';
 import { check } from './plan-import-helpers';
 import { partialUpdate, ready } from './plan-update-helpers';
+import { fixtureAssets, pilotTrip } from './fixtures/pilot';
 
 /** T-D5-1: 여행 앞·끝에 날짜 하루 더하기(add-day). 가상 여행만 사용한다. */
 const databases: TravelDB[] = [];
@@ -34,6 +42,29 @@ async function setup() {
   const repo = new ContentRepository(db);
   await repo.init();
   return repo;
+}
+
+async function importDataset(repo: ContentRepository, trip: TripDataset) {
+  const assets = new Map<string, Uint8Array>();
+  for (const bytes of Object.values(fixtureAssets)) {
+    assets.set(await digestBytes(bytes), bytes);
+  }
+  const provenance = {
+    packageId: uuid(),
+    packageDigest: 'a'.repeat(64),
+    lineageId: 'synthetic',
+    adapterVersion: '1',
+    manifest: {},
+    report: {},
+    mappings: currentMappings(trip),
+  };
+  await repo.prepareImport(trip, assets, provenance);
+  await repo.execute(
+    envelope(trip.header.tripId, 'ImportNewTrip', {
+      packageId: provenance.packageId,
+      packageDigest: provenance.packageDigest,
+    }),
+  );
 }
 
 async function fixture() {
@@ -133,6 +164,54 @@ describe('add-day', () => {
     await expect(addDay(full, long.tripId, 'end')).rejects.toThrow('3660');
   });
 
+  it.each([
+    ['task-state', true],
+    ['actual', false],
+    ['note', false],
+    ['legacy-state', true],
+  ] as const)('%s 기록만 있는 여행의 앞 더하기 허용 여부는 %s이고 끝에는 더할 수 있다', async (kind, allowed) => {
+    const repo = await setup();
+    const trip = await pilotTrip();
+    const { tripId } = trip.header;
+    const actual = trip.records.find((record) => record.kind === 'actual')!;
+    const legacy = trip.records.find((record) => record.kind === 'legacy-state')!;
+    trip.records = kind === 'actual' ? [actual] : kind === 'legacy-state' ? [legacy] : [];
+    await importDataset(repo, trip);
+    if (kind === 'task-state' || kind === 'note') {
+      const { trip: stored } = await current(repo, tripId);
+      const contextRefs = await repo.currentContext(tripId);
+      const task = stored.contents.find((content) => content.kind === 'task')!;
+      const payload =
+        kind === 'note'
+          ? { targetRef: { tripId, targetKind: 'trip', entityId: tripId }, body: '가상 메모', contextRefs: [] }
+          : {
+              taskRef: { tripId, targetKind: 'task', entityId: task.entityId, revisionId: task.revisionId },
+              meaningFingerprint: '1'.repeat(64),
+              completed: true,
+              contextRefs,
+            };
+      await repo.execute(
+        envelope(
+          tripId,
+          kind === 'note' ? 'AddNote' : 'SetTaskState',
+          { record: { tripId, recordId: uuid(), kind, sourceRefs: [], payload } },
+          stored.header.domainRevision,
+        ),
+      );
+    }
+    expect((await repo.get(tripId)).records.map((record) => record.kind)).toEqual([kind]);
+    const prepend = addDay(repo, tripId, 'start');
+    if (allowed) {
+      await prepend;
+    } else {
+      await expect(prepend).rejects.toThrow(PREPEND_DAY_BLOCKED);
+    }
+    await addDay(repo, tripId, 'end');
+    const after = await current(repo, tripId);
+    expect(after.plan.days).toHaveLength(allowed ? 5 : 4);
+    expect(() => validateTripDataset(after.trip)).not.toThrow();
+  });
+
   it('현장 기록이 있으면 앞에는 더할 수 없고 끝에는 더할 수 있다', async () => {
     const { repo, tripId } = await fixture();
     const { trip } = await current(repo, tripId);
@@ -156,7 +235,9 @@ describe('add-day', () => {
         trip.header.domainRevision,
       ),
     );
-    await expect(addDay(repo, tripId, 'start')).rejects.toThrow('기록이 있는 여행은 앞에 날짜를 더할 수 없습니다.');
+    await expect(addDay(repo, tripId, 'start')).rejects.toThrow(
+      '방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.',
+    );
     await addDay(repo, tripId, 'end');
     const after = await current(repo, tripId);
     expect(after.trip.header.startDate).toBe('2033-06-01');

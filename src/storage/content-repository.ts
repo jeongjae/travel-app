@@ -21,7 +21,7 @@ import {
   type PrepLibraryContent,
 } from '../contracts/v2/index';
 import { storesV3, type Stored, type Workspace } from './schema';
-import { emptyPlanDay, MAX_TRIP_DAYS, shiftDate } from '../plan-day';
+import { blocksPrependDay, emptyPlanDay, MAX_TRIP_DAYS, PREPEND_DAY_BLOCKED, shiftDate } from '../plan-day';
 import * as prep from './prep-library';
 import { convertLegacy, legacyId, legacyCanonical } from './legacy';
 import type { Trip } from '../domain';
@@ -826,7 +826,7 @@ export class ContentRepository {
       t.header.endDate = date;
       return;
     }
-    must(t.records.length === 0, 'INVALID_INPUT', '기록이 있는 여행은 앞에 날짜를 더할 수 없습니다.');
+    must(!blocksPrependDay(t.records), 'INVALID_INPUT', PREPEND_DAY_BLOCKED);
     const date = shiftDate(t.header.startDate, -1);
     for (const day of p.days) {
       day.ordinal += 1;

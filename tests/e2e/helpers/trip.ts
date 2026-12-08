@@ -7,7 +7,7 @@ import type { aiV2Fixture } from '../../fixtures/ai-v2';
 
 type Fixture = Awaited<ReturnType<typeof aiV2Fixture>>;
 
-export async function importTrip(page: Page, fixture: Fixture) {
+export async function importTrip(page: Page, fixture: Pick<Fixture, 'dataset'>) {
   await page.goto('/?workspace=content');
   const assets = new Map<string, Uint8Array>();
   for (const bytes of Object.values(fixtureAssets)) {

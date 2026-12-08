@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, planVersionSelect, selectDayByDate } from './helpers/nav';
+import { openMore, openTripMenu, planVersionSelect, selectDayByDate } from './helpers/nav';
+import { importTrip } from './helpers/trip';
+import { pilotTrip } from '../fixtures/pilot';
 
 /** T-D5-1: 여행 앞·끝에 날짜 하루 더하기. 가상 여행만 쓴다. */
 const CAPTURE_DIR = process.env.D051_CAPTURE;
@@ -106,11 +108,31 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
 
   await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
   await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)')).toBeDisabled();
-  await expect(dialog.getByText('기록이 있는 여행은 앞에 날짜를 더할 수 없습니다.')).toBeVisible();
+  await expect(dialog.getByText('방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.')).toBeVisible();
   await capture(page, 'start-disabled');
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expectPeriod(page, '2032-05-01 — 2032-05-03');
+});
+
+test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async ({ page }) => {
+  const dataset = await pilotTrip();
+  dataset.records = [];
+  await importTrip(page, { dataset });
+  await openMore(page, '예약·할 일');
+  await page.getByRole('button', { name: '작업 완료', exact: true }).click();
+  await expect(page.getByRole('button', { name: '완료 취소', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
+  await page.locator('.schedule-overview .journey-card').first().getByRole('button').click();
+
+  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2026-10-30)')).toBeEnabled();
+  await capture(page, 'task-only');
+  await dialog.getByLabel('앞에 하루 더하기 (새 시작일 2026-10-30)').check();
+  await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(strip(page).locator('button')).toHaveCount(4);
 });
 
 test('지난 계획 버전을 보는 동안에는 날짜 더하기가 꺼져 있다', async ({ page }) => {
