@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { PlanVersion } from './contracts/v2/index';
+import type { PlanVersion, TripDataset } from './contracts/v2/index';
 
 /** 한 여행의 날짜 수 한도. 새 여행 만들기·계획 가져오기·날짜 더하기가 같이 쓴다. */
 export const MAX_TRIP_DAYS = 3660;
@@ -33,6 +33,13 @@ export function emptyPlanDay(fields: {
     needsReview: [],
     assetRefs: [],
   };
+}
+
+export const PREPEND_DAY_BLOCKED = '방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.';
+
+/** 앞에 날짜 더하기를 막는 기록(방문 기록·정정, 메모)이 있는가. 저장소와 화면이 같이 쓴다. */
+export function blocksPrependDay(records: readonly Pick<TripDataset['records'][number], 'kind'>[]): boolean {
+  return records.some((record) => record.kind === 'actual' || record.kind === 'note');
 }
 
 /** `YYYY-MM-DD` 일자에 날 수를 더한다(음수면 뺀다). */

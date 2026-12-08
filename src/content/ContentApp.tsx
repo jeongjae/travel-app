@@ -40,6 +40,7 @@ import {
 import { TripRenameDialog } from './TripRename';
 import { DayInfoDialog } from './DayInfo';
 import { AddDayDialog } from './AddDay';
+import { blocksPrependDay } from '../plan-day';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
@@ -149,6 +150,8 @@ export function ContentApp() {
       header: TripDataset['header'];
       plan: PlanVersion;
       item?: PlanVersion['items'][number];
+      /** 새 활동의 `계획 날짜` 기본값(지금 보는 날짜). */
+      dayId?: string;
     } | null>(null),
     [noteTarget, setNoteTarget] = useState<{
       header: TripDataset['header'];
@@ -803,7 +806,10 @@ export function ContentApp() {
                 ) : null}
                 <div className="day-toolbar">
                   <button onClick={() => void record('unplanned')}>예정 외 활동 기록</button>
-                  <button disabled={historical} onClick={() => setPlanEditor({ header: { ...header }, plan })}>
+                  <button
+                    disabled={historical}
+                    onClick={() => setPlanEditor({ header: { ...header }, plan, dayId: activeDay?.dayId })}
+                  >
                     활동 추가
                   </button>
                   <button
@@ -1409,7 +1415,7 @@ export function ContentApp() {
           repo={repo}
           header={header}
           plan={plan}
-          hasRecords={records.length > 0}
+          startBlocked={blocksPrependDay(records)}
           onClose={() => setAddDayOpen(false)}
           onSaved={(newDayId) => {
             setAddDayOpen(false);
@@ -1884,13 +1890,13 @@ function PlanEditor({
 }: {
   repo: ContentRepository;
   places: Extract<ContentRevision, { kind: 'place' }>[];
-  editor: { header: TripDataset['header']; plan: PlanVersion; item?: PlanVersion['items'][number] };
+  editor: { header: TripDataset['header']; plan: PlanVersion; item?: PlanVersion['items'][number]; dayId?: string };
   onClose: () => void;
   onSaved: () => void;
 }) {
   const item = editor.item;
   const [title, setTitle] = useState(item?.title ?? ''),
-    [day, setDay] = useState(item?.dayId ?? editor.plan.days[0]?.dayId ?? ''),
+    [day, setDay] = useState(item?.dayId ?? editor.dayId ?? editor.plan.days[0]?.dayId ?? ''),
     [time, setTime] = useState<TimeSpec>(item?.time.start ?? { precision: 'unspecified' }),
     [endClock, setEndClock] = useState(clockOfEnd(item?.time.end)),
     [endTouched, setEndTouched] = useState(false),
