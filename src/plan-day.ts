@@ -37,9 +37,17 @@ export function emptyPlanDay(fields: {
 
 export const PREPEND_DAY_BLOCKED = '방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.';
 
-/** 앞에 날짜 더하기를 막는 기록(방문 기록·정정, 메모)이 있는가. 저장소와 화면이 같이 쓴다. */
-export function blocksPrependDay(records: readonly Pick<TripDataset['records'][number], 'kind'>[]): boolean {
-  return records.some((record) => record.kind === 'actual' || record.kind === 'note');
+/**
+ * 앞에 날짜 더하기를 막는 기록(방문 기록·정정, 메모, 옛 방문 표시)이 있는가. 저장소와 화면이 같이 쓴다.
+ * 옛 표시(`legacy-state`)는 상태가 `visited`일 때만 막는다.
+ */
+export function blocksPrependDay(records: readonly TripDataset['records'][number][]): boolean {
+  return records.some((record) => {
+    if (record.kind === 'actual' || record.kind === 'note') {
+      return true;
+    }
+    return record.kind === 'legacy-state' && record.payload.state === 'visited';
+  });
 }
 
 /** `YYYY-MM-DD` 일자에 날 수를 더한다(음수면 뺀다). */

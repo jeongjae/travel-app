@@ -168,49 +168,59 @@ describe('add-day', () => {
     ['task-state', true],
     ['actual', false],
     ['note', false],
-    ['legacy-state', true],
-  ] as const)('%s 기록만 있는 여행의 앞 더하기 허용 여부는 %s이고 끝에는 더할 수 있다', async (kind, allowed) => {
-    const repo = await setup();
-    const trip = await pilotTrip();
-    const { tripId } = trip.header;
-    const actual = trip.records.find((record) => record.kind === 'actual')!;
-    const legacy = trip.records.find((record) => record.kind === 'legacy-state')!;
-    trip.records = kind === 'actual' ? [actual] : kind === 'legacy-state' ? [legacy] : [];
-    await importDataset(repo, trip);
-    if (kind === 'task-state' || kind === 'note') {
-      const { trip: stored } = await current(repo, tripId);
-      const contextRefs = await repo.currentContext(tripId);
-      const task = stored.contents.find((content) => content.kind === 'task')!;
-      const payload =
-        kind === 'note'
-          ? { targetRef: { tripId, targetKind: 'trip', entityId: tripId }, body: '가상 메모', contextRefs: [] }
-          : {
-              taskRef: { tripId, targetKind: 'task', entityId: task.entityId, revisionId: task.revisionId },
-              meaningFingerprint: '1'.repeat(64),
-              completed: true,
-              contextRefs,
-            };
-      await repo.execute(
-        envelope(
-          tripId,
-          kind === 'note' ? 'AddNote' : 'SetTaskState',
-          { record: { tripId, recordId: uuid(), kind, sourceRefs: [], payload } },
-          stored.header.domainRevision,
-        ),
-      );
-    }
-    expect((await repo.get(tripId)).records.map((record) => record.kind)).toEqual([kind]);
-    const prepend = addDay(repo, tripId, 'start');
-    if (allowed) {
-      await prepend;
-    } else {
-      await expect(prepend).rejects.toThrow(PREPEND_DAY_BLOCKED);
-    }
-    await addDay(repo, tripId, 'end');
-    const after = await current(repo, tripId);
-    expect(after.plan.days).toHaveLength(allowed ? 5 : 4);
-    expect(() => validateTripDataset(after.trip)).not.toThrow();
-  });
+    ['legacy-state', false, 'visited'],
+    ['legacy-state', true, 'not-visited'],
+    ['legacy-state', true, 'checked'],
+    ['legacy-state', true, 'unchecked'],
+  ] as const)(
+    '%s 기록만 있는 여행의 앞 더하기 허용 여부는 %s이고 끝에는 더할 수 있다 (%s)',
+    async (kind, allowed, state?: string) => {
+      const repo = await setup();
+      const trip = await pilotTrip();
+      const { tripId } = trip.header;
+      const actual = trip.records.find((record) => record.kind === 'actual')!;
+      const found = trip.records.find((record) => record.kind === 'legacy-state')!;
+      const legacy =
+        found.kind === 'legacy-state' && state
+          ? { ...found, payload: { ...found.payload, state: state as typeof found.payload.state } }
+          : found;
+      trip.records = kind === 'actual' ? [actual] : kind === 'legacy-state' ? [legacy] : [];
+      await importDataset(repo, trip);
+      if (kind === 'task-state' || kind === 'note') {
+        const { trip: stored } = await current(repo, tripId);
+        const contextRefs = await repo.currentContext(tripId);
+        const task = stored.contents.find((content) => content.kind === 'task')!;
+        const payload =
+          kind === 'note'
+            ? { targetRef: { tripId, targetKind: 'trip', entityId: tripId }, body: '가상 메모', contextRefs: [] }
+            : {
+                taskRef: { tripId, targetKind: 'task', entityId: task.entityId, revisionId: task.revisionId },
+                meaningFingerprint: '1'.repeat(64),
+                completed: true,
+                contextRefs,
+              };
+        await repo.execute(
+          envelope(
+            tripId,
+            kind === 'note' ? 'AddNote' : 'SetTaskState',
+            { record: { tripId, recordId: uuid(), kind, sourceRefs: [], payload } },
+            stored.header.domainRevision,
+          ),
+        );
+      }
+      expect((await repo.get(tripId)).records.map((record) => record.kind)).toEqual([kind]);
+      const prepend = addDay(repo, tripId, 'start');
+      if (allowed) {
+        await prepend;
+      } else {
+        await expect(prepend).rejects.toThrow(PREPEND_DAY_BLOCKED);
+      }
+      await addDay(repo, tripId, 'end');
+      const after = await current(repo, tripId);
+      expect(after.plan.days).toHaveLength(allowed ? 5 : 4);
+      expect(() => validateTripDataset(after.trip)).not.toThrow();
+    },
+  );
 
   it('현장 기록이 있으면 앞에는 더할 수 없고 끝에는 더할 수 있다', async () => {
     const { repo, tripId } = await fixture();
