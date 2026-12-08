@@ -1,6 +1,6 @@
 # travel-app 현재 상태
 
-2026-12-08 · **AI 개편 E1·P1·E2 확인 완료. E3-1·E3-2·E3-2b·E3-2c·P2-1·P2-2·D5-1 병합(확인 대기, 일괄). DB·백업 판 3, E-2 대기**
+2026-12-08 · **AI 개편 E1·P1·E2 확인 완료. E3-1·E3-2·E3-2b·E3-2c·P2-1·P2-2·D5-1 병합(확인 대기, 일괄). DB·백업 판 3 — 기존 여행 보존·새 전체 백업 사용자 확인(12/08)**
 
 새 Codex 역할 세션은 먼저 [세션 인계](codex-session-handoff.md)를 읽는다.
 
@@ -23,7 +23,7 @@
 ## 다음 작업·확인 관문
 
 1. Claude: [T-D5-1 R1](claude-task-d05-1-r1.md) → [T-M2](claude-task-m02-e2e-all-memory.md)(PC 전체 E2E), 전달 대기. 날짜 빼기는 미룸(12/07 결정 A).
-2. 사용자(미룸 12/02): **E-2**(PC·iPhone 기존 여행 보존, 새 전체 백업) → [일괄 확인 목록](batch-check-list.md). 단계 E 복원 훈련 전.
+2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
 - 기존 여행 삭제 금지. pnpm 12.14.0/Node 24.13.1. `pnpm dev`=Vite+Worker(`worker/.dev.vars`, `localhost:5173`), UI 5173, 미리보기 4173, 회귀 `check:deferred`. PC 전체 E2E `pnpm run test:e2e:all`.
