@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ContentRepository, TravelDB } from '../src/repository';
 import { buildNewTrip } from '../src/content/trip-factory';
-import { actualPayload, contextWithPlace, correctionLinks, type ActualRecord } from '../src/content/field-rules';
+import {
+  actualPayload,
+  contextWithPlace,
+  correctionLinks,
+  type ActualEdits,
+  type ActualRecord,
+} from '../src/content/field-rules';
+import { clockOfTime, endIsBeforeStart, endTimeSpec } from '../src/content/end-time';
 import type { ContentRevision, FieldRecord, RevisionRef, TimeSpec, TripDataset } from '../src/contracts/v2/index';
 
 /** C-04 T-C5: 실제 기록의 장소 연결, 추가식 정정과 당시 맥락 보존. 가상 여행만 사용한다. */
@@ -289,6 +296,64 @@ describe('추가식 정정', () => {
     expect(fixed.sourceRefs).toEqual(original.sourceRefs);
   });
 
+  /** CL-13: 정정 폼에서 종료 시각 칸을 바꾼 입력. 나머지는 원본 값을 그대로 둔다. */
+  const withEnd = (tripId: string, row: ActualRecord, current: RevisionRef[], extra: Partial<ActualEdits>) =>
+    actualPayload(
+      row,
+      { ...edits(tripId, { placeId: row.payload.placeRef!.entityId }), note: row.payload.note, ...extra },
+      row.payload.contextRefs,
+      current,
+    );
+
+  it('정정에서 종료만 바꾸면 시작 값은 원본 그대로이고 새 종료로 저장된다', async () => {
+    const { repo, tripId, original, context } = await withRecord();
+    const start = original.payload.time.start;
+    const end = endTimeSpec(start, '12:15', start.date!, false);
+    await correct(repo, tripId, original, withEnd(tripId, original, context, { start, end }));
+    const [, fixed] = await actuals(repo, tripId);
+    expect(fixed.payload.time.start).toEqual(start);
+    expect(fixed.payload.time.end).toEqual({
+      precision: 'local',
+      date: '2032-05-01',
+      localTime: '12:15',
+      timeZone: 'Asia/Seoul',
+      timeZoneStatus: 'confirmed',
+    });
+  });
+
+  it('정정에서 종료를 지우면 종료 없이 저장되고 원문의 종료는 남는다', async () => {
+    const { repo, tripId, original, context } = await withRecord();
+    const start = original.payload.time.start;
+    await correct(repo, tripId, original, withEnd(tripId, original, context, { start, end: null }));
+    const [kept, fixed] = await actuals(repo, tripId);
+    expect(fixed.payload.time).toEqual({ start });
+    expect(kept.payload.time.end).toEqual(original.payload.time.end);
+  });
+
+  it('정정에서 시작만 바꾸고 종료 칸을 건드리지 않으면 원래 종료 값을 보존한다', async () => {
+    const { repo, tripId, original, context } = await withRecord();
+    const start = local('2032-05-01', '09:30');
+    await correct(repo, tripId, original, withEnd(tripId, original, context, { start }));
+    const [, fixed] = await actuals(repo, tripId);
+    expect(fixed.payload.time).toEqual({ start, end: original.payload.time.end });
+  });
+
+  it('종료가 시작보다 이르면 다음 날로 확인한 값으로 새 기록에 저장된다', async () => {
+    const { repo } = await setup();
+    const tripId = await newTrip(repo);
+    const context = await repo.currentContext(tripId);
+    const start = local('2032-05-01', '22:00');
+    expect(endIsBeforeStart('22:00', '01:30')).toBe(true);
+    const end = endTimeSpec(start, '01:30', '2032-05-01', true);
+    await record(
+      repo,
+      tripId,
+      actualRecord(tripId, actualPayload(undefined, edits(tripId, { start, end }), context, context)),
+    );
+    const [saved] = await actuals(repo, tripId);
+    expect(saved.payload.time).toEqual({ start, end: local('2032-05-02', '01:30') });
+  });
+
   it('정정을 두 번 이어도 연결이 유지되고 이미 정정된 원문의 재정정은 거부한다', async () => {
     const { db, repo, tripId, original, context } = await withRecord();
     await correct(repo, tripId, original, memoOnly(tripId, original, '둘째', context));
@@ -433,6 +498,30 @@ describe('추가식 정정', () => {
       ),
     );
     expect((await actuals(repo, tripId))[1].payload.note).toBe('비활성 뒤 정정');
+  });
+});
+
+describe('종료 시각 규칙(CL-13, 활동 양식과 공용)', () => {
+  it('비우면 종료 없음, 시작 시각이 없으면 거부, 시간대는 시작을 따른다', () => {
+    expect(endTimeSpec(local('2032-05-01', '10:00'), '', '2032-05-01', false)).toBeUndefined();
+    expect(() => endTimeSpec({ precision: 'unspecified' }, '11:00', '2032-05-01', false)).toThrow('시작 시각');
+    expect(() => endTimeSpec({ precision: 'date', date: '2032-05-01' }, '11:00', '2032-05-01', false)).toThrow();
+    expect(endTimeSpec(local('2032-05-01', '10:00'), '11:00', '2032-05-01', false)).toEqual(
+      local('2032-05-01', '11:00'),
+    );
+    expect(endTimeSpec(local('2032-12-31', '23:00'), '00:30', '2032-12-31', true)).toEqual(
+      local('2033-01-01', '00:30'),
+    );
+  });
+
+  it('시각 표시와 다음 날 확인 조건', () => {
+    expect(clockOfTime(local('2032-05-01', '09:05'))).toBe('09:05');
+    expect(clockOfTime({ precision: 'date', date: '2032-05-01' })).toBe('');
+    expect(clockOfTime(undefined)).toBe('');
+    expect(endIsBeforeStart('10:00', '09:00')).toBe(true);
+    expect(endIsBeforeStart('10:00', '10:00')).toBe(false);
+    expect(endIsBeforeStart('10:00', '')).toBe(false);
+    expect(endIsBeforeStart('', '09:00')).toBe(false);
   });
 });
 

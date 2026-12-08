@@ -351,3 +351,80 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
     await target.close();
   }
 });
+
+/** T-B1 CL-13 캡처. `B01_CAPTURE`에 폴더를 주면 PC(`-pc`)·390px(`-m`) 화면을 남긴다. */
+async function captureB01(page: Page, name: string, target: Locator = page.getByRole('dialog')) {
+  const dir = process.env.B01_CAPTURE;
+  if (!dir) {
+    return;
+  }
+  const suffix = (page.viewportSize()?.width ?? 0) < 600 ? 'm' : 'pc';
+  await target.screenshot({ path: `${dir}/${name}-${suffix}.png` });
+}
+
+test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정에서 종료만 바꾸고 자정 넘김은 다음 날로 확인한다', async ({
+  page,
+}) => {
+  await page.goto('/?workspace=content');
+  await createTrip(page, '가상 종료 여행');
+  await openRecords(page);
+
+  // 시각이 없으면 종료 칸은 꺼져 있다.
+  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await page.getByLabel('활동 이름').fill('가상 박물관');
+  const end = page.getByLabel('종료 시각 (선택)');
+  await expect(end).toBeDisabled();
+  await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
+  await expect(end).toBeEnabled();
+  await end.fill('11:30');
+  await captureB01(page, 'cl13-new-record');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  // 정정 창을 열면 원래 종료 값이 보인다. 종료만 바꾸고 저장한다.
+  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).click();
+  await expect(page.getByLabel('시각 (선택)', { exact: true })).toHaveValue('10:00');
+  await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('11:30');
+  await page.getByLabel('종료 시각 (선택)').fill('12:15');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(page.getByText('정정된 기록 · 원본 보존')).toHaveCount(1);
+
+  // 최신 정정본을 다시 열면 시작은 그대로, 종료는 바뀐 값이다. 메모만 고치면 종료가 따라간다.
+  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await expect(page.getByLabel('시각 (선택)', { exact: true })).toHaveValue('10:00');
+  await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('12:15');
+  await page.getByLabel('기록 메모').fill('메모만 정정');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('12:15');
+  // 종료를 지우면 종료 없이 저장된다.
+  await page.getByLabel('종료 시각 (선택)').fill('');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('');
+  await page.getByRole('button', { name: '닫기', exact: true }).first().click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  // 종료가 시작보다 이르면 다음 날로 저장할지 묻는다.
+  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await page.getByLabel('활동 이름').fill('가상 야시장');
+  await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
+  await page.getByLabel('종료 시각 (선택)').fill('01:30');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  const ask = page.getByRole('group', { name: '다음 날 확인' });
+  await expect(ask).toContainText('종료 시각 01:30이 시작 시각 22:00보다 이릅니다.');
+  await captureB01(page, 'cl13-next-day');
+  await ask.getByRole('button', { name: '다음 날로 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await row(page, '가상 야시장').getByRole('button', { name: '정정', exact: true }).click();
+  await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('01:30');
+
+  // 하지 않는 것(CL-13 뒷부분) 보고용: 정정에서 시작 날짜를 바꾸면 원문과 정정본이 어디에 놓이는지 남긴다.
+  await page.getByLabel('날짜', { exact: true }).fill('2032-06-02');
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await captureB01(page, 'cl13-correction-groups', page.locator('main'));
+});

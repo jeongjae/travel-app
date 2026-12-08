@@ -61,6 +61,7 @@ import { retrospectiveDates, UNKNOWN_DATE } from './retro-rules';
 import { ActualEditor, ActualTimeline, type RecordDraft, type RecordEditor } from './Field';
 import { TimeFields } from './TimeFields';
 import { confirmedZone, nextDay, recordFormDefault, visitNowTime } from './quick-time';
+import { clockOfTime, endIsBeforeStart, endTimeSpec } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
 import { ProposalPanel, ReimportReview } from './Workflows';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
@@ -1898,7 +1899,7 @@ function PlanEditor({
   const [title, setTitle] = useState(item?.title ?? ''),
     [day, setDay] = useState(item?.dayId ?? editor.dayId ?? editor.plan.days[0]?.dayId ?? ''),
     [time, setTime] = useState<TimeSpec>(item?.time.start ?? { precision: 'unspecified' }),
-    [endClock, setEndClock] = useState(clockOfEnd(item?.time.end)),
+    [endClock, setEndClock] = useState(clockOfTime(item?.time.end)),
     [endTouched, setEndTouched] = useState(false),
     [askNextDay, setAskNextDay] = useState(false),
     [reason, setReason] = useState(''),
@@ -1913,7 +1914,7 @@ function PlanEditor({
   const categoryOptions = activityCategoryOptions(item?.category);
   const dayDate = editor.plan.days.find((d) => d.dayId === day)?.date ?? '';
   const startClock = 'localTime' in time ? time.localTime.slice(0, 5) : '';
-  const endBeforeStart = Boolean(endClock && startClock && endClock < startClock);
+  const endBeforeStart = endIsBeforeStart(startClock, endClock);
   const connectedLegs = item
     ? editor.plan.legs.filter((leg) => leg.fromActivityId === item.activityId || leg.toActivityId === item.activityId)
         .length
@@ -1929,20 +1930,7 @@ function PlanEditor({
     if (!endTouched) {
       return item?.time.end;
     }
-    if (!endClock) {
-      return undefined;
-    }
-    if (start.precision !== 'local' && start.precision !== 'instant') {
-      throw new Error('종료 시각은 시작 시각을 먼저 입력한 뒤 정할 수 있습니다.');
-    }
-    const zone = start.timeZone;
-    return timeSpecSchema.parse({
-      precision: 'local',
-      date: spansMidnight ? nextDay(dayDate) : dayDate,
-      localTime: endClock,
-      timeZoneStatus: zone ? 'confirmed' : 'unknown',
-      ...(zone ? { timeZone: zone } : {}),
-    });
+    return endTimeSpec(start, endClock, dayDate, spansMidnight);
   }
   async function save(spansMidnight: boolean) {
     try {
@@ -2139,9 +2127,6 @@ function PlanEditor({
       </form>
     </Modal>
   );
-}
-function clockOfEnd(time?: TimeSpec) {
-  return time && (time.precision === 'local' || time.precision === 'instant') ? time.localTime.slice(0, 5) : '';
 }
 function NoteEditor({
   repo,

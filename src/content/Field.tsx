@@ -12,6 +12,7 @@ import {
 } from '../contracts/v2';
 import { TimeFields } from './TimeFields';
 import { confirmedZone } from './quick-time';
+import { clockOfTime, endIsBeforeStart, endTimeSpec } from './end-time';
 import {
   actualPayload,
   correctionLinks,
@@ -42,6 +43,8 @@ export type RecordDraft = {
   outcome: RecordEditor['outcome'];
   time: TimeSpec;
   placeId: string;
+  /** 사용자가 손댄 종료 시각(HH:MM, 빈 문자열이면 지움). 손대지 않았으면 없다. */
+  endClock?: string;
 };
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 export function ActualEditor({
@@ -71,53 +74,73 @@ export function ActualEditor({
       editor.draft?.time ?? original?.payload.time.start ?? editor.defaultStart ?? { precision: 'unspecified' },
     ),
     [placeId, setPlaceId] = useState(editor.draft?.placeId ?? original?.payload.placeRef?.entityId ?? ''),
+    [endClock, setEndClock] = useState(editor.draft?.endClock ?? clockOfTime(original?.payload.time.end)),
+    [endTouched, setEndTouched] = useState(editor.draft?.endClock !== undefined),
+    [askNextDay, setAskNextDay] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const originalPlaceId = original?.payload.placeRef?.entityId;
   const inactivePlace = originalPlaceId && !places.some((place) => place.entityId === originalPlaceId);
+  const startClock = clockOfTime(time);
+  const endBeforeStart = endIsBeforeStart(startClock, endClock);
+  /** 종료 칸 입력. 손대지 않았으면 undefined(원본 보존), 비웠으면 null(종료 지움). */
+  function endEdit(start: TimeSpec, spansMidnight: boolean): TimeSpec | null | undefined {
+    if (!endTouched) {
+      return undefined;
+    }
+    return endTimeSpec(start, endClock, start.date ?? '', spansMidnight) ?? null;
+  }
+  async function save(spansMidnight: boolean) {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const start = timeSpecSchema.parse(time);
+      const payload = actualPayload(
+        original,
+        { title, outcome, note, start, end: endEdit(start, spansMidnight), placeId, tripId: editor.header.tripId },
+        editor.context,
+        editor.current,
+        editor.item && editor.plan
+          ? { planVersionId: editor.plan.planVersionId, activityId: editor.item.activityId }
+          : undefined,
+      );
+      const record = {
+        tripId: editor.header.tripId,
+        recordId,
+        kind: 'actual',
+        sourceRefs: original?.sourceRefs ?? [],
+        ...(original ? { supersedes: original.recordId } : {}),
+        payload,
+      };
+      await repo.execute(
+        reuseRequest(
+          attempt,
+          editor.header.tripId,
+          original ? 'CorrectActual' : 'RecordActual',
+          original ? { supersedes: original.recordId, record } : { record },
+          editor.header.domainRevision,
+        ),
+      );
+      onSaved();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Modal title={original ? '실제 기록 정정' : '실제 활동 기록'} onClose={onClose}>
       <form
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy) {
+          if (endTouched && endBeforeStart && !askNextDay) {
+            setAskNextDay(true);
             return;
           }
-          setBusy(true);
-          try {
-            const payload = actualPayload(
-              original,
-              { title, outcome, note, start: timeSpecSchema.parse(time), placeId, tripId: editor.header.tripId },
-              editor.context,
-              editor.current,
-              editor.item && editor.plan
-                ? { planVersionId: editor.plan.planVersionId, activityId: editor.item.activityId }
-                : undefined,
-            );
-            const record = {
-              tripId: editor.header.tripId,
-              recordId,
-              kind: 'actual',
-              sourceRefs: original?.sourceRefs ?? [],
-              ...(original ? { supersedes: original.recordId } : {}),
-              payload,
-            };
-            await repo.execute(
-              reuseRequest(
-                attempt,
-                editor.header.tripId,
-                original ? 'CorrectActual' : 'RecordActual',
-                original ? { supersedes: original.recordId, record } : { record },
-                editor.header.domainRevision,
-              ),
-            );
-            onSaved();
-          } catch (err) {
-            setError(errorText(err));
-          } finally {
-            setBusy(false);
-          }
+          await save(endTouched && endBeforeStart);
         }}
       >
         <label>
@@ -151,18 +174,61 @@ export function ActualEditor({
               <p className="muted">
                 목록에 없으면 장소를 먼저 저장한 뒤 기록하세요. 장소 저장과 기록 저장은 별개이며, 기록을 저장하지 못해도
                 저장한 장소는 남습니다.
-                <button type="button" onClick={() => onNewPlace({ title, note, outcome, time, placeId })}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNewPlace({ title, note, outcome, time, placeId, ...(endTouched ? { endClock } : {}) })
+                  }
+                >
                   새 장소 먼저 저장
                 </button>
               </p>
             )}
           </fieldset>
         )}
-        <TimeFields value={time} onChange={setTime} defaultZone={confirmedZone(editor.header)} emptyAs="date" />
+        <TimeFields
+          value={time}
+          onChange={setTime}
+          defaultZone={confirmedZone(editor.header)}
+          emptyAs="date"
+          afterTime={
+            <>
+              <label>
+                종료 시각 (선택)
+                <input
+                  type="time"
+                  value={endClock}
+                  disabled={!startClock}
+                  onChange={(e) => {
+                    setEndClock(e.target.value);
+                    setEndTouched(true);
+                    setAskNextDay(false);
+                  }}
+                />
+              </label>
+              {!startClock ? <p className="muted">종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.</p> : null}
+            </>
+          }
+        />
         <label>
           기록 메모
           <textarea value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
+        {askNextDay ? (
+          <div className="notice" role="group" aria-label="다음 날 확인">
+            <p>
+              종료 시각 {endClock}이 시작 시각 {startClock}보다 이릅니다. 다음 날 {endClock}에 끝나는 것으로 저장할까요?
+            </p>
+            <div className="button-row">
+              <button type="button" className="primary" disabled={busy} onClick={() => void save(true)}>
+                다음 날로 저장
+              </button>
+              <button type="button" onClick={() => setAskNextDay(false)}>
+                시각 다시 입력
+              </button>
+            </div>
+          </div>
+        ) : null}
         <ErrorText error={error} />
         {original && /변경|정정 대상/.test(error) ? (
           <p className="muted">

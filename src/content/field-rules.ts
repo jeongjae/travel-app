@@ -9,6 +9,11 @@ export type ActualEdits = {
   outcome: ActualPayload['outcome'];
   note: string;
   start: TimeSpec;
+  /**
+   * 종료 시각 입력. 없으면(undefined) 원본의 종료 값을 그대로 둔다.
+   * `null`이면 종료를 지우고, 값이면 그 값으로 바꾼다.
+   */
+  end?: TimeSpec | null;
   /** 선택한 장소 ID. 빈 문자열이면 장소 없음. */
   placeId: string;
   tripId: string;
@@ -16,7 +21,7 @@ export type ActualEdits = {
 
 /**
  * 폼 입력과 원본 기록으로 새 기록의 payload를 만든다(C-04).
- * 편집하지 않은 필드(종료 시각, 시각 정밀도·instant·offset, 장소, 계획/활동 연결, 맥락)는 원본 값을 그대로 가져온다.
+ * 편집하지 않은 필드(손대지 않은 종료 시각, 시각 정밀도·instant·offset, 장소, 계획/활동 연결, 맥락)는 원본 값을 그대로 가져온다.
  * 정정에서 장소를 바꿨을 때만 맥락에 새 장소의 현재 revision을 더한다.
  */
 export function actualPayload(
@@ -28,10 +33,9 @@ export function actualPayload(
 ): ActualPayload {
   const before = original?.payload;
   const startChanged = !before || canonicalJson(before.time.start) !== canonicalJson(edits.start);
-  const time =
-    before && !startChanged
-      ? before.time
-      : { ...(before?.time.end ? { end: before.time.end } : {}), start: edits.start };
+  const end = edits.end === undefined ? before?.time.end : (edits.end ?? undefined);
+  const endChanged = canonicalJson(end ?? null) !== canonicalJson(before?.time.end ?? null);
+  const time = before && !startChanged && !endChanged ? before.time : { ...(end ? { end } : {}), start: edits.start };
   const placeChanged = (before?.placeRef?.entityId ?? '') !== edits.placeId;
   const placeRef = placeChanged
     ? edits.placeId
