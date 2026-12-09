@@ -8,7 +8,7 @@
 
 - [실행계획](development-plan.md) → [범위](product-requirements.md) → [결정](decisions.md). 이전 상세는 [history](history/handoff-2026-11-13-g3-pending.md).
 - D 단계: [종료 근거표](d-phase-closeout.md)(G-03~07 모두 "부분"으로 종료, 미검증 목록 유지) · [T-D5 결과](claude-task-d05-result.md) · [검토](claude-task-d05-review.md).
-- 배포: Pages = main `c918109`(12/08, 실행 48008574135 성공). **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).
+- 배포: Pages = main `beaaeeb`(12/09, 실행 48209324583 성공). **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).
 - AI 개편: [설계서 v0.6](ai-rework-requirements-design.md)·[양식 규격 v1](plan-format-v1.md). 챗봇이 md 양식을 만들고 앱이 AI 없이 읽는다.
 - 열린 항목은 [변경 목록](change-log.md) CL 표. D에서 이월: CL-20·23·25·29·32·36·37·40~45, REG-02, U4 재수행.
 - 원본·verified ZIP `d1832280…bbe0`·백업 보존.
