@@ -12,7 +12,7 @@ import {
 } from '../contracts/v2';
 import { TimeFields } from './TimeFields';
 import { confirmedZone } from './quick-time';
-import { clockOfTime, endIsBeforeStart, endTimeSpec } from './end-time';
+import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import {
   actualPayload,
   correctionLinks,
@@ -83,6 +83,8 @@ export function ActualEditor({
   const inactivePlace = originalPlaceId && !places.some((place) => place.entityId === originalPlaceId);
   const startClock = clockOfTime(time);
   const endBeforeStart = endIsBeforeStart(startClock, endClock);
+  /** 자정을 넘는데 12시간을 넘으면 다음 날 확인 전에 막는다. 종료 칸을 건드리지 않은 저장은 검사하지 않는다. */
+  const overnightError = overnightProblem(startClock, endClock, endTouched);
   /** 종료 칸 입력. 손대지 않았으면 undefined(원본 보존), 비웠으면 null(종료 지움). */
   function endEdit(start: TimeSpec, spansMidnight: boolean): TimeSpec | null | undefined {
     if (!endTouched) {
@@ -136,6 +138,9 @@ export function ActualEditor({
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (overnightError) {
+            return;
+          }
           if (endTouched && endBeforeStart && !askNextDay) {
             setAskNextDay(true);
             return;
@@ -207,6 +212,7 @@ export function ActualEditor({
                 />
               </label>
               {!startClock ? <p className="muted">종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.</p> : null}
+              <ErrorText error={overnightError ?? ''} />
             </>
           }
         />
@@ -214,7 +220,7 @@ export function ActualEditor({
           기록 메모
           <textarea value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        {askNextDay ? (
+        {askNextDay && !overnightError ? (
           <div className="notice" role="group" aria-label="다음 날 확인">
             <p>
               종료 시각 {endClock}이 시작 시각 {startClock}보다 이릅니다. 다음 날 {endClock}에 끝나는 것으로 저장할까요?

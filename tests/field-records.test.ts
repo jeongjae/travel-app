@@ -8,7 +8,13 @@ import {
   type ActualEdits,
   type ActualRecord,
 } from '../src/content/field-rules';
-import { clockOfTime, endIsBeforeStart, endTimeSpec } from '../src/content/end-time';
+import {
+  clockOfTime,
+  endIsBeforeStart,
+  endTimeSpec,
+  OVERNIGHT_TOO_LONG,
+  overnightProblem,
+} from '../src/content/end-time';
 import type { ContentRevision, FieldRecord, RevisionRef, TimeSpec, TripDataset } from '../src/contracts/v2/index';
 
 /** C-04 T-C5: 실제 기록의 장소 연결, 추가식 정정과 당시 맥락 보존. 가상 여행만 사용한다. */
@@ -512,6 +518,17 @@ describe('종료 시각 규칙(CL-13, 활동 양식과 공용)', () => {
     expect(endTimeSpec(local('2032-12-31', '23:00'), '00:30', '2032-12-31', true)).toEqual(
       local('2033-01-01', '00:30'),
     );
+  });
+
+  it('자정 넘김은 12시간까지만 허용하고 같은 날 긴 일정과 손대지 않은 종료는 검사하지 않는다(T-B1 R1)', () => {
+    expect(overnightProblem('22:00', '09:00', true)).toBeUndefined();
+    expect(overnightProblem('22:00', '10:00', true)).toBeUndefined();
+    expect(overnightProblem('22:00', '10:01', true)).toBe(OVERNIGHT_TOO_LONG);
+    expect(overnightProblem('10:00', '09:00', true)).toBe(OVERNIGHT_TOO_LONG);
+    expect(overnightProblem('08:00', '22:00', true)).toBeUndefined();
+    expect(overnightProblem('10:00', '09:00', false)).toBeUndefined();
+    expect(overnightProblem('', '09:00', true)).toBeUndefined();
+    expect(overnightProblem('10:00', '', true)).toBeUndefined();
   });
 
   it('시각 표시와 다음 날 확인 조건', () => {

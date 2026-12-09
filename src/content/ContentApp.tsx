@@ -61,7 +61,7 @@ import { retrospectiveDates, UNKNOWN_DATE } from './retro-rules';
 import { ActualEditor, ActualTimeline, type RecordDraft, type RecordEditor } from './Field';
 import { TimeFields } from './TimeFields';
 import { confirmedZone, nextDay, recordFormDefault, visitNowTime } from './quick-time';
-import { clockOfTime, endIsBeforeStart, endTimeSpec } from './end-time';
+import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
 import { ProposalPanel, ReimportReview } from './Workflows';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
@@ -1915,6 +1915,8 @@ function PlanEditor({
   const dayDate = editor.plan.days.find((d) => d.dayId === day)?.date ?? '';
   const startClock = 'localTime' in time ? time.localTime.slice(0, 5) : '';
   const endBeforeStart = endIsBeforeStart(startClock, endClock);
+  /** 자정을 넘는데 12시간을 넘으면 다음 날 확인 전에 막는다. 종료 칸을 건드리지 않은 저장은 검사하지 않는다. */
+  const overnightError = overnightProblem(startClock, endClock, endTouched);
   const connectedLegs = item
     ? editor.plan.legs.filter((leg) => leg.fromActivityId === item.activityId || leg.toActivityId === item.activityId)
         .length
@@ -1994,6 +1996,9 @@ function PlanEditor({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (overnightError) {
+            return;
+          }
           if (endTouched && endBeforeStart && !askNextDay) {
             setAskNextDay(true);
             return;
@@ -2060,6 +2065,7 @@ function PlanEditor({
                 />
               </label>
               {!startClock ? <p className="muted">종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.</p> : null}
+              <ErrorText error={overnightError ?? ''} />
             </>
           }
         />
@@ -2105,7 +2111,7 @@ function PlanEditor({
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="사용자 일정 수정" />
           </label>
         ) : null}
-        {askNextDay ? (
+        {askNextDay && !overnightError ? (
           <div className="notice" role="group" aria-label="다음 날 확인">
             <p>
               종료 시각 {endClock}이 시작 시각 {startClock}보다 이릅니다. 다음 날 {endClock}에 끝나는 것으로 저장할까요?

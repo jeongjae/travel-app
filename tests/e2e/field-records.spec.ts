@@ -428,3 +428,47 @@ test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정�
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await captureB01(page, 'cl13-correction-groups', page.locator('main'));
 });
+
+test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 막고 12시간 이내는 확인 뒤 저장한다', async ({ page }) => {
+  const tooLong = '자정을 넘는 일정은 12시간 이내여야 합니다. 종료 시각을 확인하세요.';
+  await page.goto('/?workspace=content');
+  await createTrip(page, '가상 상한 여행');
+
+  // 활동 양식: 10:00~09:00(23시간)은 다음 날 확인을 묻지 않고 막는다.
+  await openTab(page, '오늘');
+  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel('활동 제목').fill('가상 긴 야간');
+  await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
+  await page.getByLabel('종료 시각 (선택)').fill('09:00');
+  await expect(dialog.getByText(tooLong)).toBeVisible();
+  await page.getByRole('button', { name: '계획 저장', exact: true }).click();
+  await expect(page.getByRole('group', { name: '다음 날 확인' })).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await captureB01(page, 'r1-activity-too-long');
+  // 22:00~09:00(11시간)은 지금처럼 다음 날 확인 뒤 저장된다.
+  await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
+  await expect(dialog.getByText(tooLong)).toHaveCount(0);
+  await page.getByRole('button', { name: '계획 저장', exact: true }).click();
+  await page.getByRole('group', { name: '다음 날 확인' }).getByRole('button', { name: '다음 날로 저장' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText('가상 긴 야간', { exact: true }).first()).toBeVisible();
+
+  // 기록 양식: 22:00~10:01은 막고, 22:00~10:00(12시간)은 확인 뒤 저장한다.
+  await openRecords(page);
+  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await page.getByLabel('활동 이름').fill('가상 밤샘');
+  await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
+  await page.getByLabel('종료 시각 (선택)').fill('10:01');
+  await expect(dialog.getByText(tooLong)).toBeVisible();
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await expect(page.getByRole('group', { name: '다음 날 확인' })).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await captureB01(page, 'r1-record-too-long');
+  await page.getByLabel('종료 시각 (선택)').fill('10:00');
+  await expect(dialog.getByText(tooLong)).toHaveCount(0);
+  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('group', { name: '다음 날 확인' }).getByRole('button', { name: '다음 날로 저장' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(row(page, '가상 밤샘')).toBeVisible();
+});
