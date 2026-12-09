@@ -41,7 +41,7 @@ webkit: 통과 · 통과 4 · 실패 0 · 불안정 0 · 건너뜀 0 · 14초 ·
 ## 시험·push
 
 - `pnpm run check`: 통과(단위 828 통과·1 건너뜀, 포맷·ESLint·빌드 통과).
-- push·CI: (아래 갱신)
+- push·CI: `6272a01` push, CI run `48251268980` **통과**(static, e2e chromium 1/3·2/3·3/3, webkit 모두 success).
 
 ## 일괄 확인 목록에 넣을 확인 동작 초안
 
