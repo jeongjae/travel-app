@@ -1,5 +1,10 @@
 # 결정 기록
 
+## 2026-12-11 18:35 · U6 R1 Codex 검토 통과, main 병합·배포 (Codex)
+
+- Claude 보고(18:22): R1 구현, check·로컬 E2E 4묶음·CI 통과, 데이터 경계 0건.
+- Codex [검토](claude-task-u6-r1-review.md): 통과 → main 병합·배포(U6 여행 전 배포 결정의 범위 — Codex 해석). 사용자 확인은 일괄 확인 U6 6번(확인 대기).
+
 ## 2026-12-11 17:40 · U6 Codex 검토 통과, main 병합·배포, R1 지시 (Codex)
 
 - Claude 보고(17:18): U6 구현, check·로컬 E2E 4묶음·CI 48738071577 통과, 데이터 경계 0건.
