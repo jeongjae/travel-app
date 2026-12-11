@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openTripMenu, planVersionSelect, selectDayByDate } from './helpers/nav';
+import {
+  menuAction,
+  openMore,
+  openTripMenu,
+  planVersionSelect,
+  selectDayByDate,
+  dayMenu,
+  openDayMenu,
+} from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import { pilotTrip } from '../fixtures/pilot';
 
@@ -52,7 +60,7 @@ const strip = (page: Page) => page.getByRole('navigation', { name: '날짜별 �
 
 test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 활동은 다시 열어도 그대로다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('뒤에 하루 더하기 (새 종료일 2032-05-03)')).toBeChecked();
   await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)')).toBeEnabled();
@@ -65,7 +73,7 @@ test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 
   await expect(page.getByText('· 3일차', { exact: false })).toBeVisible();
   await capture(page, 'strip-after', strip(page));
 
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await dialog.getByLabel('활동 제목').fill('가상 새날 산책');
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 새날 산책', exact: true })).toBeVisible();
@@ -79,7 +87,7 @@ test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 
 
 test('앞에 하루 더하면 기존 날짜가 2일차부터 보인다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)').check();
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
@@ -94,7 +102,7 @@ test('앞에 하루 더하면 기존 날짜가 2일차부터 보인다', async (
 
 test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유가 보인다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('활동 제목').fill('가상 기록 활동');
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -104,7 +112,7 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
   await dialog.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  await dayMenu(page, '날짜 더하기');
   await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)')).toBeDisabled();
   await expect(dialog.getByText('방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.')).toBeVisible();
   await capture(page, 'start-disabled');
@@ -123,7 +131,7 @@ test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async (
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
   await page.locator('.schedule-overview .journey-card').first().getByRole('button').click();
 
-  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2026-10-30)')).toBeEnabled();
   await capture(page, 'task-only');
@@ -136,7 +144,7 @@ test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async (
 test('둘째 날을 보며 연 활동 추가는 둘째 날이 기본값이고, 기존 활동 수정은 그 활동의 날짜다', async ({ page }) => {
   await newTrip(page);
   await selectDayByDate(page, '2032-05-02');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   const dayField = dialog.getByLabel('계획 날짜');
   await expect(dayField.locator('option:checked')).toHaveText('2032-05-02');
@@ -156,7 +164,7 @@ test('둘째 날을 보며 연 활동 추가는 둘째 날이 기본값이고, �
 
 test('지난 계획 버전을 보는 동안에는 날짜 더하기가 꺼져 있다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '날짜 더하기', exact: true }).click();
+  await dayMenu(page, '날짜 더하기');
   await page.getByRole('dialog').getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   // 선택지: 현재 계획 · 계획 2 · 계획 1. 계획 1(더하기 전)을 고른다.
@@ -164,5 +172,5 @@ test('지난 계획 버전을 보는 동안에는 날짜 더하기가 꺼져 있
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
   await page.getByRole('button', { name: '2032-05-01', exact: true }).click();
   await expect(strip(page).locator('button')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: '날짜 더하기', exact: true })).toBeDisabled();
+  await expect(await openDayMenu(page, '날짜 더하기')).toBeDisabled();
 });

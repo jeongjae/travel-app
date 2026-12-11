@@ -13,6 +13,9 @@ import {
   leaveStorage,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
+  legRow,
 } from './helpers/nav';
 
 /**
@@ -177,7 +180,7 @@ const PLACES: [string, string, string, string][] = [
 // ───────── S3 ─────────
 async function addActivity(page: Page, title: string, options: { place?: string; date: string; time?: string }) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   if (options.place) {
     await page.getByLabel('연결할 장소').selectOption({ label: options.place });
   }
@@ -230,7 +233,7 @@ async function saveRecord(page: Page) {
 }
 async function recordUnplanned(page: Page, title: string, date: string, note: string) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   await setDateOnly(page, date);
   await page.getByLabel('기록 메모').fill(note);
@@ -327,9 +330,9 @@ async function readSapporo(page: Page) {
   await openTab(page, '오늘');
   await selectDay(page, THIRD);
   await expect.poll(() => timelineTitles(page)).toEqual(['삿포로역 출발', '오타루 운하 산책', '시계탑 방문']);
-  await expect(regionLine(page)).toContainText('하루 지역 삿포로 · 밤을 보내는 지역 삿포로');
+  await expect(regionLine(page)).toHaveText('삿포로');
   await selectDay(page, START);
-  await expect(page.getByText('이동 공항 도착 → 호텔 체크인 · JR 쾌속 에어포트', { exact: false })).toBeVisible();
+  await expect(legRow(page, '공항 도착', '호텔 체크인')).toContainText('JR 쾌속 에어포트');
   await expectRetroContent(page);
 }
 
@@ -396,9 +399,9 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await page.getByLabel('변경 이유').fill('가상 숙소 3박 확정');
     await page.getByRole('button', { name: '숙박 저장', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(regionLine(page)).toContainText('하루 지역 삿포로 · 밤을 보내는 지역 삿포로');
+    await expect(regionLine(page)).toHaveText('삿포로');
     await selectDay(page, END);
-    await expect(regionLine(page)).toContainText('하루 지역 삿포로 · 밤을 보내는 지역 없음');
+    await expect(regionLine(page)).toHaveText('삿포로 · 숙박 지역 없음');
     await addLeg(page, START, '공항 도착', '호텔 체크인', 'JR 쾌속 에어포트', '약 40분', '공항에서 시내로 이동(가상)');
     await addLeg(page, THIRD, '삿포로역 출발', '오타루 운하 산책', 'JR 쾌속', '약 40분', '근교 당일치기 이동(가상)');
     await openTab(page, '일정');

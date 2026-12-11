@@ -7,6 +7,8 @@ import {
   guideMenu,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
 } from './helpers/nav';
 
 /**
@@ -64,7 +66,7 @@ async function addPlace(page: Page, name: string) {
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
 }
 async function record(page: Page, title: string, options: { place?: string; note?: string } = {}) {
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   if (options.place) {
     await page.getByLabel('기록할 장소').selectOption({ label: options.place });
@@ -167,7 +169,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 현장 여행');
   await openRecords(page);
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await expect(page.getByLabel('기록할 장소')).toBeVisible();
   await expect(page.getByLabel('기록할 장소').locator('option')).toHaveText(['장소 없음']);
   await page.getByLabel('활동 이름').fill('새로 알게 된 가게');
@@ -191,7 +193,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
   await expect(row(page, '새로 알게 된 가게').getByText('장소 · 새 가게 (기록 당시 이름)')).toBeVisible();
 
   // 장소 작성을 닫으면 기록 입력으로 돌아온다. 저장된 장소는 없다.
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('취소하는 기록');
   await page.getByRole('button', { name: '새 장소 먼저 저장', exact: true }).click();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
@@ -202,7 +204,7 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 현장 여행');
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('가상 산책');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -370,7 +372,7 @@ test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정�
   await openRecords(page);
 
   // 시각이 없으면 종료 칸은 꺼져 있다.
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('가상 박물관');
   const end = page.getByLabel('종료 시각 (선택)');
   await expect(end).toBeDisabled();
@@ -409,7 +411,7 @@ test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정�
   await expect(page.getByRole('dialog')).not.toBeVisible();
 
   // 종료가 시작보다 이르면 다음 날로 저장할지 묻는다.
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('가상 야시장');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
   await page.getByLabel('종료 시각 (선택)').fill('01:30');
@@ -436,7 +438,7 @@ test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 
 
   // 활동 양식: 10:00~09:00(23시간)은 다음 날 확인을 묻지 않고 막는다.
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   await page.getByLabel('활동 제목').fill('가상 긴 야간');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
@@ -456,7 +458,7 @@ test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 
 
   // 기록 양식: 22:00~10:01은 막고, 22:00~10:00(12시간)은 확인 뒤 저장한다.
   await openRecords(page);
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('가상 밤샘');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
   await page.getByLabel('종료 시각 (선택)').fill('10:01');

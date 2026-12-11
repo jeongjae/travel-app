@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openTripMenu } from './helpers/nav';
+import { menuAction, openMore, openTripMenu, dayMenu } from './helpers/nav';
 
 /** T-E3-2b: 활동 칸(D1)·날짜 제목·도시(D2)·여행 이름(D3)·계획 버전 표시(D4). 가상 자료만 쓴다. */
 const CAPTURE_DIR = process.env.E032B_CAPTURE;
@@ -42,7 +42,7 @@ async function newTrip(page: Page) {
 
 test('활동에 종류·설명·식사·예약 안내·선택 활동을 넣고 다시 열면 그대로다. 빈 값은 지운다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('종류')).toHaveValue('기타');
   await dialog.getByLabel('활동 제목').fill('가상 시장 구경');
@@ -89,7 +89,7 @@ test('활동에 종류·설명·식사·예약 안내·선택 활동을 넣고 �
   await expect(dialog).toBeHidden();
 
   // 종류가 기본값 `기타`인 활동의 카드에는 종류 글이 없다.
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await dialog.getByLabel('활동 제목').fill('가상 산책');
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   const defaultCard = page.locator('article.timeline-stop').filter({ hasText: '가상 산책' });
@@ -101,7 +101,7 @@ test('활동에 종류·설명·식사·예약 안내·선택 활동을 넣고 �
 
 test('날짜 제목·도시를 고치면 일정 화면에 보이고, 바뀐 것이 없으면 저장할 수 없다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '날짜 정보 수정', exact: true }).click();
+  await dayMenu(page, '날짜 정보 수정');
   const dialog = page.getByRole('dialog');
   const save = dialog.getByRole('button', { name: '날짜 정보 저장', exact: true });
   await expect(save).toBeDisabled();
@@ -137,7 +137,7 @@ test('여행 이름을 바꾸면 머리글에 새 이름이 보이고 빈 이름
 
 test('계획 버전 화면: 고른 계획과 저장 번호가 좁은 화면에서도 읽힌다', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('버전을 만드는 가상 활동');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '버전을 만드는 가상 활동', exact: true })).toBeVisible();

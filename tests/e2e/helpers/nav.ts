@@ -91,9 +91,48 @@ export async function currentDate(page: Page) {
     .getAttribute('data-date');
 }
 
+/** 오늘 화면의 `이 날 ⋯` 메뉴를 열고 항목 단추를 돌려준다(활동 추가·AI에게 요청·날짜 정보 수정·날짜 더하기). */
+export async function openDayMenu(page: Page, item: string) {
+  const toolbar = page.locator('.day-toolbar');
+  await toolbar.getByRole('button', { name: '이 날 메뉴', exact: true }).click();
+  return toolbar.getByRole('button', { name: item, exact: true });
+}
+
+/** `이 날 ⋯` 메뉴에서 항목을 누른다. */
+export async function dayMenu(page: Page, item: string) {
+  await (await openDayMenu(page, item)).click();
+}
+
+/** 계획에 없던 활동의 기록 폼을 연다. 오늘 화면은 `예정 외 기록`, 기록 탭은 `예정 외 활동 기록` 단추다. */
+export async function openUnplannedRecord(page: Page) {
+  await page.getByRole('button', { name: /^예정 외( 활동)? 기록$/ }).click();
+}
+
+/**
+ * 타임라인의 이동 행. 이어지는 두 활동 사이에서는 화면에 이름이 없으므로 행의 메뉴 이름(`이동 A → B 메뉴`)으로 고른다.
+ */
+export function legRow(page: Page, from: string, to: string) {
+  return page
+    .locator('.timeline-leg')
+    .filter({ has: page.getByRole('button', { name: `이동 ${from} → ${to} 메뉴`, exact: true }) });
+}
+
+/** 하루 지역도 숙박 지역도 없는 날: 날짜 머리는 보이고 지역 줄은 없다. */
+export async function expectNoRegionLine(page: Page) {
+  await expect(page.locator('.day-intro')).toBeVisible();
+  await expect(page.locator('.day-regions')).toHaveCount(0);
+}
+
+/** 이동 행의 `⋯` 메뉴에서 `수정`을 누른다. */
+export async function editLeg(page: Page, from: string, to: string) {
+  const row = legRow(page, from, to);
+  await row.locator('.menu-toggle').click();
+  await row.getByRole('button', { name: `이동 ${from} → ${to} 수정`, exact: true }).click();
+}
+
 /** 활동 카드(또는 페이지의 첫 활동 카드)의 `⋯` 메뉴를 열고 항목을 누른다. */
 export async function menuAction(scope: Page | Locator, item: string) {
-  await scope.locator('.menu-toggle').first().click();
+  await scope.locator('.activity-actions .menu-toggle').first().click();
   await scope.getByRole('button', { name: item, exact: true }).click();
 }
 

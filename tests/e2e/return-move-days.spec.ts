@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { buildReviewPackages, type ReviewPackage } from '../fixtures/review-packages';
-import { openTripMenu } from './helpers/nav';
+import { openTripMenu, legRow } from './helpers/nav';
 
 // 가상 전용 검토 공간. 사용자 검토 프로필·기본 DB(travel-app)와 다른 이름이며 매번 빈 브라우저 컨텍스트에서 시작한다.
 // 아래 단언은 화면에 실제로 표시되는 값만 다룬다(day.regionIds·overnightRegionId는 화면에 표시되지 않는다).
@@ -80,8 +80,8 @@ test('귀국일·이동일의 날짜·활동·이동 구간·장소/지역 관�
   const timeline = page.locator('.day-timeline');
   await expect(timeline.locator('.timeline-stop h3')).toHaveText(['가상 출발', '가상 도착']);
   await expect(timeline.locator('.timeline-time')).toHaveText(['09:00 ~ 10:00', '12:30']);
-  await expect(timeline.locator('.timeline-leg').first()).toContainText('가상 출발 → 가상 도착');
-  await expect(timeline.locator('.timeline-leg').first()).toContainText('train · 약 2시간 · 미상 · 가상 노선');
+  await expect(legRow(page, '가상 출발', '가상 도착')).toHaveCount(1);
+  await expect(timeline.locator('.timeline-leg').first()).toContainText('기차 · 약 2시간 · 미상 · 가상 노선');
   await expect(timeline.getByRole('button', { name: '장소 안내 · 가상 장소', exact: true })).toBeVisible();
   await expect(timeline.getByRole('button', { name: '장소 안내 · 가상 다른 장소', exact: true })).toBeVisible();
   await expect(page.getByText('숙박: 가상 다른 숙소', { exact: false })).toBeVisible();

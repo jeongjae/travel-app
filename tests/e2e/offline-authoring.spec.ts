@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openTripMenu } from './helpers/nav';
+import { menuAction, openTripMenu, dayMenu } from './helpers/nav';
 
 /**
  * C-01: 지역 없는 새 여행 → 지역·장소와 설명 작성 → 일정 연결·순서/시간 수정 → 재실행 후 재조회.
@@ -63,7 +63,7 @@ async function authorRegionAndPlace(page: Page) {
 
 async function addActivity(page: Page, title: string, place?: string, time?: string) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   if (place) {
     await page.getByLabel('연결할 장소').selectOption({ label: place });
   }

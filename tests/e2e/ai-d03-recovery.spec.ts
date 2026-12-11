@@ -3,7 +3,7 @@
 // 실제 OpenAI·Cloudflare 호출은 없다.
 import { expect, test, type Page } from '@playwright/test';
 import { aiV2Fixture } from '../fixtures/ai-v2';
-import { openMore, openTripMenu } from './helpers/nav';
+import { openMore, openTripMenu, openUnplannedRecord } from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import {
   addVirtualAuthenticator,
@@ -231,7 +231,7 @@ test('B5: 결과가 오기 전에 실제 기록이 추가되면 stale 안내, �
   await sendRequest(page, 'stale 가상 요청');
   await expect(jobStatus(page, '출처 조사')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: '오늘', exact: true }).click();
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('AI 작업 중 가상 현장 기록');
   await page.getByLabel('기록 메모').fill('stale 검증용');
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();

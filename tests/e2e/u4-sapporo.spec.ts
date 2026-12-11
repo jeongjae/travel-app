@@ -12,6 +12,8 @@ import {
   leaveStorage,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
 } from './helpers/nav';
 
 /**
@@ -91,7 +93,7 @@ async function addActivity(
   options: { place?: string; date: string; time?: string; end?: string },
 ) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   if (options.place) {
     await page.getByLabel('연결할 장소').selectOption({ label: options.place });
   }
@@ -149,7 +151,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await shot(page, 's1-new-trip');
     // 시간대는 여행 기본값이 자동으로 쓰인다: 활동 폼의 `자세히`에서 확인한다.
     await openTab(page, '오늘');
-    await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+    await dayMenu(page, '활동 추가');
     await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
     await expect(page.getByText('시간대: Asia/Tokyo (여행 기본)')).toBeVisible();
     await page.getByRole('button', { name: '닫기', exact: true }).click();
@@ -207,7 +209,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await page.getByLabel('변경 이유').fill('가상 숙소 3박 확정');
     await page.getByRole('button', { name: '숙박 저장', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(page.locator('.day-regions')).toContainText('하루 지역 삿포로 · 밤을 보내는 지역 삿포로');
+    await expect(page.locator('.day-regions')).toHaveText('삿포로');
 
     // 일정 수정의 변경 이유를 화면에서 입력한다(메모로 우회하지 않는다).
     await selectDayByDate(page, NEW_YEAR);
@@ -257,7 +259,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await expect.poll(() => timelineTitles(page)).toEqual([]);
 
     // 예정 외 활동은 저장 직후 오늘 타임라인에 기록 카드로 보인다.
-    await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+    await openUnplannedRecord(page);
     await page.getByLabel('활동 이름').fill('편의점 간식');
     await page.getByLabel('날짜', { exact: true }).fill(NEW_YEAR);
     await page.getByLabel('시각 (선택)', { exact: true }).fill('');

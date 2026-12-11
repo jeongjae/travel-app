@@ -4,7 +4,7 @@ import { digestBytes } from '../../src/contracts/v2';
 import { fixtureAssets } from '../fixtures/pilot';
 import { aiV2Fixture } from '../fixtures/ai-v2';
 import type { AiV2Output, AiV2Request } from '../../src/ai-v2-contract';
-import { openMore } from './helpers/nav';
+import { openMore, openUnplannedRecord } from './helpers/nav';
 import {
   addVirtualAuthenticator,
   configureFakeOpenAi,
@@ -149,7 +149,7 @@ test('v2 조사 중 현장 기록이 추가되면 오래된 결과 자동 저장
   const fixture = await setup(page, { delayed: true });
   await expect(page.getByText('출처 조사', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '오늘', exact: true }).click();
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('AI 조사 중 가상 현장 기록');
   await page.getByLabel('기록 메모').fill('오래된 초안 차단 검증용');
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();

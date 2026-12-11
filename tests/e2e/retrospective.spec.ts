@@ -8,6 +8,8 @@ import {
   guideMenu,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
 } from './helpers/nav';
 
 /**
@@ -68,7 +70,7 @@ async function addRegionAndPlace(page: Page, placeName: string) {
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
 }
 async function addActivity(page: Page, title: string) {
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -79,7 +81,7 @@ async function clearDate(page: Page) {
   await page.getByLabel('날짜', { exact: true }).fill('');
 }
 async function recordUnplanned(page: Page, title: string, options: { place?: string; date?: string; note?: string }) {
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   if (options.place) {
     await page.getByLabel('기록할 장소').selectOption({ label: options.place });

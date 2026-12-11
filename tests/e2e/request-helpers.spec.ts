@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { currentDate, openTripMenu, planVersionSelect } from './helpers/nav';
+import { currentDate, openTripMenu, planVersionSelect, dayMenu, openDayMenu } from './helpers/nav';
 
 /** T-E3-1: 날짜 화면의 "AI에게 요청"(A), 요청 종류(B), 스타일 프리셋(C), 지난번 답(D). 가상 값만 쓴다. */
 const CAPTURE_DIR = process.env.E3_CAPTURE_DIR;
@@ -50,7 +50,7 @@ test('A: 날짜 화면에서 "AI에게 요청"을 누르면 그 날짜만 담아
   await createTrip(page);
   const date = await currentDate(page);
   expect(date).toMatch(/^2032-06-0[1-3]$/);
-  const ask = page.locator('.day-toolbar').getByRole('button', { name: 'AI에게 요청', exact: true });
+  const ask = await openDayMenu(page, 'AI에게 요청');
   await expect(ask).toBeEnabled();
   if (CAPTURE_DIR) {
     await page.screenshot({ path: `${CAPTURE_DIR}/day-toolbar-${test.info().project.name}.png` });
@@ -76,7 +76,7 @@ test('A: 날짜 화면에서 "AI에게 요청"을 누르면 그 날짜만 담아
 test('A: 과거 계획 버전을 보는 중에는 "AI에게 요청"이 꺼져 있다', async ({ page }) => {
   await page.goto(space('e3-a-old'));
   await createTrip(page);
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('가상 산책');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -87,7 +87,7 @@ test('A: 과거 계획 버전을 보는 중에는 "AI에게 요청"이 꺼져 �
   expect(values.length).toBeGreaterThan(0);
   await versions.selectOption(values[values.length - 1]);
   await page.getByRole('button', { name: '오늘', exact: true }).click();
-  await expect(page.locator('.day-toolbar').getByRole('button', { name: 'AI에게 요청', exact: true })).toBeDisabled();
+  await expect(await openDayMenu(page, 'AI에게 요청')).toBeDisabled();
 });
 
 test('B: 요청 종류를 바꾸면 [요청] 줄이 바뀌고, 사용자가 고친 글도 반영된다', async ({ page }) => {

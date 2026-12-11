@@ -1,0 +1,25 @@
+# U6 결과 — 오늘 화면
+
+- 지시서: [claude-task-u6-today.md](claude-task-u6-today.md). 브랜치 `codex/u6-today`(main `1b3815d` 기준).
+- 상태: 구현·로컬 검사 완료. Claude 자체 검사만 했다. Codex 검토 전, 사용자 확인 **확인 대기**. 배포 안 함.
+- 데이터 경계(`src/contracts`·`storage`·`transfer`·`repository.ts`·`plan`·`worker/`·`.github`) 변경 0건. 멈춤 조건 해당 없음: 카드의 `방문 기록`은 타임라인과 같은 `quickVisit`을 부른다. 가상 여행만 썼다.
+- 바꾼 파일: `src/content/today-view.ts`(새 파일, 오늘 고르기·시각·지역·이동 표시 규칙), `ContentApp.tsx`(여는 날, 한 줄 도구, 이동 행), `Journey.tsx`(날짜 머리, 지금·다음), `TimelineRecords.tsx`(기록 종료 시각), `journey.css`.
+- 시험
+  - 단위 +26개(`tests/today-view.test.ts`). `pnpm run check` 통과(862개, 건너뜀 1).
+  - E2E +2개×2(`ui-u6.spec.ts`): 오늘로 열기·카드 기록·종료 시각 / 고른 날짜 유지·자정·과거 계획·여행 밖.
+  - `pnpm run test:e2e:all` 한 번에 4묶음 통과: 111·108·102·4(실패 0, 건너뜀 9). 여유 메모리 3308→2280→2987→2604→3162MB.
+  - CI 통과: 실행 48738071577(커밋 `39c895b`, 5개 작업 모두).
+- 방법·문구를 바꾼 기존 시험(검토 필요). 도우미는 `helpers/nav.ts`의 `dayMenu`·`openDayMenu`·`openUnplannedRecord`·`legRow`·`editLeg`·`expectNoRegionLine`이다.
+  - 단추 경로만: `활동 추가`·`날짜 정보 수정`·`날짜 더하기`·`AI에게 요청`·`예정 외 기록`을 쓰는 spec 전부. `menuAction`은 활동 카드의 `⋯`만 고르게 좁혔다.
+  - 지역 줄(§2): `stays-legs`·`c07-sapporo`·`u4-sapporo`·`ui-u1`. 새 문구와 전체 일치로 본다. 지역이 둘 다 없는 날은 "없음 · 없음" 대신 "줄이 없음"을 본다.
+  - 이동 행(§4): `stays-legs`·`c07-sapporo`·`return-move-days`(`train` → `기차`)는 화면에서 빠진 양 끝 이름을 행 메뉴의 접근성 이름으로 확인한다. `plan-update`는 활동을 옮기면 이어짐이 바뀌어 문구가 달라지므로, 같은 이동이 남았는지를 이 이름으로 본다(이동 수단 글자는 더 비교하지 않는다).
+- 지시서 밖 판단
+  - 하루 지역만 있고 숙박 지역이 없으면(귀국일 등) `X · 숙박 지역 없음`으로 쓴다. `X`만 쓰면 "X에서 묵는 날"과 구분되지 않는다.
+  - 다음 날 끝난 기록은 `23:30~00:30 (다음 날)`로 쓴다. 빈 날 안내는 `'이 날 ⋯' 메뉴의 '활동 추가'`로 고쳤다.
+  - 과거 계획을 보다가 현재 계획으로 돌아오면, 여행을 연 때의 오늘로 돌아간다.
+- 남은 점
+  - 앱을 닫지 않고 다음 날 다시 꺼내면 어제가 그대로 보이고 `지금·다음`도 없다(§1의 규칙대로). 홈 화면 앱은 오래 켜져 있을 수 있어, 쓰다 불편하면 다시 정할 항목이다.
+  - `지금·다음`은 전과 같이 활동 시각에 시간대가 있고 서로 같을 때만 나온다. 시간대 미확인 여행은 오늘로 열려도 카드가 없다.
+  - iPhone 실기기는 **미검증**. 대표 사진이 있는 날의 첫 화면은 캡처하지 않았다(가상 여행에 사진 없음).
+  - `scripts/c06-real-copy.mjs`·`verify-spfr-pilot.mjs`는 전부터 낡았고 이번에 바뀐 단추 이름도 쓴다. 고치지 않았다.
+- 캡처 `docs/design/u6/`(`-before`/`-after`, PC `-pc`, 390×844 `-m`): `during-trip-open`(여행 중 연 화면), `during-trip-today-selected`(전: 오늘을 직접 고른 뒤), `before-trip-first-day`(여행 전), `legs`(이어짐·안 이어짐), `day-menu`(`이 날 ⋯` 펼침). 임시 시험으로 찍었고 그 시험은 커밋하지 않았다.
