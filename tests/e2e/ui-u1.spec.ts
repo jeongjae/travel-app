@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openStorage, openTripMenu } from './helpers/nav';
+import { leaveStorage, openMore, openStorage, openTripMenu } from './helpers/nav';
 
 /**
  * C-08〔U1〕 탐색 구조·오늘 화면 정리. 가상 여행만 쓴다. 저장 명령·데이터 의미는 바꾸지 않으므로
@@ -48,7 +48,7 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
 
   await expect(nav(page).getByRole('button')).toHaveText(['오늘', '일정', '가이드', '기록', '더보기']);
   await expect(nav(page)).toBeInViewport({ ratio: 1 });
-  // 접힌 영역 3개와 헤더 `저장소·백업`은 없다.
+  // 접힌 영역 3개와 헤더 `백업·복원`은 없다.
   await expect(page.locator('details.journey-library, details.journey-extras, details.journey-settings')).toHaveCount(
     0,
   );
@@ -66,7 +66,7 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
     await expect(nav(page).getByRole('button', { name: tab, exact: true })).toHaveAttribute('aria-current', 'page');
   }
 
-  // 더보기 아래 기능 7개: 두 번 눌러 닿고, 그동안 `더보기` 탭이 선택 상태다.
+  // 더보기 아래 기능: 두 번 눌러 닿고, 그동안 `더보기` 탭이 선택 상태다.
   const more: [string, string][] = [
     ['준비·회화', '준비·회화'],
     ['예약·할 일', '예약·할 일'],
@@ -84,8 +84,8 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
     );
   }
   await openStorage(page);
-  await expect(page.getByRole('dialog').getByRole('heading', { name: '저장소·백업', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(nav(page).getByRole('button', { name: '더보기', exact: true })).toHaveAttribute('aria-current', 'page');
+  await leaveStorage(page);
 
   // 여행 전환·새 여행·가져오기는 헤더의 여행 이름에서 연다.
   await openTripMenu(page);

@@ -13,7 +13,12 @@ import {
   planVersionSelect,
   removeActivity,
   guideMenu,
+  expectRestoreBlocked,
+  leaveStorage,
+  openTroubleshooting,
+  saveBackupFile,
 } from './helpers/nav';
+import { removeOneStoredPhoto } from './helpers/space-dump';
 let browserErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
   browserErrors = [];
@@ -89,22 +94,21 @@ test('원본의 다섯 탐색 축에서 날짜·장소·일정 복귀와 지도�
   await expect(page.locator('.source-inspection')).not.toHaveAttribute('open');
 });
 
-test('작은 첫 화면 하단의 더보기에서 저장소·백업을 열고 여행으로 돌아온다', async ({ page }, info) => {
+test('작은 첫 화면 하단의 더보기에서 백업·복원을 열고 여행으로 돌아온다', async ({ page }, info) => {
   await page.setViewportSize(
     info.project.name === 'mobile' ? { width: 390, height: 640 } : { width: 1280, height: 600 },
   );
   await seed(page);
   await page.reload();
   await expect(page.getByRole('heading', { name: '가상 산책 여행 A', exact: true, level: 1 })).toBeVisible();
-  // 스크롤 없이 첫 화면 하단 탭의 더보기에 닿고, 두 번 눌러 저장소·백업이 열린다.
+  // 스크롤 없이 첫 화면 하단 탭의 더보기에 닿고, 두 번 눌러 백업·복원이 열린다.
   const more = page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '더보기', exact: true });
   await expect(more).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await openStorage(page);
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('heading', { name: '저장소·백업', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '전체 백업 만들기', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByRole('button', { name: '백업 파일 만들기', exact: true })).toBeVisible();
+  await leaveStorage(page);
   await expect(page.getByRole('heading', { name: '가상 산책 여행 A', exact: true, level: 1 })).toBeVisible();
 });
 
@@ -239,14 +243,9 @@ test('전체 ZIP 백업 파일 저장→빈 브라우저에서 오프라인 미�
   await seed(page);
   await seed(page, true);
   await openStorage(page);
-  await expect(page.getByLabel('전체 백업 복원')).toBeDisabled();
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
-  const file = await downloaded,
-    path = test.info().outputPath('synthetic-full-backup.zip');
-  await file.saveAs(path);
+  await expectRestoreBlocked(page);
+  const path = test.info().outputPath('synthetic-full-backup.zip');
+  await saveBackupFile(page, path);
   const target = await browser.newContext({ viewport: page.viewportSize() ?? undefined, serviceWorkers: 'allow' }),
     restored = await target.newPage();
   const errors: string[] = [];
@@ -254,7 +253,7 @@ test('전체 ZIP 백업 파일 저장→빈 브라우저에서 오프라인 미�
   try {
     await restored.goto('http://127.0.0.1:4173/?workspace=content');
     await openStorage(restored);
-    await expect(restored.getByRole('heading', { name: '빈 저장소 전체 복원' })).toBeVisible();
+    await expect(restored.getByRole('heading', { name: '복원하기', exact: true })).toBeVisible();
     await restored.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
@@ -262,12 +261,11 @@ test('전체 ZIP 백업 파일 저장→빈 브라우저에서 오프라인 미�
     await target.setOffline(true);
     await restored.reload();
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await expect(restored.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
+    await restored.getByLabel('백업 파일 고르기').setInputFiles(path);
+    await expect(restored.getByText('여행 2개 · 만든 날', { exact: false })).toBeVisible();
     await expect(restored.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(0);
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restored.getByRole('button', { name: '복원하기', exact: true }).click();
+    await expect(restored.getByText('복원을 마쳤습니다 · 여행 2개.', { exact: false })).toBeVisible();
     await restored.reload();
     await expect(restored.getByRole('heading', { level: 1, name: '가상 산책 여행 A', exact: true })).toBeVisible();
     await openTripMenu(restored);
@@ -277,7 +275,8 @@ test('전체 ZIP 백업 파일 저장→빈 브라우저에서 오프라인 미�
     expect(errors).toEqual([]);
     expect(await restored.locator('body').evaluate((e) => e.scrollWidth <= window.innerWidth)).toBe(true);
     await openStorage(restored);
-    await expect(restored.getByText('오프라인 준비됨', { exact: false })).toHaveCount(2);
+    await openTroubleshooting(restored);
+    await expect(restored.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
     await restored.screenshot({ path: test.info().outputPath('p06-restored.png'), fullPage: false });
   } finally {
     await target.close();
@@ -286,34 +285,12 @@ test('전체 ZIP 백업 파일 저장→빈 브라우저에서 오프라인 미�
 test('오프라인 첨부 축출 안내→현장 기록 유지→불완전 백업 차단→파일로 바이트 복구', async ({ page, context }) => {
   await seed(page);
   await openStorage(page);
-  await expect(page.getByText('오프라인 준비됨', { exact: false })).toHaveCount(2);
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await openTroubleshooting(page);
+  await expect(page.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
+  await expect(page.getByLabel('사진만 복구')).toHaveCount(0);
+  await leaveStorage(page);
+  await removeOneStoredPhoto(page);
   await page.evaluate(async () => {
-    const storageKey = await new Promise<string>((resolve, reject) => {
-      const r = indexedDB.open('travel-app');
-      r.onerror = () => reject(r.error);
-      r.onsuccess = () => {
-        const db = r.result,
-          tx = db.transaction('asset_blobs', 'readwrite'),
-          store = tx.objectStore('asset_blobs'),
-          cursor = store.openCursor();
-        let key = '';
-        cursor.onsuccess = () => {
-          key = cursor.result?.value.storageKey;
-        };
-        tx.oncomplete = () => {
-          db.close();
-          resolve(key);
-        };
-        tx.onerror = () => reject(tx.error);
-      };
-    });
-    const [databaseName, scope, filename] = storageKey.split('/');
-    const origin = await navigator.storage.getDirectory();
-    const root = await origin.getDirectoryHandle('travel-app-assets-v1');
-    const database = await root.getDirectoryHandle(databaseName);
-    const folder = await database.getDirectoryHandle(scope);
-    await folder.removeEntry(filename);
     await navigator.serviceWorker.ready;
   });
   await page.waitForTimeout(400);
@@ -324,17 +301,21 @@ test('오프라인 첨부 축출 안내→현장 기록 유지→불완전 백�
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await openStorage(page);
-  await expect(page.getByText('누락 또는 손상 · 복구 필요', { exact: false })).toHaveCount(1);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
+  await openTroubleshooting(page);
+  await expect(page.getByText('사진 2개 중 1개 준비됨', { exact: false })).toBeVisible();
+  await expect(page.getByRole('list', { name: '복구가 필요한 사진' }).getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: '백업 파일 만들기', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('첨부 바이트가 누락');
-  await expect(page.getByRole('link', { name: '검증한 전체 백업 파일 저장' })).toHaveCount(0);
-  await page.getByLabel('첨부 사진만 복구').setInputFiles(resolve('public/pilot/fixture-a.zip'));
-  await expect(page.getByText('2개 첨부를 복구했습니다.', { exact: false })).toBeVisible();
-  await expect(page.getByText('오프라인 준비됨', { exact: false })).toHaveCount(2);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: '파일이 저장되지 않았으면 여기를 누르세요' })).toHaveCount(0);
+  // 실패한 백업은 마지막 백업으로 적지 않는다.
+  await expect(page.getByText('아직 이 기기에서 백업한 적이 없습니다')).toBeVisible();
+  await page.getByLabel('사진만 복구').setInputFiles(resolve('public/pilot/fixture-a.zip'));
+  await expect(page.getByText('사진 2개를 복구했습니다.', { exact: false })).toBeVisible();
+  await expect(page.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '백업 파일 만들기', exact: true }).click();
+  await expect(page.getByText('백업 파일을 만들었습니다', { exact: false })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('p06-assets-repaired.png'), fullPage: false });
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await leaveStorage(page);
   await tool(page, '실제 기록');
   await expect(page.getByRole('heading', { name: '첨부 없이 남긴 현장 기록', exact: true })).toBeVisible();
 });

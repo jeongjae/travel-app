@@ -1,5 +1,13 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { menuAction, openStorage, openTripMenu, removeActivity, guideMenu } from './helpers/nav';
+import {
+  menuAction,
+  openStorage,
+  openTripMenu,
+  removeActivity,
+  guideMenu,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-04: 현장 기록(방문/건너뜀/예정 외 활동)의 장소 연결, 추가식 정정, 당시 맥락 재조회.
@@ -308,23 +316,15 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
   await expect(page.getByText('실제 기록이 없습니다.')).toBeVisible();
 
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
   const path = test.info().outputPath('field-backup.zip');
-  await (await downloaded).saveAs(path);
+  await saveBackupFile(page, path);
 
   const target = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const restored = await target.newPage();
   try {
     await restored.goto('http://127.0.0.1:4173/?workspace=content');
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await expect(restored.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restoreBackupFile(restored, path, 2);
     await restored.reload();
     await openTripMenu(restored);
     await restored

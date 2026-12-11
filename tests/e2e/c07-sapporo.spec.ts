@@ -2,7 +2,18 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { dump, domain, counts, tripIdOf, spaceIds, type Dump } from './helpers/space-dump';
-import { menuAction, openMore, openStorage, openTripMenu, selectDayByDate, guideMenu } from './helpers/nav';
+import {
+  menuAction,
+  openMore,
+  openStorage,
+  openTripMenu,
+  selectDayByDate,
+  guideMenu,
+  expectRestoreBlocked,
+  leaveStorage,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-07〔T-C8〕 삿포로 가상 여행 대본 리허설. `docs/c07-sapporo-scenario.md`의 단계 번호(S1~S7)를 그대로 따른다.
@@ -287,12 +298,8 @@ async function seedOther(page: Page) {
 }
 async function backupTo(page: Page, file: string) {
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
-  await (await downloaded).saveAs(file);
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await saveBackupFile(page, file);
+  await leaveStorage(page);
 }
 async function emptyTarget(browser: Browser, page: Page, review: string) {
   const context = await browser.newContext({ viewport: page.viewportSize() ?? undefined, serviceWorkers: 'allow' });
@@ -304,11 +311,7 @@ async function emptyTarget(browser: Browser, page: Page, review: string) {
 }
 async function restoreFrom(page: Page, file: string) {
   await openStorage(page);
-  await page.getByLabel('전체 백업 복원').setInputFiles(file);
-  await expect(page.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-  await expect(page.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await restoreBackupFile(page, file, 2);
   await page.reload();
 }
 /** 삿포로 여행의 준비·계획·기록·회고를 화면에서 다시 읽는다. 원본 공간과 복원 공간에서 같은 검사를 쓴다. */
@@ -556,8 +559,8 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
       expect(restored.assets.every((a) => a.tripId === otherId)).toBe(true);
 
       await openStorage(target);
-      await expect(target.getByLabel('전체 백업 복원')).toBeDisabled();
-      await target.getByRole('button', { name: '닫기', exact: true }).click();
+      await expectRestoreBlocked(target);
+      await leaveStorage(target);
 
       await readSapporo(target);
       // 다른 여행: 삿포로 내용이 보이지 않고 자기 내용이 그대로다.

@@ -1,6 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
-import { openStorage, openTripMenu } from './helpers/nav';
+import {
+  expectRestoreBlocked,
+  leaveStorage,
+  openStorage,
+  openTripMenu,
+  openTroubleshooting,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
+import { removeOneStoredPhoto } from './helpers/space-dump';
 
 /**
  * C-11〔REG-03〕 복원 경로 안내. 가상 여행·가상 백업만 쓴다(사용자 백업 파일은 쓰지 않는다).
@@ -20,16 +29,12 @@ async function createTrip(page: Page, name: string, year = '2032') {
 }
 
 async function saveBackup(page: Page) {
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
   const path = test.info().outputPath('c11-virtual-backup.zip');
-  await (await downloaded).saveAs(path);
+  await saveBackupFile(page, path, 1);
   return path;
 }
 
-test('여행이 있는 공간은 복원이 비활성이고 이유와 새 빈 공간 열기가 보이며, 새 탭의 빈 공간에서 복원된다', async ({
+test('여행이 있는 공간은 복원 파일을 고를 수 없고 이유와 새 빈 공간 단추가 보이며, 새 탭의 빈 공간에서 복원된다', async ({
   page,
   context,
 }) => {
@@ -38,28 +43,24 @@ test('여행이 있는 공간은 복원이 비활성이고 이유와 새 빈 공
   await openStorage(page);
   const backupPath = await saveBackup(page);
 
-  await expect(page.getByLabel('전체 백업 복원')).toBeDisabled();
-  await expect(page.getByText('이 공간에 여행 1개가 있어 전체 복원을 할 수 없습니다.', { exact: false })).toBeVisible();
-  await expect(page.getByText('전체 복원은 빈 공간에서만 합니다.', { exact: false })).toBeVisible();
+  await expectRestoreBlocked(page);
   await page.screenshot({ path: test.info().outputPath('c11-disabled-reason.png') });
 
   const popupPromise = context.waitForEvent('page');
-  await page.getByRole('button', { name: '새 빈 공간 열기', exact: true }).click();
+  await page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true }).click();
   const restored = await popupPromise;
   await restored.waitForLoadState();
   expect(new URL(restored.url()).searchParams.get('review')).toMatch(/^restore-\d{8}-\d+$/);
   // 현재 공간은 그대로다.
-  await expect(page.getByLabel('전체 백업 복원')).toBeDisabled();
+  await expectRestoreBlocked(page);
 
   await openStorage(restored);
-  await expect(restored.getByText('여행 1개가 있어', { exact: false })).toHaveCount(0);
+  await expect(restored.getByText('이미 여행이 있어', { exact: false })).toHaveCount(0);
   await restored.screenshot({ path: test.info().outputPath('c11-new-empty-space.png') });
-  await restored.getByLabel('전체 백업 복원').setInputFiles(backupPath);
-  await expect(restored.getByText('복원 미리보기: 1개 여행', { exact: false })).toBeVisible();
-  await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-  await expect(restored.getByText('복원한 여행은 이 공간(restore-', { exact: false })).toBeVisible();
-  await expect(restored.getByText('여행 메뉴에서 전환해 쓰세요.', { exact: false })).toBeVisible();
-  await restored.getByRole('button', { name: '닫기', exact: true }).click();
+  await restoreBackupFile(restored, backupPath, 1);
+  await expect(restored.getByText('맨 위 여행 이름을 눌러 여행을 고르세요.', { exact: false })).toBeVisible();
+  await restored.getByText('자세히', { exact: true }).click();
+  await expect(restored.getByText('복원한 공간: restore-', { exact: false })).toBeVisible();
   await restored.reload();
   await expect(restored.getByRole('heading', { level: 1, name: '가상 복원 안내 여행', exact: true })).toBeVisible();
 });
@@ -71,34 +72,47 @@ test('백업 ZIP을 원천 패키지 입력에, 원천 패키지를 백업 복�
   await createTrip(page, '가상 입력 구분 여행');
   await openStorage(page);
   const backupPath = await saveBackup(page);
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await leaveStorage(page);
 
   await openTripMenu(page);
   await page.getByLabel('원천 패키지 가져오기').setInputFiles(backupPath);
   const wrongInput = page.getByRole('alert');
   await expect(wrongInput).toContainText('전체 백업 파일입니다.');
-  await expect(wrongInput).toContainText('전체 백업 복원');
+  await expect(wrongInput).toContainText('백업·복원 → 복원하기');
   await expect(wrongInput).not.toContainText('이행 패키지 v2');
   await page.screenshot({ path: test.info().outputPath('c11-wrong-file-package-input.png') });
 
-  // 반대 방향은 여행이 없는 공간에서만 복원 입력이 켜진다.
+  // 반대 방향은 여행이 없는 공간에서만 복원할 파일을 고를 수 있다.
   await page.goto(space('c11-c'));
   await openStorage(page);
-  await page.getByLabel('전체 백업 복원').setInputFiles(resolve('public/pilot/fixture-a.zip'));
+  await page.getByLabel('백업 파일 고르기').setInputFiles(resolve('public/pilot/fixture-a.zip'));
   await expect(page.getByRole('alert')).toContainText('원천 패키지입니다.');
   await expect(page.getByRole('alert')).toContainText('원천 패키지 가져오기');
   await page.screenshot({ path: test.info().outputPath('c11-wrong-file-restore-input.png') });
 });
 
-test('첨부 복구 입력은 여행 수를 바꾸지 않는다', async ({ page }) => {
+test('사진 복구는 여행 수를 바꾸지 않는다', async ({ page }) => {
+  // 사진이 없는 다른 여행의 백업. 복구에 넣어도 그 여행이 들어오지 않아야 한다.
   await page.goto(space('c11-d'));
   await createTrip(page, '가상 첨부 복구 여행');
   await openStorage(page);
   const backupPath = await saveBackup(page);
-  await page.getByLabel('첨부 사진만 복구').setInputFiles(backupPath);
-  // 첨부 바이트가 없는 가상 여행이므로 여행·계획을 가져오지 않고 안내만 보인다.
+
+  await page.goto(space('c11-d-photos'));
+  await openTripMenu(page);
+  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
+  await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
+  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await removeOneStoredPhoto(page, `c11-d-photos-${test.info().project.name}`);
+  await page.reload();
+  await openStorage(page);
+  await openTroubleshooting(page);
+  await page.getByLabel('사진만 복구').setInputFiles(backupPath);
   await expect(page.getByRole('alert')).toContainText('일치하는 파일이 없습니다');
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await page.getByLabel('사진만 복구').setInputFiles(resolve('public/pilot/fixture-a.zip'));
+  await expect(page.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
+  await leaveStorage(page);
   await openTripMenu(page);
   await expect(page.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(1);
 });

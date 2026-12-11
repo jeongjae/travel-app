@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openStorage, openTripMenu } from './helpers/nav';
+import { menuAction, openStorage, openTripMenu, restoreBackupFile, saveBackupFile } from './helpers/nav';
 
 /**
  * C-01: 지역 없는 새 여행 → 지역·장소와 설명 작성 → 일정 연결·순서/시간 수정 → 재실행 후 재조회.
@@ -146,13 +146,8 @@ test('작성한 여행을 전체 백업해 빈 브라우저에 복원하면 같�
   await addActivity(page, '', '가상 카페', '10:00');
   await createTrip(page, '두 번째 가상 여행');
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
-  const file = await downloaded;
   const path = test.info().outputPath('authoring-backup.zip');
-  await file.saveAs(path);
+  await saveBackupFile(page, path);
 
   const target = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const restored = await target.newPage();
@@ -161,11 +156,7 @@ test('작성한 여행을 전체 백업해 빈 브라우저에 복원하면 같�
   try {
     await restored.goto('http://127.0.0.1:4173/?workspace=content');
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await expect(restored.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restoreBackupFile(restored, path, 2);
     await restored.reload();
     await openTripMenu(restored);
     await expect(restored.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(2);

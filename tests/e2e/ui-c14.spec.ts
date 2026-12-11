@@ -94,7 +94,7 @@ test('P7 첫 화면: 가져오기 단추 하나와 백업 안내 한 줄', async
   await expect(start.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
   await expect(start.getByText('원천 패키지 가져오기 (pilot.zip)')).toBeVisible();
   await expect(start.getByText('전체 백업에서 되살리기:', { exact: false })).toBeVisible();
-  await expect(start.getByRole('button', { name: '저장소·백업', exact: true })).toBeVisible();
+  await expect(start.getByRole('button', { name: '백업·복원', exact: true })).toBeVisible();
   // 여행이 없으면 페이지 전체에 파일 입력이 하나뿐이다(위쪽 패널의 입구는 숨김).
   await expect(page.locator('input[type="file"]')).toHaveCount(1);
   await expect(page.locator('.journey-library input[type="file"]')).toHaveCount(0);

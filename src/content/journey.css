@@ -620,10 +620,54 @@ body:has(.journey-bottomnav) .update-bar {
   font-size: 16px;
   text-align: left;
 }
+.more-groups {
+  display: grid;
+  gap: 24px;
+}
+.more-list h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.more-list p {
+  margin: 0;
+  padding-inline: 16px;
+  font-size: 13px;
+}
 .content-app .back-to-more {
   margin-bottom: 8px;
   border-color: transparent;
   background: transparent;
+}
+
+/* U5: 백업·복원 페이지의 세 칸 */
+.backup-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.backup-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.backup-card p {
+  margin: 8px 0;
+}
+.backup-card > summary {
+  font-size: 16px;
+}
+details.backup-card h3 {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.backup-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 /* U2: 긴 폼에서도 저장 버튼과 닫기 버튼이 스크롤 없이 닿도록 대화상자 안에서 고정한다. */

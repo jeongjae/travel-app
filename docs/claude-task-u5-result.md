@@ -1,0 +1,26 @@
+# U5 결과 — 백업·복원 페이지, 더보기 묶음
+
+- 지시서: [claude-task-u5-backup-more.md](claude-task-u5-backup-more.md). 브랜치 `codex/u5-backup-more`(main `0b5666d` 기준).
+- 상태: 구현·로컬 검사 완료. Claude 자체 검사만 했다. Codex 검토 전, 사용자 확인 **확인 대기**. 배포 안 함.
+- 데이터 경계(`src/contracts`·`storage`·`transfer`·`repository.ts`·`plan`·`worker/`·`.github`) 변경 0건. 가상 여행만 썼다.
+- 바꾼 파일: `src/content/Recovery.tsx`(창 → 페이지 세 칸), `last-backup.ts`(새 파일, 읽기·쓰기·날짜 표시), `ContentApp.tsx`(`백업·복원` 탭, 더보기 세 묶음), `journey.css`. 시작 화면도 같은 페이지를 쓴다(멈춤 조건 해당 없음).
+- 시험
+  - 단위 +8개(`tests/last-backup.test.ts`). `pnpm run check` 통과(836개, 건너뜀 1).
+  - E2E +1개×2(`ui-u5.spec.ts`). 백업·복원 단계는 `helpers/nav.ts` 도우미로 모았다. 자동 저장과 대체 링크를 모두 `download`로 확인했다.
+  - `pnpm run test:e2e:all` 한 번에 4묶음 통과: 107·110·100·4(실패 0, 건너뜀 9). 여유 메모리 3130→3106→3386→3522→3568MB.
+  - CI 통과: 실행 48724735494(커밋 `382bd89`).
+- 뜻을 유지하며 방법을 바꾼 시험(검토 필요)
+  - 복원 입력 "비활성" → "파일 고르기가 없고 새 빈 공간 단추가 보임"(지시서가 입력을 없앴다).
+  - `modal-cancel`(CL-16): 백업이 더는 창이 아니라서 `AI 결과 붙여넣기` 창으로 대상을 옮겼다.
+  - 사진 복구: 누락이 있을 때만 입력이 보이므로 사진 하나를 지운 뒤 확인한다. 사진 없는 백업은 거부, 원본 패키지는 복구, 여행 수는 그대로.
+- 지시서 밖 판단
+  - 전체 백업을 패키지 입력에 넣었을 때의 문구는 `src/transfer/package.ts`에 옛 메뉴 이름으로 있다. 고칠 수 없는 파일이라 `ContentApp.tsx`에서 새 이름으로 바꿔 보인다.
+  - 임시 사진 정리 단추는 대상 유무를 미리 알 수 없어 `저장 공간`에 항상 둔다. 백업이 실패하고 선택 여행에 누락 사진이 있으면 사진 복구 위치를 알려 준다.
+  - 진행 중에 페이지를 벗어나면 작업이 취소된다(전에 창을 닫을 때와 같다). 화면에 적었다. 7일째까지 보통, 8일째부터 주의 색이다.
+- 남은 점
+  - iPhone 실기기의 자동 저장·대체 링크는 **미검증**(WebKit E2E에도 백업 시험은 없다).
+  - 저장 코드의 오류 문구에는 "해시"·"첨부 바이트"가 남아 있다(데이터 경계).
+  - 키 규칙상 `?review=normal` 공간은 평소 공간과 마지막 백업 날짜를 같이 쓴다.
+  - 기존 문제: 390px 시작 화면의 위쪽 단추 글자가 세로로 눌린다(`src/styles.css:532`). U5에서 고치지 않았다.
+  - `scripts/c06-real-copy.mjs`·`verify-spfr-pilot.mjs`는 U5 전부터 없는 이름(`전체 백업 파일 선택`)을 쓴다. 고치지 않았고 다시 쓰려면 갱신이 필요하다.
+- 캡처 `docs/design/u5/`(PC `-pc`, 390px `-m`): `more-groups`, `after-backup`(여행 있는 공간의 복원 칸 포함), `restore-preview`, `troubleshooting`.

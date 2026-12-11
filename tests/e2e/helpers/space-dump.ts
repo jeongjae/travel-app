@@ -112,3 +112,37 @@ export const tripIdOf = (d: Dump, name: string) =>
   (d.tables.trip_headers.find((h) => (h as { name?: string }).name === name) as { tripId: string }).tripId;
 export const spaceIds = (d: Dump) =>
   new Set(DOMAIN_TABLES.flatMap((name) => (d.tables[name] ?? []).map((row) => row.spaceId)));
+
+/** 저장된 사진 하나의 파일만 지워 브라우저가 데이터를 축출한 상태를 만든다. 여행 행은 그대로 둔다. */
+export async function removeOneStoredPhoto(page: Page, review?: string) {
+  await page.evaluate(
+    async (targetDatabase) => {
+      const storageKey = await new Promise<string>((resolve, reject) => {
+        const r = indexedDB.open(targetDatabase);
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const db = r.result,
+            tx = db.transaction('asset_blobs', 'readwrite'),
+            store = tx.objectStore('asset_blobs'),
+            cursor = store.openCursor();
+          let key = '';
+          cursor.onsuccess = () => {
+            key = cursor.result?.value.storageKey;
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve(key);
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+      const [databaseName, scope, filename] = storageKey.split('/');
+      const origin = await navigator.storage.getDirectory();
+      const root = await origin.getDirectoryHandle('travel-app-assets-v1');
+      const database = await root.getDirectoryHandle(databaseName);
+      const folder = await database.getDirectoryHandle(scope);
+      await folder.removeEntry(filename);
+    },
+    review ? `travel-app-review-${review}` : 'travel-app',
+  );
+}

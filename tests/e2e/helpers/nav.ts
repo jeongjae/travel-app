@@ -22,17 +22,58 @@ export async function openMore(page: Page, name: string) {
   await page.getByRole('navigation', { name: '더보기 메뉴' }).getByRole('button', { name, exact: true }).click();
 }
 
-/** 더보기 > 저장소·백업. 대화상자는 호출한 쪽에서 확인한다. */
+/** 더보기 > 백업·복원. 여행이 없으면 시작 화면의 단추로 연다. */
 export async function openStorage(page: Page) {
   // 여행이 없으면 하단 탭이 없으므로 시작 화면의 단추를 쓴다. 저장소를 읽는 동안은 둘 다 없으므로 하나가 보일 때까지 기다린다.
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
-  const startButton = page.getByRole('button', { name: '저장소·백업', exact: true });
+  const startButton = page.getByRole('button', { name: '백업·복원', exact: true });
   await expect(mainNav.or(startButton).first()).toBeVisible();
-  if (await startButton.isVisible()) {
+  if (await mainNav.isVisible()) {
+    await openMore(page, '백업·복원');
+  } else {
     await startButton.click();
-    return;
   }
-  await openMore(page, '저장소·백업');
+  await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toBeVisible();
+}
+
+/** 백업·복원 페이지를 나간다. 여행이 있으면 `더보기로` 나간 뒤 `오늘`, 없으면 시작 화면으로 간다. */
+export async function leaveStorage(page: Page) {
+  await page.getByRole('button', { name: /^(더보기로|돌아가기)$/ }).click();
+  await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toHaveCount(0);
+  const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
+  if (await mainNav.isVisible()) {
+    await mainNav.getByRole('button', { name: '오늘', exact: true }).click();
+  }
+}
+
+/** 열려 있는 백업·복원 페이지에서 백업을 만들고, 저절로 시작된 내려받기를 파일로 남긴다. */
+export async function saveBackupFile(page: Page, path: string, trips?: number) {
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: '백업 파일 만들기', exact: true }).click();
+  const count = trips === undefined ? '' : ` · 여행 ${trips}개`;
+  await expect(page.getByText(`백업 파일을 만들었습니다${count}`, { exact: false })).toBeVisible();
+  await (await downloaded).saveAs(path);
+}
+
+/** 열려 있는 백업·복원 페이지에서 파일 고르기 → 미리보기 확인 → 복원까지 한다. */
+export async function restoreBackupFile(page: Page, path: string, trips: number) {
+  await page.getByLabel('백업 파일 고르기').setInputFiles(path);
+  await expect(page.getByText(`여행 ${trips}개 · 만든 날`, { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '복원하기', exact: true }).click();
+  await expect(page.getByText(`복원을 마쳤습니다 · 여행 ${trips}개.`, { exact: false })).toBeVisible();
+}
+
+/** 여행이 있는 공간: 복원할 파일을 고를 수 없고, 이유와 새 빈 공간 단추가 보인다. */
+export async function expectRestoreBlocked(page: Page) {
+  await expect(page.getByText('이 기기에는 이미 여행이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
+  await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
+}
+
+/** 백업·복원 페이지의 접힌 `문제 해결·저장 공간`을 편다. */
+export async function openTroubleshooting(page: Page) {
+  await page.getByText('문제 해결·저장 공간', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: '저장 공간', exact: true })).toBeVisible();
 }
 
 /** 날짜 띠에서 ISO 날짜(YYYY-MM-DD)로 하루를 고른다. */

@@ -2,7 +2,17 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { dump, domain, counts, tripIdOf } from './helpers/space-dump';
-import { menuAction, openMore, openStorage, openTripMenu, selectDayByDate } from './helpers/nav';
+import {
+  menuAction,
+  openMore,
+  openStorage,
+  openTripMenu,
+  selectDayByDate,
+  expectRestoreBlocked,
+  leaveStorage,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-13〔U4〕 삿포로 대본 v2(축약) 리허설. `docs/u4-sapporo-scenario.md`의 단계 S1~S6을 화면의 단추 글자 그대로 따른다.
@@ -102,11 +112,7 @@ async function addActivity(
 }
 async function backupTo(page: Page, file: string) {
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
-  await (await downloaded).saveAs(file);
+  await saveBackupFile(page, file);
 }
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
@@ -318,14 +324,10 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await expect(page.getByRole('heading', { name: OTHER, exact: true, level: 1 })).toBeVisible();
     await selectTrip(page, TRIP);
     await backupTo(page, backup);
-    // 여행이 있는 공간에서는 복원이 비활성이고 이유와 `새 빈 공간 열기`가 보인다.
-    await expect(page.getByLabel('전체 백업 복원')).toBeDisabled();
-    await expect(
-      page.getByText('이 공간에 여행 2개가 있어 전체 복원을 할 수 없습니다.', { exact: false }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: '새 빈 공간 열기', exact: true })).toBeVisible();
+    // 여행이 있는 공간에서는 복원 파일을 고를 수 없고 이유와 `새 빈 공간에서 복원하기`가 보인다.
+    await expectRestoreBlocked(page);
     await shot(page, 's6-restore-disabled');
-    await page.getByRole('button', { name: '닫기', exact: true }).click();
+    await leaveStorage(page);
   });
   const original = await dump(page, source);
   const originalSapporoId = tripIdOf(original, TRIP);
@@ -335,11 +337,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     const { context, target } = await emptyTarget(browser, page, destination);
     try {
       await openStorage(target);
-      await target.getByLabel('전체 백업 복원').setInputFiles(backup);
-      await expect(target.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-      await target.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-      await expect(target.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-      await target.getByRole('button', { name: '닫기', exact: true }).click();
+      await restoreBackupFile(target, backup, 2);
       await target.reload();
       const restored = await dump(target, destination);
       expect(counts(restored)).toEqual(counts(original));
