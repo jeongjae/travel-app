@@ -46,7 +46,7 @@ import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
 import { DayBookings, DayLead, DayStrip, JourneyIcon, journeyTabs, MapLink, ScheduleOverview } from './Journey';
-import { dayRegionText, isAdjacentLeg, legSummary, planTimeLabel, todayDayId } from './today-view';
+import { dayRegionText, isAdjacentLeg, legSummary, planTimeLabel, todayDayId, tripDateChanged } from './today-view';
 import { reviewWorkspace, workspaceUrl } from '../storage/workspace-name';
 import { GuideList } from './GuideList';
 import { Retrospective } from './Retrospective';
@@ -126,7 +126,7 @@ export function ContentApp() {
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
     [planId, setPlanId] = useState(''),
     [dayId, setDayId] = useState(''),
-    // 여행을 연 때. 오늘 날짜는 이때로 정하므로 켜 둔 채 자정이 지나도 보던 날이 바뀌지 않는다.
+    // 여행을 연 때. 오늘 날짜는 이때로 정하므로 보는 중에 자정이 지나도 바뀌지 않고, 앱을 다시 꺼낼 때만 갱신한다.
     [openedAt, setOpenedAt] = useState(() => Temporal.Now.instant()),
     [search, setSearch] = useState(''),
     [online, setOnline] = useState(navigator.onLine),
@@ -196,6 +196,24 @@ export function ContentApp() {
   const tripId = selected || headers[0]?.tripId,
     header = headers.find((h) => h.tripId === tripId),
     currentPlanId = planId || header?.currentPlanVersionId;
+  // 홈 화면 앱은 하루 넘게 켜진 채 이어질 수 있다. 다시 보일 때 여행 날짜가 바뀌었으면 오늘을 다시 정한다.
+  useEffect(() => {
+    if (!header) {
+      return;
+    }
+    const refreshToday = () => {
+      // 입력 중인 창 뒤에서 날짜가 바뀌지 않도록, 창이 열려 있으면 다음에 다시 보일 때로 미룬다.
+      if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) {
+        return;
+      }
+      const now = Temporal.Now.instant();
+      if (tripDateChanged(header, openedAt, now)) {
+        setOpenedAt(now);
+      }
+    };
+    document.addEventListener('visibilitychange', refreshToday);
+    return () => document.removeEventListener('visibilitychange', refreshToday);
+  }, [header, openedAt]);
   const headerName = header?.name;
   useEffect(() => {
     document.title = headerName ? `${tripDisplayName(headerName)} · travel-app` : 'travel-app · 여행 계획과 기록';

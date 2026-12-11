@@ -6,7 +6,7 @@ import { timeLabel } from './ui';
 import { PhraseContext } from './PhraseContext';
 import { planDayPhotos } from './day-photos';
 
-/** 날짜 요약의 사진: 대표 사진 1장과 그날 사진 전체 띠. 활동 목록 위에 둔다. */
+/** 날짜 요약의 사진: 대표 사진 1장과 그날 사진 전체 띠. 활동 목록 위에 두고, 사진이 없는 날에는 아무것도 그리지 않는다. */
 export function DayPhotos({
   repo,
   day,
@@ -60,9 +60,7 @@ export function DayPhotos({
         </section>
       ) : null}
     </>
-  ) : (
-    <p className="muted day-photo-none">사진 없음</p>
-  );
+  ) : null;
 }
 
 export function DayDetails({

@@ -8,17 +8,29 @@ import { timeLabel } from './ui';
 type Leg = PlanVersion['legs'][number];
 type TripHeader = Pick<TripDataset['header'], 'defaultTimeZone' | 'timeZoneStatus'>;
 
-/**
- * 여행을 열 때 고를 날: 오늘이 계획 날짜면 그날의 dayId, 아니면 undefined(첫째 날을 쓴다).
- * 오늘은 확인된 여행 시간대의 날짜이고, 시간대가 확인되지 않았으면 기기 날짜다.
- */
+/** 그때의 여행 날짜: 확인된 여행 시간대의 날짜이고, 시간대가 확인되지 않았으면 기기 날짜다. */
+function tripDateAt(header: TripHeader, at: Temporal.Instant, deviceZone: string) {
+  return nowInTripZone(header, at)?.date ?? at.toZonedDateTimeISO(deviceZone).toPlainDate().toString();
+}
+
+/** 여행을 연 뒤 여행 날짜가 바뀌었는가. 켜 둔 앱을 다시 꺼냈을 때 오늘을 다시 고를지 정한다. */
+export function tripDateChanged(
+  header: TripHeader,
+  openedAt: Temporal.Instant,
+  now: Temporal.Instant,
+  deviceZone: string = Temporal.Now.timeZoneId(),
+) {
+  return tripDateAt(header, openedAt, deviceZone) !== tripDateAt(header, now, deviceZone);
+}
+
+/** 여행을 열 때 고를 날: 오늘이 계획 날짜면 그날의 dayId, 아니면 undefined(첫째 날을 쓴다). */
 export function todayDayId(
   plan: { days: ReadonlyArray<{ dayId: string; date: string }> },
   header: TripHeader,
   now: Temporal.Instant,
   deviceZone: string = Temporal.Now.timeZoneId(),
 ): string | undefined {
-  const today = nowInTripZone(header, now)?.date ?? now.toZonedDateTimeISO(deviceZone).toPlainDate().toString();
+  const today = tripDateAt(header, now, deviceZone);
   return plan.days.find((day) => day.date === today)?.dayId;
 }
 
