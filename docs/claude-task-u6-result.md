@@ -8,7 +8,7 @@
   - 단위 +26개(`tests/today-view.test.ts`). `pnpm run check` 통과(862개, 건너뜀 1).
   - E2E +2개×2(`ui-u6.spec.ts`): 오늘로 열기·카드 기록·종료 시각 / 고른 날짜 유지·자정·과거 계획·여행 밖.
   - `pnpm run test:e2e:all` 한 번에 4묶음 통과: 111·108·102·4(실패 0, 건너뜀 9). 여유 메모리 3308→2280→2987→2604→3162MB.
-  - CI: 아래 커밋 push 뒤 기록.
+  - CI 통과: 실행 48738071577(커밋 `39c895b`, 5개 작업 모두).
 - 방법·문구를 바꾼 기존 시험(검토 필요). 도우미는 `helpers/nav.ts`의 `dayMenu`·`openDayMenu`·`openUnplannedRecord`·`legRow`·`editLeg`·`expectNoRegionLine`이다.
   - 단추 경로만: `활동 추가`·`날짜 정보 수정`·`날짜 더하기`·`AI에게 요청`·`예정 외 기록`을 쓰는 spec 전부. `menuAction`은 활동 카드의 `⋯`만 고르게 좁혔다.
   - 지역 줄(§2): `stays-legs`·`c07-sapporo`·`u4-sapporo`·`ui-u1`. 새 문구와 전체 일치로 본다. 지역이 둘 다 없는 날은 "없음 · 없음" 대신 "줄이 없음"을 본다.
