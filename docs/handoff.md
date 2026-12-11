@@ -8,7 +8,7 @@
 
 - [실행계획](development-plan.md) → [범위](product-requirements.md) → [결정](decisions.md). 이전 상세는 [history](history/handoff-2026-11-13-g3-pending.md).
 - D 단계: [종료 근거표](d-phase-closeout.md)(G-03~07 모두 "부분"으로 종료, 미검증 목록 유지) · [T-D5 결과](claude-task-d05-result.md) · [검토](claude-task-d05-review.md).
-- 배포: Pages = main `beaaeeb`(12/09, 실행 48209324583 성공). **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).
+- 배포: Pages = main `dd8339d`(12/09, 실행 48256573548 성공). **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).
 - AI 개편: [설계서 v0.6](ai-rework-requirements-design.md)·[양식 규격 v1](plan-format-v1.md). 챗봇이 md 양식을 만들고 앱이 AI 없이 읽는다.
 - 열린 항목은 [변경 목록](change-log.md) CL 표. D에서 이월: CL-20·23·25·29·32·36·37·40~45, REG-02, U4 재수행.
 - 원본·verified ZIP `d1832280…bbe0`·백업 보존.
@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. Claude: [T-B1 R1](claude-task-b01-r1-overnight-cap.md)(로컬 E2E 3·4 재실행, 자정 넘김 12시간 상한), 전달 대기. CL-09 접음·CL-11 미룸(12/09).
+1. 사용자: [UI 개선계획 v0.1](ui-improvement-plan.md) 승인 대기(개편, U5 백업·더보기부터). T-B1 R1 병합 완료(12/09). 승인 전 Claude 지시 없음.
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
