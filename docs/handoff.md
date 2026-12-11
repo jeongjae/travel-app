@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. 사용자: [UI 개선계획 v0.1](ui-improvement-plan.md) 승인 대기(개편, U5 백업·더보기부터). T-B1 R1 병합 완료(12/09). 승인 전 Claude 지시 없음.
+1. Claude: [U5 백업·더보기](claude-task-u5-backup-more.md), 전달 대기. [UI 개선계획](ui-improvement-plan.md) 승인(12/11). 하코다테 여행 전 U5만 배포.
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
