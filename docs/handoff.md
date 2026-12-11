@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. 사용자: U5 iPhone 백업 저장 확인(일괄 확인 U5). Claude: [U6 오늘](claude-task-u6-today.md) 전달 대기.
+1. 사용자: U5·U6 iPhone 확인(일괄 확인). Claude: [U6 R1](claude-task-u6-r1.md) 전달 대기. U5·U6 병합·배포(12/11).
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
