@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import {
   currentDate,
@@ -10,13 +12,30 @@ import {
   selectDayByDate,
 } from './helpers/nav';
 
-/** U6: 오늘 화면. 여행 중에는 오늘로 열고, 지금·다음 카드에서 바로 기록한다. 가상 여행만 쓴다. */
+/** U6: 오늘 화면. 여행 중에는 오늘로 열고, 지금·다음 카드에서 바로 기록한다. 가상 여행만 쓴다. `UI_U6_SHOTS=1`이면 docs/design/u6에 화면을 남긴다. */
 const space = (name: string) => `/?workspace=content&review=${name}-${test.info().project.name}`;
 const FIRST = '2032-06-01';
 const SECOND = '2032-06-02';
 const THIRD = '2032-06-03';
 /** 파리(UTC+2)의 둘째 날 10:00. */
 const SECOND_10AM = new Date('2032-06-02T08:00:00Z');
+
+async function shot(page: Page, name: string) {
+  if (process.env.UI_U6_SHOTS !== '1' || test.info().project.name !== 'mobile') {
+    return;
+  }
+  const directory = resolve('docs/design/u6');
+  await mkdir(directory, { recursive: true });
+  // 날짜 단추의 색 전환이 끝난 화면을 남긴다.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await page.screenshot({ path: resolve(directory, `${name}-m.png`) });
+}
+
+/** 다른 앱에 갔다가 돌아온 것처럼 시계를 옮기고 화면이 다시 보였음을 알린다. */
+async function resumeAt(page: Page, time: string) {
+  await page.clock.setFixedTime(new Date(time));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 type Activity = { title: string; start: string; end?: string; summary?: string; reservation?: string };
 
@@ -150,4 +169,42 @@ test('고른 날짜와 켜 둔 화면은 바뀌지 않고, 과거 계획과 여�
   await page.reload();
   await expect.poll(() => currentDate(page)).toBe(FIRST);
   await expect(nextCard(page)).toHaveCount(0);
+});
+
+test('켜 둔 앱을 다음 날 다시 꺼내면 오늘로 바뀌고, 고른 날짜와 열린 창은 지킨다', async ({ page }) => {
+  const thirdMorning = '2032-06-03T06:00:00Z';
+  // 파리의 둘째 날 23:50. 같은 날 안에서 다시 꺼내면 그대로다.
+  await page.clock.setFixedTime(new Date('2032-06-02T21:50:00Z'));
+  await page.goto(space('u6-resume'));
+  await createTrip(page, '가상 이어 쓰기 여행');
+  await selectDayByDate(page, THIRD);
+  await addActivity(page, { title: '가상 시장', start: '10:00', end: '11:00' });
+  await page.reload();
+  await expect.poll(() => currentDate(page)).toBe(SECOND);
+  await resumeAt(page, '2032-06-02T21:55:00Z');
+  await expect.poll(() => currentDate(page)).toBe(SECOND);
+
+  // 창이 열려 있으면 바꾸지 않고, 닫은 뒤 다시 보일 때 바꾼다. 적던 글과 계획 날짜도 그대로다.
+  await dayMenu(page, '활동 추가');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('활동 제목').fill('가상 적던 글');
+  await resumeAt(page, thirdMorning);
+  await expect(dialog.getByLabel('활동 제목')).toHaveValue('가상 적던 글');
+  expect(await dialog.getByLabel('계획 날짜').locator('option:checked').textContent()).toBe(SECOND);
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => currentDate(page)).toBe(SECOND);
+  await shot(page, 'r1-no-photo-day');
+  await resumeAt(page, thirdMorning);
+  await expect.poll(() => currentDate(page)).toBe(THIRD);
+  await expect(nextCard(page).locator('.action-line')).toHaveText('10:00 ~ 11:00가상 시장');
+  await shot(page, 'r1-next-day');
+
+  // 날짜를 직접 골랐으면 다음 날 다시 꺼내도 그대로다.
+  await page.clock.setFixedTime(new Date('2032-06-02T21:50:00Z'));
+  await page.reload();
+  await expect.poll(() => currentDate(page)).toBe(SECOND);
+  await selectDayByDate(page, FIRST);
+  await resumeAt(page, thirdMorning);
+  await expect.poll(() => currentDate(page)).toBe(FIRST);
 });

@@ -9,6 +9,7 @@ import {
   planTimeLabel,
   recordTimeLabel,
   todayDayId,
+  tripDateChanged,
 } from '../src/content/today-view';
 
 /** U6: 오늘 화면의 표시 규칙. 가상 값만 쓴다. */
@@ -52,6 +53,25 @@ describe('todayDayId: 여행을 열 때 고를 날', () => {
     expect(
       todayDayId({ days: [plan.days[0], plan.days[2]] }, paris, at('2032-06-02T12:00:00Z'), 'UTC'),
     ).toBeUndefined();
+  });
+});
+
+describe('tripDateChanged: 켜 둔 앱을 다시 꺼냈을 때', () => {
+  const opened = at('2032-06-02T21:50:00Z'); // 파리 6월 2일 23:50, 서울 6월 3일 06:50
+
+  it('여행 시간대의 날짜가 바뀌었을 때만 참이다', () => {
+    expect(tripDateChanged(paris, opened, at('2032-06-02T21:59:00Z'), 'Asia/Seoul')).toBe(false);
+    expect(tripDateChanged(paris, opened, at('2032-06-03T06:00:00Z'), 'Asia/Seoul')).toBe(true);
+  });
+
+  it('기기 날짜만 바뀌고 여행 날짜가 같으면 거짓이다', () => {
+    // 서울은 6월 2일 → 3일, 파리는 둘 다 6월 2일이다.
+    expect(tripDateChanged(paris, at('2032-06-02T14:00:00Z'), at('2032-06-02T16:00:00Z'), 'Asia/Seoul')).toBe(false);
+  });
+
+  it('시간대가 확인되지 않았으면 기기 날짜로 본다', () => {
+    expect(tripDateChanged(unknown, opened, at('2032-06-03T06:00:00Z'), 'Asia/Seoul')).toBe(false);
+    expect(tripDateChanged(unknown, opened, at('2032-06-03T15:00:00Z'), 'Asia/Seoul')).toBe(true);
   });
 });
 

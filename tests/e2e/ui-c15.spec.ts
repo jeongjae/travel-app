@@ -214,7 +214,7 @@ test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 �
   await expect(page.getByRole('heading', { name: '준비·회화', level: 2 })).toBeVisible();
 });
 
-test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 날은 사진 없음이다', async ({ page }) => {
+test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 날은 사진 영역이 없다', async ({ page }) => {
   await importSynthetic(page, 'c15-photo');
   await expect(page.locator('.day-cover')).toContainText('가상 장소 1');
   await expect(page.locator('.day-cover img')).toBeVisible();
@@ -232,7 +232,9 @@ test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 
   await page.locator('.day-cover').scrollIntoViewIfNeeded();
   await shot(page, 'q3-day-photo');
   await page.locator('button[data-date="2026-11-02"]').click();
-  await expect(page.locator('.day-photo-none')).toHaveText('사진 없음');
+  await expect(page.locator('button[data-date="2026-11-02"]')).toHaveAttribute('aria-current', 'date');
+  await expect(page.locator('.day-cover, .day-photo-band')).toHaveCount(0);
+  await expect(page.getByText('사진 없음', { exact: true })).toHaveCount(0);
 });
 
 /** 실제 패키지 대조(읽기 전용). `C15_REAL_PACKAGE`(pilot.zip)와 같은 폴더의 dataset.json을 비교 기준으로 쓴다. 산출물은 커밋하지 않는 local-data에 둔다. */
@@ -304,7 +306,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
     await selectDayByDate(page, day.date);
     const shown = (await page.locator('.day-cover figcaption strong').count())
       ? await page.locator('.day-cover figcaption strong').first().textContent()
-      : await page.locator('.day-photo-none').first().textContent();
+      : '사진 없음';
     lines.push(
       `${day.date} | ${before} | ${result.cover?.label ?? '사진 없음'} | ${result.photos.length} | ${result.reason} | ${shown}`,
     );

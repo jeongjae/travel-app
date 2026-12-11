@@ -118,8 +118,14 @@ export function DayLead({
 }) {
   const [now, setNow] = useState(() => Temporal.Now.instant());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Temporal.Now.instant()), 60000);
-    return () => window.clearInterval(timer);
+    const refresh = () => setNow(Temporal.Now.instant());
+    const timer = window.setInterval(refresh, 60000);
+    // 화면이 꺼진 동안 멈춘 타이머를 기다리지 않고, 다시 보일 때 바로 지금·다음을 맞춘다.
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, []);
   const timed = items.filter(
     (item) => item.category !== 'hotel' && ['local', 'instant'].includes(item.time.start.precision),
