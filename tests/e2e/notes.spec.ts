@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { menuAction, openStorage, openTripMenu } from './helpers/nav';
+import { menuAction, openStorage, openTripMenu, restoreBackupFile, saveBackupFile } from './helpers/nav';
 
 const workspace = '/?workspace=content&review=note-regression';
 const note = '가상 검증용 메모 · 실제 방문 아님\n다음 실행에도 남아야 하는 두 번째 줄';
@@ -111,12 +111,8 @@ test('오프라인 메모를 새 페이지·재로드·빈 공간 백업 복원 
   await expect(reopened.getByRole('dialog').getByText(note, { exact: true })).toBeVisible();
   await reopened.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
   await openStorage(reopened);
-  await reopened.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(reopened.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const download = reopened.waitForEvent('download');
-  await reopened.getByRole('link', { name: '검증한 전체 백업 파일 저장', exact: true }).click();
   const path = test.info().outputPath('fictional-note-backup.zip');
-  await (await download).saveAs(path);
+  await saveBackupFile(reopened, path);
   const restoredContext = await browser.newContext({
     viewport: reopened.viewportSize() ?? undefined,
     serviceWorkers: 'allow',
@@ -125,10 +121,7 @@ test('오프라인 메모를 새 페이지·재로드·빈 공간 백업 복원 
     const restored = await restoredContext.newPage();
     await restored.goto('http://127.0.0.1:4173/?workspace=content&review=note-restored');
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restoreBackupFile(restored, path, 1);
     await restored.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });

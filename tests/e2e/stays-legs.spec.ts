@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openStorage, openTripMenu, planVersionSelect, removeActivity, selectDayByDate } from './helpers/nav';
+import {
+  openStorage,
+  openTripMenu,
+  planVersionSelect,
+  removeActivity,
+  selectDayByDate,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-02: 숙박·이동 계획 편집. 가상 여행에서 생성→수정→제거→재조회→재실행→오프라인→복원을 desktop·mobile로 확인한다.
@@ -213,23 +221,15 @@ test('숙박·이동이 든 두 여행을 전체 백업해 빈 브라우저에 �
   await expect(regionLine(page)).toContainText('하루 지역 없음');
 
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
   const path = test.info().outputPath('stays-legs-backup.zip');
-  await (await downloaded).saveAs(path);
+  await saveBackupFile(page, path);
 
   const target = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const restored = await target.newPage();
   try {
     await restored.goto('http://127.0.0.1:4173/?workspace=content');
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await expect(restored.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restoreBackupFile(restored, path, 2);
     await restored.reload();
     await openTripMenu(restored);
     await restored

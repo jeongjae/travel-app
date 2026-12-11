@@ -4,7 +4,15 @@ import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { canonicalJson, digestBytes } from '../../src/contracts/v2';
 import { dump, domain, counts, tripIdOf, spaceIds, type Dump } from './helpers/space-dump';
 import type { TripDataset } from '../../src/contracts/v2';
-import { openMore, openStorage, openTripMenu } from './helpers/nav';
+import {
+  openMore,
+  openStorage,
+  openTripMenu,
+  expectRestoreBlocked,
+  leaveStorage,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-06〔T-C7〕 통합 검증(가상 자료만). 가져온 여행 A(계보 있음)와 앱에서 만든 여행 B를 한 검토 공간에 두고
@@ -298,19 +306,11 @@ async function selection(retro: ReturnType<Page['getByRole']>) {
 
 async function backupTo(page: Page, file: string) {
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
-  await (await downloaded).saveAs(file);
+  await saveBackupFile(page, file);
 }
 async function restoreFrom(page: Page, file: string) {
   await openStorage(page);
-  await page.getByLabel('전체 백업 복원').setInputFiles(file);
-  await expect(page.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-  await expect(page.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await restoreBackupFile(page, file, 2);
   await page.reload();
 }
 async function emptyTarget(browser: Browser, page: Page, review: string) {
@@ -372,24 +372,24 @@ test('두 여행(가져온 A·수동 B)을 전체 백업해 빈 검토 공간에
   });
   const file = test.info().outputPath('c06-full-backup.zip');
   await backupTo(page, file);
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await leaveStorage(page);
 
   const { context, target } = await emptyTarget(browser, page, destination);
   try {
     // 비어 있지 않은 공간에는 복원이 거부되고 기존 데이터는 그대로다(원본 공간에서 시도).
     await openStorage(page);
-    await expect(page.getByLabel('전체 백업 복원')).toBeDisabled();
+    await expectRestoreBlocked(page);
     const afterRejected = await dump(page, source);
     expect(domain(afterRejected)).toEqual(domain(before));
-    await page.getByRole('button', { name: '닫기', exact: true }).click();
+    await leaveStorage(page);
 
     // 빈 공간으로 복원.
     await restoreFrom(target, file);
     const restored = await dump(target, destination);
     // 복원된 공간도 비어 있지 않으므로 같은 백업을 다시 복원할 수 없다.
     await openStorage(target);
-    await expect(target.getByLabel('전체 백업 복원')).toBeDisabled();
-    await target.getByRole('button', { name: '닫기', exact: true }).click();
+    await expectRestoreBlocked(target);
+    await leaveStorage(target);
     expect(counts(restored)).toEqual(counts(before));
     expect(domain(restored)).toEqual(domain(before));
     // 의도된 차이: 새 spaceId 하나, 원본과 다른 값.

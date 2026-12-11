@@ -24,6 +24,7 @@ import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
+import { lastBackupText, readLastBackup } from './last-backup';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -86,6 +87,7 @@ const tabs = [
   '더보기',
   '계획 버전',
   '이 여행의 준비 자료',
+  '백업·복원',
 ] as const;
 type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
@@ -98,18 +100,28 @@ const moreTabs: readonly Tab[] = [
   '계획 버전',
   '가져오기 기록',
   '이 여행의 준비 자료',
+  '백업·복원',
 ];
-const moreItems = [
-  '준비·회화',
-  '예약·할 일',
-  '변경안',
-  '지도',
-  '계획 버전',
-  '가져오기 기록',
-  '이 여행의 준비 자료',
-] as const;
+const tripMaterialItems: readonly Tab[] = ['준비·회화', '예약·할 일', '지도', '이 여행의 준비 자료'];
+const planItems: readonly Tab[] = ['변경안', '계획 버전', '가져오기 기록'];
+
+/**
+ * 전체 백업을 패키지 입력에 넣었을 때의 안내는 이전 메뉴 이름(`저장소·백업`)을 적는다.
+ * 문구가 파일을 읽는 코드에 있으므로 화면에서 지금 이름으로 바꿔 보인다.
+ */
+async function readPackageFile(blob: Blob) {
+  try {
+    return await readPackage(blob);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('전체 백업 파일입니다.')) {
+      throw new Error('전체 백업 파일입니다. `더보기 → 백업·복원 → 복원하기`에서 새 빈 공간에 복원하세요.', {
+        cause: error,
+      });
+    }
+    throw error;
+  }
+}
 export function ContentApp() {
-  const [recovery, setRecovery] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
   const [addDayOpen, setAddDayOpen] = useState(false);
@@ -431,7 +443,7 @@ export function ContentApp() {
   }
   async function load(blob: Blob) {
     await action(async () => {
-      setPreview(await readPackage(blob));
+      setPreview(await readPackageFile(blob));
     }, '패키지를 확인했습니다. 추가 전에 내용을 검토하세요.');
   }
   async function record(
@@ -700,7 +712,23 @@ export function ContentApp() {
             오프라인 · 저장된 가이드 조회와 현장 기록을 이용할 수 있습니다.
           </p>
         ) : null}
-        {meta?.mode === 'legacy' ? (
+        {tab === '백업·복원' ? (
+          // 시작 화면에서 복원하면 여행이 생기므로, 여행 유무로 갈리기 전에 두어 완료 안내가 사라지지 않게 한다.
+          <Suspense
+            fallback={
+              <p role="status" className="tool-loading">
+                백업·복원 화면을 여는 중입니다.
+              </p>
+            }
+          >
+            <Recovery
+              repo={repo}
+              tripId={tripId}
+              backLabel={header ? '더보기로' : '돌아가기'}
+              onBack={() => openTab(header ? '더보기' : '일정')}
+            />
+          </Suspense>
+        ) : meta?.mode === 'legacy' ? (
           <section className="notice">
             <h1>기존 여행을 확인해 주세요</h1>
             <p>기존 원문을 보존한 채 새 가이드 저장소로 전환할 수 있습니다.</p>
@@ -735,8 +763,8 @@ export function ContentApp() {
             </div>
             <p className="muted">
               전체 백업에서 되살리기:{' '}
-              <button type="button" disabled={!ready} onClick={() => setRecovery(true)}>
-                저장소·백업
+              <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
+                백업·복원
               </button>
             </p>
           </section>
@@ -1012,18 +1040,35 @@ export function ContentApp() {
             {tab === '더보기' ? (
               <section className="more-page">
                 <h2>더보기</h2>
-                <nav className="more-list" aria-label="더보기 메뉴">
-                  {moreItems.map((item) => (
-                    <button key={item} onClick={() => openTab(item)}>
-                      {item}
+                <nav className="more-groups" aria-label="더보기 메뉴">
+                  <section className="more-list">
+                    <h3>여행 자료</h3>
+                    {tripMaterialItems.map((item) => (
+                      <button key={item} onClick={() => openTab(item)}>
+                        {item}
+                      </button>
+                    ))}
+                  </section>
+                  <section className="more-list">
+                    <h3>계획 관리</h3>
+                    {planItems.map((item) => (
+                      <button key={item} onClick={() => openTab(item)}>
+                        {item}
+                      </button>
+                    ))}
+                    <button disabled={!ready || !header} onClick={() => setRenameOpen(true)}>
+                      여행 이름 바꾸기
                     </button>
-                  ))}
-                  <button disabled={!ready || !header} onClick={() => setRenameOpen(true)}>
-                    여행 이름 바꾸기
-                  </button>
-                  <button disabled={!ready} onClick={() => setRecovery(true)}>
-                    저장소·백업
-                  </button>
+                  </section>
+                  <section className="more-list">
+                    <h3>데이터</h3>
+                    <button disabled={!ready} aria-describedby="more-last-backup" onClick={() => openTab('백업·복원')}>
+                      백업·복원
+                    </button>
+                    <p className="muted" id="more-last-backup">
+                      {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
+                    </p>
+                  </section>
                 </nav>
               </section>
             ) : null}
@@ -1435,17 +1480,6 @@ export function ContentApp() {
             setNotice('여행 이름을 바꿨습니다.');
           }}
         />
-      ) : null}
-      {recovery ? (
-        <Suspense
-          fallback={
-            <p role="status" className="tool-loading">
-              저장소 도구를 여는 중입니다.
-            </p>
-          }
-        >
-          <Recovery repo={repo} tripId={tripId} onClose={() => setRecovery(false)} />
-        </Suspense>
       ) : null}
       {sample ? (
         <Modal title="가상 여행 선택" onClose={() => setSample(false)}>

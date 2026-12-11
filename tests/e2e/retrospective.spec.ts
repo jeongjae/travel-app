@@ -1,5 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openStorage, openTripMenu, removeActivity, guideMenu } from './helpers/nav';
+import {
+  menuAction,
+  openMore,
+  openStorage,
+  openTripMenu,
+  removeActivity,
+  guideMenu,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 /**
  * C-05: 날짜별 회고(읽기 전용). 가상 여행에서 계획→기록·정정→계획/장소 변경→회고 날짜 선택→
@@ -255,23 +264,15 @@ test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회
   await recordUnplanned(page, '두 번째 여행 기록', { date: '2032-06-01', note: '다른 여행' });
 
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료', { exact: false })).toBeVisible();
-  const downloaded = page.waitForEvent('download');
-  await page.getByRole('link', { name: '검증한 전체 백업 파일 저장' }).click();
   const path = test.info().outputPath('retro-backup.zip');
-  await (await downloaded).saveAs(path);
+  await saveBackupFile(page, path);
 
   const target = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const restored = await target.newPage();
   try {
     await restored.goto('http://127.0.0.1:4173/?workspace=content');
     await openStorage(restored);
-    await restored.getByLabel('전체 백업 복원').setInputFiles(path);
-    await expect(restored.getByText('복원 미리보기: 2개 여행', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '확인 후 전체 복원', exact: true }).click();
-    await expect(restored.getByText('전체 복원 완료.', { exact: false })).toBeVisible();
-    await restored.getByRole('button', { name: '닫기', exact: true }).click();
+    await restoreBackupFile(restored, path, 2);
     await restored.reload();
     await openTripMenu(restored);
     await restored

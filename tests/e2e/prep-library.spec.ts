@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openStorage, openTripMenu, skipPlaceStage } from './helpers/nav';
+import { openMore, openStorage, openTripMenu, saveBackupFile, skipPlaceStage } from './helpers/nav';
 import { ContentRepository, TravelDB } from '../../src/repository';
 import { storesV2 } from '../../src/storage/schema';
 import { buildNewTrip } from '../../src/content/trip-factory';
@@ -147,8 +147,10 @@ test('보관함 저장 → 불러오기 미리보기 → 반영 → 이름 바�
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await openStorage(page);
   await expect(
-    page.getByText('이 공간의 준비 자료 보관함에 1건이 있어 전체 복원을 할 수 없습니다.', { exact: false }),
+    page.getByText('이 공간의 준비 자료 보관함에 1건이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.', { exact: false }),
   ).toBeVisible();
+  await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
+  await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
 });
 
 test('다른 창에서 바뀐 건을 고치면 판 충돌을 알리고 목록을 다시 읽는다', async ({ page, context }) => {
@@ -366,7 +368,6 @@ test('판 2 DB를 앱이 판 3으로 열면 여행이 그대로 보이고 보관
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   await openStorage(page);
-  await page.getByRole('button', { name: '전체 백업 만들기', exact: true }).click();
-  await expect(page.getByText('전체 백업 생성 완료 · 1개 여행', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: '검증한 전체 백업 파일 저장' })).toBeVisible();
+  await saveBackupFile(page, info.outputPath('upgraded-backup.zip'), 1);
+  await expect(page.getByRole('link', { name: '파일이 저장되지 않았으면 여기를 누르세요' })).toBeVisible();
 });
