@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
-import type { ContentRevision, PlanVersion, RevisionRef, TimeSpec } from '../contracts/v2';
+import type { ContentRevision, PlanVersion, RevisionRef } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
 import { AssetImage } from './Guide';
-import { timeLabel } from './ui';
+import type { ActualRecord } from './field-rules';
+import { RecordBadge } from './TimelineRecords';
+import { clockLabel, legSummary, planTimeLabel } from './today-view';
 
 /** 하단 탭: 사용 단계 순서(지금 → 훑기 → 찾기 → 남기기 → 나머지). 나머지 기능은 모두 더보기 아래에 있다. */
 export const journeyTabs = [
@@ -37,10 +39,6 @@ export function JourneyIcon({ name }: { name: string }) {
       <path d={paths[name]} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
-}
-
-export function clockLabel(time: TimeSpec) {
-  return time.precision === 'local' || time.precision === 'instant' ? time.localTime.slice(0, 5) : timeLabel(time);
 }
 
 export function dateLabel(date: string) {
@@ -90,23 +88,32 @@ const dayTypeLabels: Record<string, string> = {
 
 /**
  * 하루 머리: 날짜는 한 번(제목), 지역·숙박은 그 아래 한 줄. 지금/다음 카드는 여행 중 오늘일 때만 보인다.
- * 예약 목록은 타임라인 아래({@link DayBookings})에 둔다.
+ * 카드의 `방문 기록`은 타임라인 카드와 같은 처리(onVisit)를 쓴다. 예약 목록은 타임라인 아래({@link DayBookings})에 둔다.
  */
 export function DayLead({
   day,
   dayNumber,
   items,
+  legs,
   catalog,
   regionText,
   stays,
+  recordOf,
+  busy,
+  onVisit,
   onNavigate,
 }: {
   day: PlanVersion['days'][number];
   dayNumber: number;
   items: PlanVersion['items'];
+  legs: PlanVersion['legs'];
   catalog: ContentRevision[];
+  /** 빈 문자열이면 지역 줄을 그리지 않는다. */
   regionText: string;
   stays: ReactNode;
+  recordOf: (activityId: string) => ActualRecord | undefined;
+  busy: boolean;
+  onVisit: (item: PlanVersion['items'][number]) => void;
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
 }) {
   const [now, setNow] = useState(() => Temporal.Now.instant());
@@ -132,6 +139,9 @@ export function DayLead({
         );
       })
     : undefined;
+  const nextRecord = next ? recordOf(next.activityId) : undefined;
+  const inboundLeg = next ? legs.find((leg) => leg.toActivityId === next.activityId) : undefined;
+  const nextSummary = next?.summary?.trim().split('\n')[0];
   const city = day.cityText && day.cityText !== day.title ? day.cityText : '';
   const title = day.title && day.title !== day.date ? day.title : '';
   const detail = [
@@ -149,17 +159,26 @@ export function DayLead({
         {city ? <p className="day-city">{city}</p> : null}
         {title ? <p className="day-summary">{title}</p> : null}
         {detail ? <p className="muted">{detail}</p> : null}
-        <p className="day-regions muted">{regionText}</p>
+        {regionText ? <p className="day-regions muted">{regionText}</p> : null}
         {stays}
       </header>
       {next ? (
         <section className="next-action" aria-label="지금·다음 일정">
           <span className="journey-label">지금·다음</span>
           <p className="action-line">
-            <span className="action-time">{clockLabel(next.time.start)}</span>
+            <span className="action-time">{planTimeLabel(next.time)}</span>
             <span className="action-title">{next.title}</span>
           </p>
+          {inboundLeg ? <p className="action-detail">{legSummary(inboundLeg)}</p> : null}
+          {nextSummary ? <p className="action-detail">{nextSummary}</p> : null}
+          {next.reservationText ? <p className="action-detail">예약: {next.reservationText}</p> : null}
+          <RecordBadge record={nextRecord} planDate={day.date} />
           <div className="button-row">
+            {nextRecord ? null : (
+              <button className="primary" disabled={busy} onClick={() => onVisit(next)}>
+                방문 기록
+              </button>
+            )}
             <MapLink
               target={catalog.find((content) => content.kind === 'map-target' && content.entityId === next.mapTargetId)}
             />
@@ -179,7 +198,9 @@ export function DayLead({
         <p className="notice">오늘 계획된 시간표의 마지막 시각이 지났습니다. 아래에서 전체 일정을 확인하세요.</p>
       ) : null}
       {items.length === 0 ? (
-        <p className="notice">이 날에는 아직 일정이 없습니다. '활동 추가'로 장소나 활동을 넣어 보세요.</p>
+        <p className="notice">
+          이 날에는 아직 일정이 없습니다. '이 날 ⋯' 메뉴의 '활동 추가'로 장소나 활동을 넣어 보세요.
+        </p>
       ) : null}
       <h3 className="sr-only">하루 일정</h3>
     </>

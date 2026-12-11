@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, planVersionSelect, removeActivity } from './helpers/nav';
+import { openTripMenu, planVersionSelect, removeActivity, dayMenu, openUnplannedRecord } from './helpers/nav';
 
 /**
  * C-12〔U3〕 읽기 화면 정리. 가상 여행만 쓴다. 데이터·저장 명령은 그대로이고 표시만 바뀐다.
@@ -40,7 +40,7 @@ async function createTrip(page: Page, name: string) {
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 async function recordOn(page: Page, title: string, date: string, clock: string) {
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   await page.getByLabel('날짜', { exact: true }).fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill(clock);
@@ -55,7 +55,7 @@ async function correctNote(page: Page, title: string, note: string) {
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function addActivity(page: Page, title: string) {
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -264,7 +264,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await expect(page.locator('article.timeline-record')).toHaveCount(0);
 
   // 예정 외 기록을 저장하면 같은 화면에서 알림과 기록 카드가 보인다.
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('길가의 벤치');
   await page.getByLabel('기록 메모').fill('잠깐 쉬었다');
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();

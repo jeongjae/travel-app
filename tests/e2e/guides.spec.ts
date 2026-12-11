@@ -7,6 +7,7 @@ import {
   guideMenu,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
 } from './helpers/nav';
 
 /**
@@ -192,7 +193,7 @@ test('지역·장소 기본정보를 고치면 목록·검색·상세·연결 �
   await addRegion(page, '가상 해변');
   await addPlace(page, '가상 카페', '가상 동네');
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('연결할 장소').selectOption({ label: '가상 카페' });
   await page.getByLabel('활동 제목').fill('카페 방문');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();

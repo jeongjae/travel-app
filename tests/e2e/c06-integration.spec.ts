@@ -12,6 +12,8 @@ import {
   leaveStorage,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
 } from './helpers/nav';
 
 /**
@@ -148,13 +150,13 @@ async function addAppOnlyContent(page: Page) {
 }
 async function addAppActivity(page: Page, title: string) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function recordUnplanned(page: Page, title: string, note: string, place?: string) {
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   if (place) {
     await page.getByLabel('기록할 장소').selectOption({ label: place });

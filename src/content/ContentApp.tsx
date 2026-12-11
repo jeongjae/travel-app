@@ -45,16 +45,8 @@ import { blocksPrependDay } from '../plan-day';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
-import {
-  clockLabel,
-  DayBookings,
-  DayLead,
-  DayStrip,
-  JourneyIcon,
-  journeyTabs,
-  MapLink,
-  ScheduleOverview,
-} from './Journey';
+import { DayBookings, DayLead, DayStrip, JourneyIcon, journeyTabs, MapLink, ScheduleOverview } from './Journey';
+import { dayRegionText, isAdjacentLeg, legSummary, planTimeLabel, todayDayId } from './today-view';
 import { reviewWorkspace, workspaceUrl } from '../storage/workspace-name';
 import { GuideList } from './GuideList';
 import { Retrospective } from './Retrospective';
@@ -134,6 +126,8 @@ export function ContentApp() {
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
     [planId, setPlanId] = useState(''),
     [dayId, setDayId] = useState(''),
+    // 여행을 연 때. 오늘 날짜는 이때로 정하므로 켜 둔 채 자정이 지나도 보던 날이 바뀌지 않는다.
+    [openedAt, setOpenedAt] = useState(() => Temporal.Now.instant()),
     [search, setSearch] = useState(''),
     [online, setOnline] = useState(navigator.onLine),
     [busy, setBusy] = useState(false),
@@ -287,8 +281,10 @@ export function ContentApp() {
     [records],
     new Map<string, string>(),
   );
-  const activeDay = plan?.days.find((d) => d.dayId === dayId) ?? plan?.days[0],
-    historical = Boolean(planId),
+  const historical = Boolean(planId);
+  // 날짜를 고르지 않았으면 여행 중에는 오늘, 그 밖에는 첫째 날. 과거 계획은 늘 첫째 날부터 본다.
+  const openingDayId = plan && header && !historical ? todayDayId(plan, header, openedAt) : undefined;
+  const activeDay = plan?.days.find((d) => d.dayId === (dayId || openingDayId)) ?? plan?.days[0],
     context = recordContext ?? (historical ? plan?.contextRefs : undefined);
   const dayItems =
     plan?.items.filter((item) => item.dayId === activeDay?.dayId).toSorted((a, b) => a.order - b.order) ?? [];
@@ -422,6 +418,7 @@ export function ContentApp() {
     setRetroDate('');
     setRetroPlanId('');
     setDayId('');
+    setOpenedAt(Temporal.Now.instant());
     setSearch('');
     setTab('일정');
     setBackTrail([]);
@@ -791,22 +788,19 @@ export function ContentApp() {
                 ) : null}
                 <DayStrip plan={plan} dayId={activeDay?.dayId} onSelect={openDay} />
                 {activeDay ? (
-                  <div className="day-info-actions">
-                    <button disabled={historical || !header} onClick={() => setDayInfoOpen(true)}>
-                      날짜 정보 수정
-                    </button>
-                    <button disabled={historical || !header} onClick={() => setAddDayOpen(true)}>
-                      날짜 더하기
-                    </button>
-                  </div>
-                ) : null}
-                {activeDay ? (
                   <DayLead
                     day={activeDay}
                     dayNumber={plan.days.toSorted((a, b) => a.ordinal - b.ordinal).indexOf(activeDay) + 1}
                     items={dayItems}
+                    legs={plan.legs}
                     catalog={catalog}
-                    regionText={`하루 지역 ${activeDay.regionIds.map((id) => regionName(id)).join(', ') || '없음'} · 밤을 보내는 지역 ${activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : '없음'}`}
+                    regionText={dayRegionText(
+                      activeDay.regionIds.map(regionName),
+                      activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : undefined,
+                    )}
+                    recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
+                    busy={busy}
+                    onVisit={(item) => void quickVisit(item)}
                     stays={plan.stays
                       .filter(
                         (stay) =>
@@ -819,6 +813,7 @@ export function ContentApp() {
                           숙박: {stay.baseText}
                           {stayClock(stay.time.start)}
                           <button
+                            className="text-button"
                             aria-label={`${stay.baseText} 수정`}
                             disabled={historical}
                             onClick={() => setStayEditor({ header: { ...header }, plan, stay })}
@@ -834,22 +829,36 @@ export function ContentApp() {
                   <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
                 ) : null}
                 <div className="day-toolbar">
-                  <button onClick={() => void record('unplanned')}>예정 외 활동 기록</button>
-                  <button
-                    disabled={historical}
-                    onClick={() => setPlanEditor({ header: { ...header }, plan, dayId: activeDay?.dayId })}
-                  >
-                    활동 추가
-                  </button>
-                  <button
-                    disabled={historical || !header || meta?.mode !== 'v2'}
-                    onClick={() => {
-                      setExportDate(activeDay?.date);
-                      setUpdateExport(true);
-                    }}
-                  >
-                    AI에게 요청
-                  </button>
+                  <button onClick={() => void record('unplanned')}>예정 외 기록</button>
+                  <ActionMenu
+                    label="이 날 메뉴"
+                    caption="이 날 ⋯"
+                    actions={[
+                      {
+                        label: '활동 추가',
+                        disabled: historical,
+                        onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay?.dayId }),
+                      },
+                      {
+                        label: 'AI에게 요청',
+                        disabled: historical || meta?.mode !== 'v2',
+                        onSelect: () => {
+                          setExportDate(activeDay?.date);
+                          setUpdateExport(true);
+                        },
+                      },
+                      {
+                        label: '날짜 정보 수정',
+                        disabled: historical || !activeDay,
+                        onSelect: () => setDayInfoOpen(true),
+                      },
+                      {
+                        label: '날짜 더하기',
+                        disabled: historical || !activeDay,
+                        onSelect: () => setAddDayOpen(true),
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="day-timeline">
                   {dayItems.map((i) => {
@@ -864,10 +873,7 @@ export function ContentApp() {
                         {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
                         <article className="content-row timeline-stop">
                           <p className="timeline-time" title={timeLabel(i.time.start)}>
-                            {clockLabel(i.time.start)}
-                            {i.time.end
-                              ? ` ~ ${clockLabel(i.time.end)}${endsNextDay(i.time.start, i.time.end) ? ' (다음 날)' : ''}`
-                              : ''}
+                            {planTimeLabel(i.time)}
                           </p>
                           {(() => {
                             const category = visibleActivityCategory(i.category);
@@ -985,29 +991,35 @@ export function ContentApp() {
                               const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
                               return (
                                 <div className="timeline-leg" key={leg.legId}>
-                                  <p>
-                                    이동 {label} ·{' '}
-                                    {[leg.mode, leg.durationText, leg.distanceText, leg.lineText]
-                                      .filter(Boolean)
-                                      .join(' · ')}
-                                  </p>
-                                  <div className="button-row">
-                                    <MapLink
-                                      target={catalog.find(
-                                        (content) =>
-                                          content.kind === 'map-target' && content.entityId === leg.mapTargetId,
-                                      )}
-                                    />
-                                    <button
-                                      aria-label={`이동 ${label} 수정`}
-                                      disabled={historical}
-                                      onClick={() =>
-                                        setLegEditor({ header: { ...header }, plan, dayId: leg.dayId, leg })
-                                      }
-                                    >
-                                      수정
-                                    </button>
-                                  </div>
+                                  {isAdjacentLeg(leg, dayItems) ? (
+                                    <p>
+                                      <span aria-hidden="true">↓ </span>
+                                      <span className="sr-only">다음 활동까지 </span>
+                                      {legSummary(leg)}
+                                    </p>
+                                  ) : (
+                                    <p>
+                                      이동 {label} · {legSummary(leg)}
+                                    </p>
+                                  )}
+                                  <MapLink
+                                    target={catalog.find(
+                                      (content) =>
+                                        content.kind === 'map-target' && content.entityId === leg.mapTargetId,
+                                    )}
+                                  />
+                                  <ActionMenu
+                                    label={`이동 ${label} 메뉴`}
+                                    actions={[
+                                      {
+                                        label: '수정',
+                                        ariaLabel: `이동 ${label} 수정`,
+                                        disabled: historical,
+                                        onSelect: () =>
+                                          setLegEditor({ header: { ...header }, plan, dayId: leg.dayId, leg }),
+                                      },
+                                    ]}
+                                  />
                                 </div>
                               );
                             })}
@@ -2315,8 +2327,4 @@ function TripCreator({
       </form>
     </Modal>
   );
-}
-
-function endsNextDay(start: TimeSpec, end: TimeSpec) {
-  return Boolean(start.date && end.date && end.date > start.date);
 }

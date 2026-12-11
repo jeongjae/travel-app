@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { leaveStorage, openMore, openStorage, openTripMenu } from './helpers/nav';
+import { leaveStorage, openMore, openStorage, openTripMenu, dayMenu } from './helpers/nav';
 
 /**
  * C-08〔U1〕 탐색 구조·오늘 화면 정리. 가상 여행만 쓴다. 저장 명령·데이터 의미는 바꾸지 않으므로
@@ -36,7 +36,7 @@ async function createTrip(page: Page, name: string) {
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 async function addActivity(page: Page, title: string) {
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -164,9 +164,8 @@ test('하루 머리는 날짜를 한 번만 쓰고 지역·숙박·이동은 한
   await expect(page.getByRole('navigation', { name: '날짜별 일정' }).getByRole('button')).toHaveCount(3);
   await expect(page.getByRole('navigation', { name: '날짜별 일정' }).locator('[aria-current="date"]')).toHaveCount(1);
 
-  // 하루 지역·밤 지역은 날짜 머리 아래 한 줄이고, 아래쪽 `지역·숙박·이동` 섹션은 없다(추가 단추만 남는다).
-  await expect(page.locator('.day-intro .day-regions')).toHaveText('하루 지역 없음 · 밤을 보내는 지역 없음');
-  await expect(page.locator('.day-regions')).toHaveCount(1);
+  // 지역이 정해지지 않은 날에는 날짜 머리에 지역 줄이 없고, 아래쪽 `지역·숙박·이동` 섹션은 없다(추가 단추만 남는다).
+  await expect(page.locator('.day-regions')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '지역·숙박·이동' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '숙박 추가', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '이동 추가', exact: true })).toBeVisible();

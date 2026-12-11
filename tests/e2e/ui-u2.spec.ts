@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openTripMenu } from './helpers/nav';
+import { menuAction, openMore, openTripMenu, dayMenu } from './helpers/nav';
 
 /**
  * C-10〔U2〕 입력 폼 정리. 가상 여행만 쓴다. 저장 명령·스키마는 그대로이고 폼의 칸 구성만 바뀐다.
@@ -37,7 +37,7 @@ async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 async function openAddForm(page: Page) {
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await expect(page.getByRole('dialog')).toBeVisible();
 }
 async function addActivity(page: Page, title: string, clock?: string, end?: string) {

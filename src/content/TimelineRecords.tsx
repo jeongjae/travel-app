@@ -1,5 +1,5 @@
 import type { ActualChainEntry, ActualRecord } from './field-rules';
-import { clockLabel } from './Journey';
+import { recordTimeLabel } from './today-view';
 
 const outcomeText = { visited: '방문', skipped: '건너뜀', unplanned: '예정 외' } as const;
 
@@ -11,7 +11,8 @@ export function RecordBadge({ record, planDate }: { record: ActualRecord | undef
     return null;
   }
   const start = record.payload.time.start;
-  const clock = start.precision === 'local' || start.precision === 'instant' ? ` ${clockLabel(start)}` : '';
+  const label = recordTimeLabel(record.payload.time);
+  const clock = label ? ` ${label}` : '';
   // 계획 날짜와 다른 날로 정정된 기록은 발생일을 붙인다(`방문 1/1 00:30`).
   const moved = planDate && start.date && start.date !== planDate ? ` ${shortDate(start.date)}` : '';
   return (
@@ -41,13 +42,11 @@ export function TimelineRecordCard({
   onShow: () => void;
 }) {
   const { latest } = entry;
-  const start = latest.payload.time.start;
-  const hasClock = start.precision === 'local' || start.precision === 'instant';
   return (
     <article className="content-row timeline-record" aria-label={`실제 기록 ${latest.payload.title}`}>
       <p className="timeline-time">
         <span className="record-badge-pill record-badge-unplanned">{outcomeText[latest.payload.outcome]}</span>{' '}
-        {hasClock ? clockLabel(start) : '시각 없음'}
+        {recordTimeLabel(latest.payload.time) || '시각 없음'}
       </p>
       <h3>{latest.payload.title}</h3>
       {plannedOn ? <p className="timeline-record-note">{shortDate(plannedOn)} 계획 항목의 기록</p> : null}

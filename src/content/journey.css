@@ -203,33 +203,24 @@
   background: var(--green);
   color: #fff;
 }
-/* v1 styles.css의 좁은 화면 규칙(세로 쌓기)을 덮어 두 단추를 한 줄에 둔다. */
+/* 한 줄 도구: 예정 외 기록 + 이 날 ⋯. v1 styles.css의 좁은 화면 규칙(세로 쌓기)을 덮는다. */
 .content-app .day-toolbar {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 12px 0;
+  margin: 8px 0;
 }
 .content-app .day-toolbar button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 14px;
   font-size: 14px;
-}
-.content-app .day-info-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin: 8px 0 0;
-}
-.content-app .day-info-actions button {
-  min-height: 40px;
-  padding: 4px 14px;
-  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 .day-intro {
-  margin: 12px 0 12px;
+  margin: 8px 0;
 }
 .day-intro h2 {
   font-size: 22px;
@@ -264,9 +255,13 @@
   margin: 2px 0 0;
   font-size: 14px;
 }
-.day-stay button {
+.content-app .day-stay .text-button {
   min-height: 36px;
-  padding: 2px 10px;
+  padding: 2px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 13px;
+  text-decoration: underline;
 }
 .next-action {
   padding: 12px 16px;
@@ -284,14 +279,27 @@
 }
 .action-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 0 12px;
   margin: 2px 0 6px;
 }
 .action-time {
+  white-space: nowrap;
   font-size: 24px;
   font-weight: 750;
   line-height: 1.2;
+}
+.next-action .action-detail {
+  margin: 2px 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-action .button-row {
+  margin-top: 8px;
 }
 .next-action .action-title {
   font-size: 17px;
@@ -540,18 +548,26 @@ body:has(.journey-bottomnav) .update-bar {
   font-size: 15px;
 }
 .timeline-leg {
-  margin-top: 10px;
-  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 2px 4px 2px 12px;
 }
 .timeline-leg p {
+  flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
-.timeline-leg .button-row {
-  margin-top: 4px;
-}
-.timeline-leg button {
-  min-height: 36px;
+.timeline-leg .journey-map-link {
+  flex: none;
   padding: 2px 10px;
+  font-size: 13px;
+}
+.content-app .timeline-leg .menu-toggle {
+  border-color: transparent;
+  background: transparent;
 }
 .stay-leg-actions {
   display: flex;

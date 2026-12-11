@@ -17,6 +17,8 @@ import {
   leaveStorage,
   openTroubleshooting,
   saveBackupFile,
+  dayMenu,
+  openUnplannedRecord,
 } from './helpers/nav';
 import { removeOneStoredPhoto } from './helpers/space-dump';
 let browserErrors: string[] = [];
@@ -296,7 +298,7 @@ test('오프라인 첨부 축출 안내→현장 기록 유지→불완전 백�
   await page.waitForTimeout(400);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('첨부 없이 남긴 현장 기록');
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -385,7 +387,7 @@ test('오프라인 미상 기록·계획 제거·정정과 모의 변경안 확�
   await page.reload();
   await tool(page, '실제 기록');
   await expect(page.getByText('가상 기록 정정', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('오프라인 예정 외');
   await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -478,7 +480,7 @@ test('예약·작업 체크·메모·계획 수정과 새 여행을 공통 화�
   await page.getByLabel('종료 날짜').fill('2032-04-02');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '새로운 짧은 여행', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('새 여행 첫 활동');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '새 여행 첫 활동', exact: true })).toBeVisible();

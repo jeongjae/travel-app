@@ -210,9 +210,11 @@ test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기�
   await page.getByLabel('이동 수단').fill('버스');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  const legLine = page.getByText(/^이동 .+ → /).first();
-  await expect(legLine).toBeVisible();
-  const legText = (await legLine.textContent()) ?? '';
+  // 활동이 옮겨지면 표시가 `↓ 버스`에서 `이동 A → B · 버스`로 바뀌므로, 양 끝 이름이 든 행의 메뉴로 같은 이동인지 본다.
+  const legMenu = page.locator('.timeline-leg').first().locator('.menu-toggle');
+  await expect(legMenu).toBeVisible();
+  const legName = (await legMenu.getAttribute('aria-label')) ?? '';
+  expect(legName).toMatch(/^이동 .+ → .+ 메뉴$/);
   const text = await exportedText(page);
   const [firstRow, secondRow] = rowsOf(text);
   const cells = firstRow.split(' | ');
@@ -225,7 +227,7 @@ test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기�
   const titles = page.locator('.day-timeline h3');
   await expect(titles.first()).toHaveText(secondRow.split(' | ')[2]);
   await expect(titles.last()).toHaveText(cells[2]);
-  await expect(page.getByText(legText.trim(), { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: legName, exact: true })).toBeVisible();
 });
 
 test('삭제는 확인 칸을 체크해야 적용되고, 적용하면 그 활동이 사라진다', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openTripMenu, dayMenu } from './helpers/nav';
 
 /** T-E3-2b R0: 짧은 날짜의 마지막 활동 카드 `⋯` 메뉴는 하단 탭 줄에 가리지 않고 항목을 누를 수 있다. 가상 자료만 쓴다. */
 test('mobile: 짧은 날짜의 마지막 카드 ⋯ 메뉴가 하단 탭 줄 위에 열리고 항목을 누를 수 있다', async ({ page }, info) => {
@@ -12,7 +12,7 @@ test('mobile: 짧은 날짜의 마지막 카드 ⋯ 메뉴가 하단 탭 줄 위
   await page.getByLabel('종료 날짜').fill('2032-07-02');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '메뉴 확인 가상 여행', exact: true, level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('마지막 가상 활동');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();

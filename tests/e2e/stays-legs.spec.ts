@@ -7,6 +7,11 @@ import {
   selectDayByDate,
   restoreBackupFile,
   saveBackupFile,
+  dayMenu,
+  legRow,
+  editLeg,
+  expectNoRegionLine,
+  menuAction,
 } from './helpers/nav';
 
 /**
@@ -51,7 +56,7 @@ async function addRegion(page: Page, name: string) {
 }
 async function addActivity(page: Page, title: string) {
   await openTab(page, '오늘');
-  await page.getByRole('button', { name: '활동 추가', exact: true }).click();
+  await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -89,11 +94,10 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await page.getByLabel('소요 시간 (선택)').fill('15분');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(page.getByText('이동 아침 산책 → 점심 식사 · 도보 · 15분', { exact: false })).toBeVisible();
+  await expect(legRow(page, '아침 산책', '점심 식사')).toContainText('도보 · 15분');
   // 연결된 이동 경고는 항상 보이지 않고 제거 확인 대화상자에서만 보인다.
   await expect(page.getByText('연결된 이동', { exact: false })).toHaveCount(0);
-  await page.locator('.menu-toggle').first().click();
-  await page.getByRole('button', { name: '일정에서 제거', exact: true }).click();
+  await menuAction(page, '일정에서 제거');
   await expect(page.getByRole('dialog').getByText('연결된 이동 1개', { exact: false })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: '취소', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -104,11 +108,11 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
     '하루 지역 가상 동네 · 숙박 지역 가상 동네',
   );
   await saveStay(page);
-  await expect(regionLine(page)).toContainText('하루 지역 가상 동네 · 밤을 보내는 지역 가상 동네');
+  await expect(regionLine(page)).toHaveText('가상 동네');
 
   // 퇴실일(06-03)은 하루 지역에 포함되지만 밤을 보내는 지역은 없다.
   await selectDay(page, '2032-06-03');
-  await expect(regionLine(page)).toContainText('하루 지역 가상 동네 · 밤을 보내는 지역 없음');
+  await expect(regionLine(page)).toHaveText('가상 동네 · 숙박 지역 없음');
   await openTab(page, '일정');
   await expect(page.getByText('지역 가상 동네 · 숙박 지역 가상 동네', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('이동 1개', { exact: false })).toBeVisible();
@@ -125,7 +129,7 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await page.getByRole('button', { name: '숙박 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await selectDay(page, '2032-06-03');
-  await expect(regionLine(page)).toContainText('하루 지역 없음 · 밤을 보내는 지역 없음');
+  await expectNoRegionLine(page);
 
   // 과거 계획은 읽기 전용으로 남아 이전 값을 보여준다.
   const versions = await planVersionSelect(page);
@@ -137,7 +141,7 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(page.getByRole('button', { name: '숙박 추가', exact: true })).toBeDisabled();
   await selectDay(page, '2032-06-02');
-  await expect(regionLine(page)).toContainText('하루 지역 가상 동네');
+  await expect(regionLine(page)).toContainText('가상 동네');
   await (await planVersionSelect(page)).selectOption({ label: '현재 계획' });
   await page.getByRole('button', { name: '오늘', exact: true }).click();
 
@@ -148,14 +152,14 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await expect(page.getByText('아래 날짜의 지역 표시가 바뀝니다.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '제거 확인', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(regionLine(page)).toContainText('하루 지역 없음 · 밤을 보내는 지역 없음');
+  await expectNoRegionLine(page);
   await expect(page.locator('.day-timeline h3')).toHaveText(['아침 산책', '점심 식사']);
 
   // 이동 제거.
-  await page.getByRole('button', { name: '이동 아침 산책 → 점심 식사 수정' }).click();
+  await editLeg(page, '아침 산책', '점심 식사');
   await page.getByRole('button', { name: '이 이동 제거', exact: true }).click();
   await page.getByRole('button', { name: '제거 확인', exact: true }).click();
-  await expect(page.getByText('이동 아침 산책 → 점심 식사', { exact: false })).toHaveCount(0);
+  await expect(page.locator('.timeline-leg')).toHaveCount(0);
 });
 
 test('겹친 밤은 저장을 막고 입력을 보존하며, 활동을 지우면 연결된 이동도 함께 사라진다', async ({ page }) => {
@@ -179,9 +183,9 @@ test('겹친 밤은 저장을 막고 입력을 보존하며, 활동을 지우면
   await page.getByLabel('이동 수단').fill('버스');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(page.getByText('이동 아침 산책 → 점심 식사', { exact: false })).toBeVisible();
+  await expect(legRow(page, '아침 산책', '점심 식사')).toBeVisible();
   await removeActivity(page, page);
-  await expect(page.getByText('이동 아침 산책 → 점심 식사', { exact: false })).toHaveCount(0);
+  await expect(page.locator('.timeline-leg')).toHaveCount(0);
   await expect(page.locator('.day-timeline h3')).toHaveText(['점심 식사']);
 });
 
@@ -200,8 +204,8 @@ test('통신이 끊긴 상태에서도 숙박·이동을 저장하고 재실행 
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await expect(regionLine(page)).toContainText('하루 지역 가상 동네 · 밤을 보내는 지역 가상 동네');
-  await expect(page.getByText('이동 아침 산책 → 점심 식사 · 택시', { exact: false })).toBeVisible();
+  await expect(regionLine(page)).toHaveText('가상 동네');
+  await expect(legRow(page, '아침 산책', '점심 식사')).toContainText('택시');
 });
 
 test('숙박·이동이 든 두 여행을 전체 백업해 빈 브라우저에 복원하면 격리된 채 같은 내용을 읽는다', async ({
@@ -218,7 +222,7 @@ test('숙박·이동이 든 두 여행을 전체 백업해 빈 브라우저에 �
   await createTrip(page, '두 번째 가상 여행');
   await openTab(page, '오늘');
   await expect(page.getByText('연결된 이동', { exact: false })).toHaveCount(0);
-  await expect(regionLine(page)).toContainText('하루 지역 없음');
+  await expectNoRegionLine(page);
 
   await openStorage(page);
   const path = test.info().outputPath('stays-legs-backup.zip');
@@ -236,14 +240,14 @@ test('숙박·이동이 든 두 여행을 전체 백업해 빈 브라우저에 �
       .getByRole('navigation', { name: '여행 선택' })
       .getByRole('button', { name: '가상 숙박 여행' })
       .click();
-    await expect(restored.locator('.day-regions')).toContainText('하루 지역 가상 동네 · 밤을 보내는 지역 가상 동네');
-    await expect(restored.getByText('이동 아침 산책 → 점심 식사 · 도보', { exact: false })).toBeVisible();
+    await expect(restored.locator('.day-regions')).toHaveText('가상 동네');
+    await expect(legRow(restored, '아침 산책', '점심 식사')).toContainText('도보');
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
       .getByRole('button', { name: '두 번째 가상 여행' })
       .click();
-    await expect(restored.locator('.day-regions')).toContainText('하루 지역 없음');
+    await expectNoRegionLine(restored);
   } finally {
     await target.close();
   }

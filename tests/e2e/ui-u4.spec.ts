@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
-import { openTripMenu } from './helpers/nav';
+import { openTripMenu, openUnplannedRecord } from './helpers/nav';
 
 /**
  * C-13〔U4〕 화면 수정 확인. 가상 여행만 쓴다. (R1) 날짜 머리 고정 위치 (R3) 회고 `계획 설명` 글자 단추
@@ -51,7 +51,7 @@ async function createTrip(page: Page, name: string) {
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 async function recordOn(page: Page, title: string, date: string, clock: string) {
-  await page.getByRole('button', { name: '예정 외 활동 기록', exact: true }).click();
+  await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   await page.getByLabel('날짜', { exact: true }).fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill(clock);
