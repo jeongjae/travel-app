@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. Claude: [U5 백업·더보기](claude-task-u5-backup-more.md), 전달 대기. [UI 개선계획](ui-improvement-plan.md) 승인(12/11). 하코다테 여행 전 U5만 배포.
+1. 사용자: U5 병합·배포(12/11, [검토](claude-task-u5-review.md)) — iPhone 백업 파일 저장 확인(일괄 확인 U5). 다음 U6 오늘.
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
