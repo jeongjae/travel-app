@@ -873,3 +873,51 @@ dialog th {
 .prep-record-pair {
   display: contents;
 }
+
+/* U7: 활동 안에서 계획과 실제를 이어 읽는다. */
+.retro-summary {
+  font-weight: 700;
+  margin: 0.75rem 0;
+}
+.retro-count-details {
+  margin-bottom: 0.75rem;
+}
+.retro-activity {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.retro-activity-plan,
+.retro-activity-actual {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.retro-activity h3,
+.retro-activity p {
+  margin: 0.25rem 0;
+}
+.retro-activity-actual .content-row {
+  margin: 0 0 0.5rem;
+}
+.retro-full-plan {
+  margin: 1rem 0;
+}
+@media (min-width: 1024px) {
+  .retro-activity {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+}
+@media (max-width: 600px) {
+  .content-app .retro .version-controls {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .content-app .retro .version-controls label {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}

@@ -1,3 +1,4 @@
+import { recordTimeLabel } from './today-view';
 import { useRef, useState } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRepository } from '../repository';
@@ -408,7 +409,7 @@ function ActualRowView({
     <article className="content-row record-row">
       <h4>{latest.payload.title}</h4>
       <p>
-        {outcomeText[latest.payload.outcome]} · {clockText(time)}
+        {outcomeText[latest.payload.outcome]} · {recordTimeLabel(latest.payload.time) || clockText(time)}
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
       <p className="muted record-aux">{aux.join(' · ')}</p>
@@ -429,7 +430,7 @@ function ActualRowView({
             {chain.map((record) => (
               <li key={record.recordId}>
                 <strong>{record.payload.title}</strong> · {outcomeText[record.payload.outcome]} ·{' '}
-                {timeLabel(record.payload.time.start)}
+                {recordTimeLabel(record.payload.time) || timeLabel(record.payload.time.start)}
                 {record.payload.note ? <p>{record.payload.note}</p> : null}
                 <CorrectionTrail link={links.get(record.recordId)} />
                 {record.recordId !== latest.recordId ? <p className="muted">정정된 기록 · 원본 보존</p> : null}

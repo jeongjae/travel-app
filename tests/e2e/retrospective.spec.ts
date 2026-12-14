@@ -164,7 +164,7 @@ async function expectRetroContent(page: Page) {
   await retro.getByLabel('회고 날짜').selectOption('2032-06-02');
   await expect(retro.getByRole('heading', { name: '우연한 카페', level: 4 })).toBeVisible();
   await expect(retro.getByText('정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: 2032-06-01')).toBeVisible();
-  await retro.getByText('정정 3단계 원문 보기').click();
+  await retro.getByText('정정 2회 · 원문 보기').click();
   await expect(retro.getByText('원본 · 우연한 카페', { exact: false })).toBeVisible();
   await expect(retro.getByText('최신 정정본 · 우연한 카페', { exact: false })).toBeVisible();
   // 6/1: 원문을 이 날짜로 기록했지만 정정으로 옮겨졌음을 알려 준다.

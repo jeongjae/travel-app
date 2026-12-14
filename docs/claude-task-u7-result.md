@@ -1,0 +1,21 @@
+# U7 결과 · 2026-12-14
+
+- 상태: 구현·자동 검사 완료, 검토 준비. 사용자 확인 대기. 이 세션(Codex)이 구현·자동 검증하며 별도 독립 검토는 미실행.
+- 기준: main `3df9651`을 pull한 뒤 `codex/u7-retro-records` 생성. main 병합·공개 배포는 수행하지 않음.
+- 화면: 요약 우선, 활동 ID로 계획/실제 짝짓기, 짝 없는 기록 분리, 계획 전체 보기 접힘·과거 비교 기본 펼침.
+- 파일: `src/content/Retrospective.tsx`, `retro-rules.ts`, `Field.tsx`, `content.css`.
+- §0 확인: 기록 탭 행은 `clockText(start)`, 정정 단계는 `timeLabel(start)`만 사용해 종료 시각이 없었음. `recordTimeLabel` 재사용, 시각 없는 기록의 기존 문구 보존.
+- 데이터 경계: contracts/storage/transfer/repository/plan/worker/.github 변경 0건. 저장·짝짓기에 제목이나 시각을 추정 사용하지 않음.
+- 단위: U7 8개 추가(짝짓기 7사례·날짜 선택 글 1개). 회고 단위 18개 통과.
+- `pnpm run check`: 873 통과·1 건너뜀, 포맷·lint·타입·빌드 통과(최종 모바일 날짜 너비 보완 포함).
+- 회고 관련 E2E: desktop/mobile 26개 통과. 신규 U7 시험 1개를 두 환경에서 실행.
+- 최종 `pnpm run test:e2e:all`: 4묶음 모두 통과, 합계 329 통과·9 건너뜀·실패/불안정 0. Chromium 111/110/104, WebKit 4 통과.
+- 여유 메모리(MB): Chromium 1/3 3056→2523(411초), 2/3 2523→2581(469초), 3/3 2581→3207(304초), WebKit 3207→3076(21초).
+- 기존 시험 변경: `retrospective`, `c07-sapporo`의 정정 3단계→2회 단추; c07 회고 시각은 시계 표기로 찾되 계획일·실제 날짜·원문 단언 유지.
+- 기존 시험 변경: `ui-u3`, `ui-u4`, `u4-sapporo`의 도움말 접기 경로를 U7의 한 줄 안내 단언으로 변경. 건수·연결·보존 기대 결과 변경 없음.
+- 캡처: [전후 증거 색인](design/u7/README.md), 전후 PNG 32장, PC 1504×1040·mobile 390×844(CSS 픽셀), 가상 여행만 사용.
+- 지시서 밖 판단: 모바일 날짜 글이 잘려 회고 선택 칸을 세로로 배치. 날짜·시각 미상은 기존 표기 유지.
+- 검증 방식: Browser plugin not available → 저장소 Playwright, `http://127.0.0.1:4173`. 실제 iPhone·운영 API 미검증, 유료 API 호출 없음.
+- 검사 중 발견: 새 시험 fixture 오류를 수정했고 추가 캡처 인수 전달 오류로 시작된 시험은 중단함. 해당 실행을 전체 통과로 집계하지 않음.
+- 커밋·push: 구현 `e9c071a` push 완료. [CI 49193607175](https://github.com/jeongjae/travel-app/actions/runs/49193607175) 5개 작업 모두 통과. 결과·캡처는 별도 문서 커밋으로 push.
+- 사용자 확인: 확인 대기. 가상 여행의 기록 → 날짜별 회고에서 요약·실제 종료 시각·기록 없음·계획 밖·과거 버전 펼침을 확인.
