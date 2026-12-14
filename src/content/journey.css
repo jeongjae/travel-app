@@ -140,6 +140,40 @@
 .content-app .file-picker {
   margin: 12px 0;
 }
+.content-app .journey-library .menu-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.content-app .journey-library .menu-group-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.content-app .journey-library .start-buttons,
+.content-app .journey-library .sidebar-actions {
+  margin: 0;
+}
+.content-app .journey-library .menu-group .start-row:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+/* 좁은 화면에서 단추 안 글자가 쪼개지지 않고 단추 단위로 다음 줄에 간다. */
+.content-app .journey-library .sidebar-actions button {
+  white-space: nowrap;
+}
+.content-app .empty-start .start-buttons {
+  margin: 12px 0;
+}
+.content-app .start-row {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.content-app .start-row .file-picker {
+  margin: 0;
+}
 .content-app .main {
   max-width: 1088px;
   padding: 12px 16px 32px;
@@ -711,6 +745,83 @@ dialog form .form-actions {
   background: Canvas;
   border-top: 1px solid var(--line);
 }
+/* U8: 짧은 고지 + 자세히 접기, 빠른 설정·지난번 답을 여행지 아래 한 줄로 둔다. */
+.brief-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0 0 8px;
+}
+.brief-notice > p {
+  margin: 0;
+  font-size: 13px;
+}
+.brief-notice .help-note {
+  margin-inline-start: 0;
+}
+.brief-notice .help-note[open] {
+  flex-basis: 100%;
+}
+.preset-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 4px 0 12px;
+  padding-bottom: 2px;
+}
+.preset-strip .preset-row {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.preset-strip .muted {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.content-app .preset-strip button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* U8: 주 복사 단추는 창 바닥에 고정한다. 그 높이만큼 스크롤 여유를 두어 포커스한 입력이 가려지지 않게 한다. */
+dialog:has(.dialog-footer) {
+  scroll-padding-top: var(--dialog-heading-h);
+  scroll-padding-bottom: 130px;
+}
+dialog:has(.dialog-footer textarea) {
+  scroll-padding-bottom: 50%;
+}
+dialog .dialog-footer {
+  position: sticky;
+  bottom: -28px;
+  z-index: 2;
+  margin: 16px -28px -28px;
+  padding: 12px 28px calc(16px + env(safe-area-inset-bottom));
+  background: Canvas;
+  border-top: 1px solid var(--line);
+}
+dialog .dialog-footer p {
+  margin: 0 0 8px;
+}
+dialog .dialog-footer textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 24dvh;
+  margin-bottom: 8px;
+}
+.content-app dialog .dialog-footer .primary {
+  width: 100%;
+  margin-top: 0;
+}
 dialog form details {
   margin: 8px 0;
 }
@@ -729,6 +840,11 @@ dialog form details summary {
     top: -22px;
     margin: -22px -18px 16px;
     padding: 8px 18px 4px;
+  }
+  dialog .dialog-footer {
+    bottom: -22px;
+    margin: 16px -18px -22px;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
   }
   dialog form .form-actions {
     bottom: -22px;

@@ -14,7 +14,7 @@ import {
   type ExportWarning,
   type RequestKind,
 } from '../plan-update';
-import { Modal } from './ui';
+import { HelpNote, Modal } from './ui';
 
 type Props = {
   repo: ContentRepository;
@@ -123,10 +123,13 @@ export function UpdateExportDialog({ repo, header, places, regions, initialDate,
 
   return (
     <Modal title="AI로 수정하기" onClose={onClose}>
-      <p className="muted">
-        저장된 계획을 양식 글로 만들어 복사합니다. 챗봇에게 고칠 내용을 요청한 뒤, 돌아온 코드 블록을 &quot;AI 결과
-        붙여넣기&quot;에 붙여 넣으세요. 이 화면은 서버에 아무것도 보내지 않습니다.
-      </p>
+      <div className="brief-notice">
+        <p className="muted">서버에 보내지 않습니다 · 챗봇에 붙여 넣은 글은 외부에 전달됩니다.</p>
+        <HelpNote label="자세히">
+          저장된 계획을 양식 글로 만들어 복사합니다. 챗봇에게 고칠 내용을 요청한 뒤, 돌아온 코드 블록을 &quot;AI 결과
+          붙여넣기&quot;에 붙여 넣으세요.
+        </HelpNote>
+      </div>
       <fieldset>
         <legend>범위</legend>
         <label>
@@ -215,18 +218,20 @@ export function UpdateExportDialog({ repo, header, places, regions, initialDate,
           ) : null}
           <WarningList warnings={exported.warnings} />
           <div className="button-row prep-actions">
-            <button type="button" className="primary" onClick={() => void copy()}>
-              복사
-            </button>
             <button type="button" onClick={() => downloadText(`travel-plan-${header.tripId.slice(0, 8)}.md`, fullText)}>
               파일로 저장
             </button>
           </div>
-          {status ? <p role="status">{status}</p> : null}
           <details open={showText} onToggle={(event) => setShowText(event.currentTarget.open)}>
             <summary>나가는 글 전체 보기</summary>
             <textarea readOnly rows={12} value={fullText} aria-label="나가는 글" />
           </details>
+          <div className="dialog-footer">
+            {status ? <p role="status">{status}</p> : null}
+            <button type="button" className="primary" onClick={() => void copy()}>
+              복사
+            </button>
+          </div>
         </>
       ) : null}
     </Modal>
