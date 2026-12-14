@@ -458,3 +458,30 @@ export function buildRetrospective(trip: TripDataset, date: string, selectedPlan
     },
   };
 }
+
+/** 화면에 선택한 날짜의 활동과 대표 기록을 ID로만 짝짓는다. */
+export function pairRetrospectiveActivities(column: PlanColumn | undefined, entries: ActualEntry[]) {
+  const rows = (column?.days.flatMap((day) => day.items) ?? []).map((item) => ({
+    item,
+    entries: entries.filter(
+      (entry) => entry.planLink.kind === 'linked' && entry.planLink.activityId === item.activityId,
+    ),
+  }));
+  const paired = new Set(rows.flatMap((row) => row.entries));
+  return {
+    rows,
+    outside: entries.filter((entry) => !paired.has(entry)),
+    missing: rows.filter((row) => row.entries.length === 0).length,
+  };
+}
+
+/** ISO 값은 유지하고 여행 시작일 기준의 일차를 표시한다. */
+export function retrospectiveDateLabel(date: string, startDate: string) {
+  if (date === UNKNOWN_DATE) {
+    return '날짜 미상 기록';
+  }
+  const day = Temporal.PlainDate.from(date);
+  const dayNumber = Temporal.PlainDate.from(startDate).until(day).days + 1;
+  const weekday = ['월', '화', '수', '목', '금', '토', '일'][day.dayOfWeek - 1];
+  return `${day.month}월 ${day.day}일 (${weekday}) · ${dayNumber}일차`;
+}

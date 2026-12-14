@@ -287,9 +287,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
     const retro = page.getByRole('region', { name: '날짜별 회고' });
     await expect(retro).toBeVisible();
-    await expect(retro.getByText('읽기 전용입니다.', { exact: false })).toBeHidden();
-    await retro.getByText('계획 설명', { exact: true }).click();
-    await expect(retro.getByText('읽기 전용입니다.', { exact: false })).toBeVisible();
+    await expect(retro.getByText('읽기 전용 · 바꿔도 저장되지 않습니다', { exact: true })).toBeVisible();
 
     const select = retro.getByLabel('회고 계획 버전');
     const names = await select.locator('option').allTextContents();

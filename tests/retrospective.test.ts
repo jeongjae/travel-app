@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ContentRepository, TravelDB } from '../src/repository';
 import { buildNewTrip } from '../src/content/trip-factory';
-import { buildRetrospective, retrospectiveDates, UNKNOWN_DATE } from '../src/content/retro-rules';
+import {
+  buildRetrospective,
+  retrospectiveDates,
+  UNKNOWN_DATE,
+  pairRetrospectiveActivities,
+  retrospectiveDateLabel,
+} from '../src/content/retro-rules';
 import type { ActualRecord } from '../src/content/field-rules';
 import type { PlanVersion, TimeSpec, TripDataset } from '../src/contracts/v2/index';
 
@@ -430,5 +436,67 @@ describe('날짜별 회고 모델', () => {
     expect(otherView.entries.map((e) => e.latest.payload.title)).toEqual(['다른 여행 기록']);
     expect(JSON.stringify(otherView)).not.toContain('가상 점심');
     expect(otherView.reasons.map((r) => r.number)).toEqual([1]);
+  });
+});
+
+describe('U7 활동별 계획과 실제', () => {
+  it.each([
+    ['같은 ID', 'same', 1, 0],
+    ['제목만 같음', 'title', 0, 1],
+    ['한 활동 두 기록', 'two', 2, 0],
+    ['다른 버전의 같은 ID', 'version', 1, 0],
+    ['다른 활동 ID', 'other', 0, 1],
+    ['예정 외', 'unplanned', 0, 1],
+    ['날짜 미상', 'unknown', 0, 1],
+  ])('%s: ID로만 짝짓고 기록 없음 수를 센다', async (_label, scenario, matched, outside) => {
+    const { repo } = await setup();
+    const tripId = await newTrip(repo);
+    const trip = await repo.get(tripId);
+    const item = makeItem(currentPlan(trip), 0, 1, '같은 제목');
+    const other = makeItem(currentPlan(trip), 1, 1, '같은 제목');
+    let changed = await changePlan(
+      repo,
+      tripId,
+      [
+        { type: 'upsert-item', item },
+        { type: 'upsert-item', item: other },
+      ],
+      '활동 추가',
+    );
+    const recordedPlan = currentPlan(changed);
+    const linked = !['title', 'unplanned'].includes(scenario);
+    const body = payload('같은 제목', scenario === 'unknown' ? { precision: 'unspecified' } : local('2032-05-01'), {
+      ...(linked
+        ? {
+            outcome: 'visited',
+            planVersionId: recordedPlan.planVersionId,
+            activityId: scenario === 'other' ? other.activityId : item.activityId,
+          }
+        : {}),
+    });
+    await record(repo, tripId, body);
+    if (scenario === 'two') {
+      await record(repo, tripId, { ...body, note: '독립적인 두 번째 기록' });
+    }
+    if (scenario === 'version') {
+      changed = await changePlan(
+        repo,
+        tripId,
+        [{ type: 'upsert-item', item: { ...currentPlan(changed).items[0], title: '다른 제목' } }],
+        '제목 변경',
+      );
+    }
+    const view = buildRetrospective(await repo.get(tripId), scenario === 'unknown' ? UNKNOWN_DATE : '2032-05-01');
+    const selected = view.columns.find((column) => column.planVersionId === view.selectedPlanVersionId);
+    const paired = pairRetrospectiveActivities(selected, view.entries);
+    expect(paired.rows.flatMap((row) => row.entries)).toHaveLength(matched);
+    expect(paired.outside).toHaveLength(outside);
+    expect(paired.missing).toBe(scenario === 'unknown' ? 0 : matched ? 0 : 1);
+  });
+
+  it('날짜 선택 글은 요일과 여행 일차를 쓰며 날짜 미상은 유지한다', () => {
+    expect(retrospectiveDateLabel('2026-12-31', '2026-12-31')).toBe('12월 31일 (목) · 1일차');
+    expect(retrospectiveDateLabel('2027-01-01', '2026-12-31')).toBe('1월 1일 (금) · 2일차');
+    expect(retrospectiveDateLabel(UNKNOWN_DATE, '2026-12-31')).toBe('날짜 미상 기록');
   });
 });

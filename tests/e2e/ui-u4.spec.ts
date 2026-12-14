@@ -90,18 +90,14 @@ test('R1 · R4 기록 목록: 날짜 머리는 상단 바 바로 아래에 붙�
   await shot(page, 'r1-sticky-day');
 });
 
-test('R3 회고: 설명은 `계획 설명` 글자 단추로 펼쳐지고 접근성 이름이 같다', async ({ page }) => {
+test('R3 회고: 읽기 전용 안내가 한 줄로 보인다', async ({ page }) => {
   await page.goto(space('u4-retro'));
   await createTrip(page, '가상 회고 여행');
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
   await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
-  const help = retro.getByText('계획 설명', { exact: true });
-  await expect(help).toBeVisible();
+  await expect(retro.getByText('읽기 전용 · 바꿔도 저장되지 않습니다', { exact: true })).toBeVisible();
   await expect(retro.getByText('ⓘ')).toHaveCount(0);
-  await expect(retro.getByText('읽기 전용입니다.', { exact: false })).toBeHidden();
-  await help.click();
-  await expect(retro.getByText('읽기 전용입니다.', { exact: false })).toBeVisible();
   await shot(page, 'r3-retro-help');
 });
 

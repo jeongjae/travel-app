@@ -278,8 +278,8 @@ async function expectRetroContent(page: Page) {
   await expect(retro.getByRole('heading', { name: '카운트다운 산책', level: 4 })).toBeVisible();
   await expect(retro.getByText(`정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: ${START}`)).toBeVisible();
   await expect(retro.getByText(`계획일 ${START} · 실제 날짜 ${NEW_YEAR}와 다름`, { exact: false })).toBeVisible();
-  await expect(retro.getByText(`${NEW_YEAR} 00:30`, { exact: false }).first()).toBeVisible();
-  await retro.getByText('정정 3단계 원문 보기').click();
+  await expect(retro.getByText('방문 · 00:30', { exact: true }).first()).toBeVisible();
+  await retro.getByText('정정 2회 · 원문 보기').click();
   await expect(retro.getByText('원본 · 카운트다운 산책', { exact: false })).toBeVisible();
   await expect(retro.getByText('최신 정정본 · 카운트다운 산책', { exact: false })).toBeVisible();
 

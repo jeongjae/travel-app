@@ -4,6 +4,8 @@ import type { PlanVersion, RevisionRef, TripDataset } from '../contracts/v2';
 import {
   UNKNOWN_DATE,
   buildRetrospective,
+  pairRetrospectiveActivities,
+  retrospectiveDateLabel,
   retrospectiveDates,
   type ActualEntry,
   planVersionLabel,
@@ -12,6 +14,7 @@ import {
   type ReasonView,
 } from './retro-rules';
 import { HelpNote, timeLabel } from './ui';
+import { planTimeLabel, recordTimeLabel, legModeLabel } from './today-view';
 
 const outcomeLabel = { visited: '방문', skipped: '건너뜀', unplanned: '예정 외 활동' } as const;
 
@@ -43,20 +46,19 @@ export function Retrospective({
   const { dates, hasUnknown } = retrospectiveDates(trip);
   const view = buildRetrospective(trip, date, planVersionId || undefined);
   const selected = view.columns.find((c) => c.planVersionId === view.selectedPlanVersionId);
+  const pairing = pairRetrospectiveActivities(selected, view.entries);
+  const firstDate = trip.header.startDate;
   return (
     <section aria-label="날짜별 회고" className="retro">
       <h2>날짜별 회고</h2>
-      <HelpNote label="계획 설명">
-        읽기 전용입니다. 날짜와 계획 버전을 바꿔도 아무것도 저장하거나 바꾸지 않으며, 기록은 당시 계획과 고정한 본문으로
-        읽습니다.
-      </HelpNote>
+      <p className="muted">읽기 전용 · 바꿔도 저장되지 않습니다</p>
       <div className="version-controls">
         <label>
           회고 날짜
           <select aria-label="회고 날짜" value={date} onChange={(e) => onDate(e.target.value)}>
             {dates.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {retrospectiveDateLabel(d, firstDate)}
               </option>
             ))}
             {hasUnknown || date === UNKNOWN_DATE ? <option value={UNKNOWN_DATE}>날짜 미상 기록</option> : null}
@@ -88,23 +90,65 @@ export function Retrospective({
           </label>
         )}
       </div>
+      <p className="retro-summary" aria-label="회고 요약">
+        방문 {view.summary.visited} · 건너뜀 {view.summary.skipped} · 예정 외 {view.summary.unplanned} · 기록 없음{' '}
+        {pairing.missing}
+      </p>
+      <details className="retro-count-details">
+        <summary>자세히</summary>
+        <p className="muted">
+          대표 기록 {view.entries.length}건(정정본은 한 건으로 집계) · 방문 {view.summary.visited} · 건너뜀{' '}
+          {view.summary.skipped} · 예정 외 {view.summary.unplanned} · 정정됨 {view.summary.corrected}
+        </p>
+      </details>
       {view.unknownDate ? (
         <p className="notice">
           날짜를 알 수 없는 기록입니다. 계획일이나 저장 시각으로 날짜를 정하지 않고 따로 모았습니다.
         </p>
       ) : (
-        <div className="retro-columns">
-          {view.columns.length > 1 ? (
-            <p className="muted retro-legend">
-              배지는 선택한 계획에서 현재 계획으로 바뀐 점입니다. 같은 항목에는 배지가 없습니다.
-            </p>
-          ) : null}
-          {view.columns.map((column) => (
-            <PlanColumnView key={column.planVersionId} column={column} onOpenPlanPlace={onOpenPlanPlace} />
+        <div className="retro-activities">
+          {pairing.rows.length ? null : <p>이 날짜에 계획된 활동이 없습니다.</p>}
+          {pairing.rows.map(({ item, entries }) => (
+            <section key={item.activityId} className="retro-activity" aria-label={`${item.title} 계획과 실제`}>
+              <div className="retro-activity-plan">
+                <p className="muted">계획 · {planTimeLabel(item.time)}</p>
+                <h3>{item.title}</h3>
+                {item.summary ? <p className="muted">{item.summary.split(/\r?\n/)[0]}</p> : null}
+                {(selected?.badges[item.activityId] ?? []).map((badge) => (
+                  <span key={badge.kind} className={`retro-badge retro-badge-${badge.kind}`}>
+                    {badgeText(badge)}
+                  </span>
+                ))}
+              </div>
+              <div className="retro-activity-actual">
+                {entries.length ? (
+                  entries.map((entry) => (
+                    <ActualEntryView key={entry.latest.recordId} entry={entry} date={date} onOpenPlace={onOpenPlace} />
+                  ))
+                ) : (
+                  <p className="muted">기록 없음</p>
+                )}
+              </div>
+            </section>
           ))}
         </div>
       )}
-      <ActualSection view={view} onOpenPlace={onOpenPlace} />
+      <ActualSection view={{ ...view, entries: pairing.outside }} onOpenPlace={onOpenPlace} />
+      {view.unknownDate ? null : (
+        <details className="retro-full-plan" key={view.selectedPlanVersionId} open={view.columns.length > 1}>
+          <summary>계획 전체 보기</summary>
+          <div className="retro-columns">
+            {view.columns.length > 1 ? (
+              <p className="muted retro-legend">
+                배지는 선택한 계획에서 현재 계획으로 바뀐 점입니다. 같은 항목에는 배지가 없습니다.
+              </p>
+            ) : null}
+            {view.columns.map((column) => (
+              <PlanColumnView key={column.planVersionId} column={column} onOpenPlanPlace={onOpenPlanPlace} />
+            ))}
+          </div>
+        </details>
+      )}
       {view.unknownDate ? null : (
         <ReasonSection
           repo={repo}
@@ -159,7 +203,7 @@ function PlanColumnView({
           <ol>
             {items.map((item: PlanVersion['items'][number]) => (
               <li key={item.activityId}>
-                {item.title} · {timeLabel(item.time.start)}
+                {item.title} · {planTimeLabel(item.time)}
                 {(column.badges[item.activityId] ?? []).map((badge) => (
                   <span key={badge.kind} className={`retro-badge retro-badge-${badge.kind}`}>
                     {badgeText(badge)}
@@ -179,7 +223,7 @@ function PlanColumnView({
           </ol>
           {legs.map((leg) => (
             <p key={leg.legId}>
-              이동 · {leg.fromTitle} → {leg.toTitle} · {leg.mode}
+              이동 · {leg.fromTitle} → {leg.toTitle} · {legModeLabel(leg.mode)}
             </p>
           ))}
           {stays.map((stay) => (
@@ -198,18 +242,11 @@ function ActualSection({
   view: ReturnType<typeof buildRetrospective>;
   onOpenPlace: (record: ActualEntry['latest']) => void;
 }) {
-  const { entries, movedAway, summary } = view;
+  const { entries, movedAway } = view;
   return (
     <div className="retro-actual">
-      <h3>{view.unknownDate ? '날짜 미상 실제 기록' : '실제 기록'}</h3>
-      {entries.length ? (
-        <p className="muted">
-          대표 기록 {entries.length}건(정정본은 한 건으로 집계) · 방문 {summary.visited} · 건너뜀 {summary.skipped} ·
-          예정 외 {summary.unplanned} · 정정됨 {summary.corrected}
-        </p>
-      ) : (
-        <p>{view.unknownDate ? '날짜 미상 기록이 없습니다.' : '이 날짜의 실제 기록이 없습니다.'}</p>
-      )}
+      <h3>{view.unknownDate ? '날짜 미상 실제 기록' : '계획 밖 기록'}</h3>
+      {!entries.length ? <p>{view.unknownDate ? '날짜 미상 기록이 없습니다.' : '계획 밖 기록이 없습니다.'}</p> : null}
       {entries.map((entry) => (
         <ActualEntryView key={entry.latest.recordId} entry={entry} date={view.date} onOpenPlace={onOpenPlace} />
       ))}
@@ -223,7 +260,8 @@ function ActualSection({
           <ol>
             {entry.chain.map((record, index) => (
               <li key={record.recordId}>
-                {index + 1}단계 · {record.payload.title} · {timeLabel(record.payload.time.start)}
+                {index + 1}단계 · {record.payload.title} ·{' '}
+                {recordTimeLabel(record.payload.time) || timeLabel(record.payload.time.start)}
               </li>
             ))}
           </ol>
@@ -247,7 +285,8 @@ function ActualEntryView({
     <article className="content-row">
       <h4>{latest.payload.title}</h4>
       <p>
-        {outcomeLabel[latest.payload.outcome]} · {timeLabel(latest.payload.time.start)}
+        {outcomeLabel[latest.payload.outcome]} ·{' '}
+        {recordTimeLabel(latest.payload.time) || timeLabel(latest.payload.time.start)}
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
       {planLink.kind === 'none' ? (
@@ -273,12 +312,12 @@ function ActualEntryView({
       ) : null}
       {chain.length > 1 ? (
         <details>
-          <summary>정정 {chain.length}단계 원문 보기</summary>
+          <summary>정정 {chain.length - 1}회 · 원문 보기</summary>
           <ol>
             {chain.map((record, index) => (
               <li key={record.recordId}>
                 {index === 0 ? '원본' : index === chain.length - 1 ? '최신 정정본' : '중간 정정본'} ·{' '}
-                {record.payload.title} · {timeLabel(record.payload.time.start)}
+                {record.payload.title} · {recordTimeLabel(record.payload.time) || timeLabel(record.payload.time.start)}
                 {record.payload.note ? ` · ${record.payload.note}` : ''}
               </li>
             ))}
