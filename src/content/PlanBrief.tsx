@@ -26,7 +26,7 @@ import {
 import { GuidePanel } from './GuidePanel';
 import type { ContentRepository } from '../storage/content-repository';
 import { usePrepState } from './prep-state';
-import { Modal } from './ui';
+import { HelpNote, Modal } from './ui';
 
 type SingleProps = {
   label: string;
@@ -150,51 +150,52 @@ export function PlanBriefDialog({ repo, onClose }: { repo: ContentRepository; on
 
   return (
     <Modal title="AI로 계획 만들기" onClose={onClose}>
-      <p className="muted">
-        모두 선택 사항입니다. 답하지 않은 것은 요청서에 넣지 않습니다. 요청서를 복사해 챗봇에 붙여 넣고 대화하세요. 이
-        화면은 서버에 아무것도 보내지 않습니다.
-      </p>
-      <p className="muted" data-testid="draft-notice">
-        준비 초안(답·가이드·고른 것)은 이 기기에만 저장됩니다. 백업에 들어가지 않고 다른 기기로 옮겨지지 않습니다.
-      </p>
-      <p className="muted" data-testid="last-notice">
-        요청서를 복사하면 관심사·속도·예산·동행·인원·이동·숙소 답을 "지난번 답"으로 이 기기에 남깁니다(여행지·날짜·방문
-        경험·메모는 남기지 않음). 백업에 들어가지 않습니다.
-      </p>
+      <div className="brief-notice">
+        <p className="muted" data-testid="draft-notice">
+          서버로 보내지 않습니다 · 이 기기에만 저장됩니다(백업 제외 · 챗봇 입력은 외부 전달)
+        </p>
+        <HelpNote label="자세히">
+          모두 선택 사항입니다. 답하지 않은 것은 요청서에 넣지 않습니다. 요청서를 복사해 챗봇에 붙여 넣고 대화하세요.
+          준비 초안(답·가이드·고른 것)은 다른 기기로 옮겨지지 않습니다. 요청서를 복사하면
+          관심사·속도·예산·동행·인원·이동·숙소 답을 &quot;지난번 답&quot;으로 이 기기에 남깁니다(여행지·날짜·방문
+          경험·메모는 남기지 않음). 지난번 답도 백업에 들어가지 않습니다.
+        </HelpNote>
+      </div>
       {discardedNotice ? <p role="status">{discardedNotice}</p> : null}
       {saveFailed ? (
         <p role="alert" className="error">
           이 기기에 저장하지 못했습니다(용량 또는 차단). 이 화면을 닫으면 사라집니다.
         </p>
       ) : null}
-      <h3>빠른 설정</h3>
-      <div className="button-row preset-row" role="group" aria-label="한 번에 채우기">
-        <span className="muted">한 번에 채우기</span>
-        {STYLE_PRESETS.map((preset) => (
-          <button type="button" key={preset.id} onClick={() => fillWithPreset(preset)}>
-            {preset.label}
-          </button>
-        ))}
-      </div>
-      {lastAnswers ? (
-        <div className="button-row preset-row">
-          <button type="button" onClick={loadLast}>
-            지난번 답 불러오기
-          </button>
-          <button type="button" onClick={forgetLast}>
-            지난번 답 지우기
-          </button>
+      <label>
+        여행지 (여러 곳은 쉼표로)
+        <input value={answers.destination ?? ''} onChange={(event) => update({ destination: event.target.value })} />
+      </label>
+      <div className="preset-strip">
+        <div className="button-row preset-row" role="group" aria-label="한 번에 채우기">
+          <span className="muted">빠른 설정</span>
+          {STYLE_PRESETS.map((preset) => (
+            <button type="button" key={preset.id} onClick={() => fillWithPreset(preset)}>
+              {preset.label}
+            </button>
+          ))}
         </div>
-      ) : null}
+        {lastAnswers ? (
+          <div className="button-row preset-row">
+            <button type="button" onClick={loadLast}>
+              지난번 답 불러오기
+            </button>
+            <button type="button" onClick={forgetLast}>
+              지난번 답 지우기
+            </button>
+          </div>
+        ) : null}
+      </div>
       {fillNote ? (
         <p role="status" data-testid="fill-note">
           {fillNote}
         </p>
       ) : null}
-      <label>
-        여행지 (여러 곳은 쉼표로)
-        <input value={answers.destination ?? ''} onChange={(event) => update({ destination: event.target.value })} />
-      </label>
       <div className="date-row">
         <label>
           시작 날짜
@@ -286,6 +287,19 @@ export function PlanBriefDialog({ repo, onClose }: { repo: ContentRepository; on
         </button>
         <button
           type="button"
+          onClick={() => {
+            discard();
+            setStatus('준비 초안을 지웠습니다.');
+          }}
+        >
+          준비 초안 지우기
+        </button>
+      </div>
+      <div className="dialog-footer">
+        {status ? <p role="status">{status}</p> : null}
+        {fallbackText ? <textarea readOnly rows={4} aria-label="복사할 글" value={fallbackText} /> : null}
+        <button
+          type="button"
           className="primary"
           disabled={Boolean(problem)}
           onClick={() => {
@@ -296,19 +310,6 @@ export function PlanBriefDialog({ repo, onClose }: { repo: ContentRepository; on
           요청서 복사
         </button>
       </div>
-      <div className="button-row prep-actions">
-        <button
-          type="button"
-          onClick={() => {
-            discard();
-            setStatus('준비 초안을 지웠습니다.');
-          }}
-        >
-          준비 초안 지우기
-        </button>
-      </div>
-      {status ? <p role="status">{status}</p> : null}
-      {fallbackText ? <textarea readOnly rows={8} aria-label="복사할 글" value={fallbackText} /> : null}
     </Modal>
   );
 }

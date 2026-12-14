@@ -601,6 +601,35 @@ export function ContentApp() {
       </main>
     );
   }
+  // 여행이 없는 첫 화면에서는 새 여행 단추를 본문에 두고, 위쪽 여행 메뉴에는 겹쳐 두지 않는다.
+  const emptyStart = tab !== '백업·복원' && meta?.mode !== 'legacy' && !header;
+  const startButtons = (
+    <div className="button-row start-buttons">
+      <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
+        새 여행
+      </button>
+      <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
+        가상 여행 둘러보기
+      </button>
+    </div>
+  );
+  const packagePicker = (
+    <label className="file-picker">
+      원천 패키지 가져오기 (pilot.zip)
+      <input
+        type="file"
+        accept=".zip,application/zip"
+        disabled={busy || meta?.mode !== 'v2'}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) {
+            void load(file);
+          }
+        }}
+      />
+    </label>
+  );
   return (
     <div className="content-app journey-layout">
       <header className="journey-topbar">
@@ -653,50 +682,55 @@ export function ContentApp() {
               </button>
             ))}
           </nav>
-          <div className="sidebar-actions">
-            <button onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
-              새 여행
-            </button>
-            <button onClick={() => setPlanBrief(true)}>AI로 계획 만들기</button>
-            {!planId ? (
-              <button
-                onClick={() => {
-                  setExportDate(undefined);
-                  setUpdateExport(true);
-                }}
-                disabled={!header || meta?.mode !== 'v2'}
-              >
-                AI로 수정하기
+          {emptyStart ? null : (
+            <div className="menu-group">
+              <h2 className="menu-group-title">여행</h2>
+              {startButtons}
+            </div>
+          )}
+          <div className="menu-group">
+            <h2 className="menu-group-title">AI와 함께</h2>
+            <div className="sidebar-actions">
+              <button onClick={() => setPlanBrief(true)}>AI로 계획 만들기</button>
+              {!planId ? (
+                <button
+                  onClick={() => {
+                    setExportDate(undefined);
+                    setUpdateExport(true);
+                  }}
+                  disabled={!header || meta?.mode !== 'v2'}
+                >
+                  AI로 수정하기
+                </button>
+              ) : null}
+              <button onClick={() => setPlanPaste(true)} disabled={meta?.mode !== 'v2'}>
+                AI 결과 붙여넣기
               </button>
-            ) : null}
-            {!planId ? (
-              <button onClick={() => setPlaceMarks(true)} disabled={!header || meta?.mode !== 'v2'}>
-                메모의 장소 표시 정리
-              </button>
-            ) : null}
-            <button onClick={() => setPlanPaste(true)} disabled={meta?.mode !== 'v2'}>
-              AI 결과 붙여넣기
-            </button>
-            <button onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
-              가상 여행 둘러보기
-            </button>
+              {!planId ? (
+                <button onClick={() => setPlaceMarks(true)} disabled={!header || meta?.mode !== 'v2'}>
+                  메모의 장소 표시 정리
+                </button>
+              ) : null}
+            </div>
           </div>
           {header ? (
-            <label className="file-picker">
-              원천 패키지 가져오기 (pilot.zip)
-              <input
-                type="file"
-                accept=".zip,application/zip"
-                disabled={busy || meta?.mode !== 'v2'}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (file) {
-                    void load(file);
-                  }
-                }}
-              />
-            </label>
+            <div className="menu-group">
+              <h2 className="menu-group-title">파일</h2>
+              <div className="start-row">{packagePicker}</div>
+              <p className="start-row muted">
+                전체 백업에서 되살리기:{' '}
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => {
+                    setTripMenu(false);
+                    openTab('백업·복원');
+                  }}
+                >
+                  백업·복원
+                </button>
+              </p>
+            </div>
           ) : null}
         </section>
       ) : null}
@@ -758,25 +792,10 @@ export function ContentApp() {
         ) : !header ? (
           <section className="empty-start">
             <h1>어느 여행을 열까요?</h1>
-            <p>여행 패키지를 선택하거나 가상 여행으로 가이드와 기록 흐름을 둘러보세요.</p>
-            <div className="button-row">
-              <label className="file-picker">
-                원천 패키지 가져오기 (pilot.zip)
-                <input
-                  type="file"
-                  accept=".zip,application/zip"
-                  disabled={busy || meta?.mode !== 'v2'}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) {
-                      void load(file);
-                    }
-                  }}
-                />
-              </label>
-            </div>
-            <p className="muted">
+            <p>새 여행을 만들거나 가상 여행으로 가이드와 기록 흐름을 둘러보세요.</p>
+            {startButtons}
+            <div className="start-row">{packagePicker}</div>
+            <p className="start-row muted">
               전체 백업에서 되살리기:{' '}
               <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
                 백업·복원
