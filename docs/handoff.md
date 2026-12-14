@@ -22,7 +22,7 @@
 
 ## 다음 작업·확인 관문
 
-1. [U8 AI·시작](claude-task-u8-ai-start.md) 착수. 구현·검사 후 독립 검토 예정, 배포 미결정. U5·U6(R1)·[U7](claude-task-u7-review.md) iPhone 일괄 확인 대기.
+1. [U8 AI·시작](claude-task-u8-result.md) v2 구현·자체 검사 완료(`codex/u8-ai-start` `572536e`, 단위 873, E2E 337 통과·9 건너뜀). Codex 검토 대기, 병합·배포 안 함. U5·U6(R1)·[U7](claude-task-u7-review.md)·U8 iPhone 일괄 확인 대기.
 2. 사용자(미룸): [일괄 확인 목록](batch-check-list.md), 단계 E(복원 훈련, E-2 나머지 3항목).
 3. 사용자(이월): U4 대본 v2 재수행 → CL-20. 평소 공간 파리 확인 → REG-02.
 
