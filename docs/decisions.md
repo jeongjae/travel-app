@@ -1,5 +1,9 @@
 # 결정 기록
 
+## 2026-12-14 · U8 병합·배포 완료
+
+- 사용자 지시로 U8을 main `e71b448`에 병합했다. [검사·빌드·배포 성공](https://github.com/jeongjae/travel-app/actions/runs/49256657652) 후 운영 deployment.json의 전체 커밋 일치를 확인했다. Worker 변경 없음. iPhone 확인 대기.
+
 ## 2026-12-14 · U8 v2 독립 검토
 
 - [Codex 검토](claude-task-u8-review.md) 통과. main 병합 시 Pages 공개 배포가 이어지므로 사용자 결정까지 작업 브랜치에 유지한다. 실기기 확인 대기.
