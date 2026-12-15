@@ -136,7 +136,11 @@ export function DayDetails({
       ) : null}
       <div className="button-row">
         {guides.map((guide) => (
-          <button key={guide.entityId} onClick={() => onNavigate('guide', guide.entityId)}>
+          <button
+            key={guide.entityId}
+            data-return={`day-guide-${guide.entityId}`}
+            onClick={() => onNavigate('guide', guide.entityId)}
+          >
             {guide.payload.title}
           </button>
         ))}

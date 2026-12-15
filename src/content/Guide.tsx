@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -267,29 +267,32 @@ export function GuideDetail({
       });
     }
   }
+  // 장소 화면은 대표 사진을 요약·회화·목차 뒤, 본문 앞에 둔다. 지역 화면은 맨 위에 둔다.
+  const hero =
+    owner.kind === 'place' || owner.kind === 'region'
+      ? owner.payload.assetRefs
+          .filter(
+            (asset) =>
+              guide?.kind !== 'guide' ||
+              !guide.payload.sections.some((section) => section.bodyMd.includes(`asset://${asset.assetId}`)),
+          )
+          .slice(0, 1)
+          .map((asset) => (
+            <figure className="guide-hero" key={asset.assetId}>
+              <AssetImage
+                repo={repo}
+                tripId={header.tripId}
+                assetId={asset.assetId}
+                context={context}
+                alt={asset.caption ?? owner.payload.name}
+              />
+              {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
+            </figure>
+          ))
+      : null;
   return (
     <article className="guide-detail">
-      {owner.kind === 'place' || owner.kind === 'region'
-        ? owner.payload.assetRefs
-            .filter(
-              (asset) =>
-                guide?.kind !== 'guide' ||
-                !guide.payload.sections.some((section) => section.bodyMd.includes(`asset://${asset.assetId}`)),
-            )
-            .slice(0, 1)
-            .map((asset) => (
-              <figure className="guide-hero" key={asset.assetId}>
-                <AssetImage
-                  repo={repo}
-                  tripId={header.tripId}
-                  assetId={asset.assetId}
-                  context={context}
-                  alt={asset.caption ?? owner.payload.name}
-                />
-                {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
-              </figure>
-            ))
-        : null}
+      {owner.kind === 'place' ? null : hero}
       <div className="guide-head">
         <h2>
           {owner.kind === 'place' || owner.kind === 'region'
@@ -357,9 +360,13 @@ export function GuideDetail({
           context={context}
           onNavigate={onNavigate}
           revisionId={owner.revisionId}
+          lead={owner.kind === 'place' ? hero : null}
         />
       ) : (
-        <p>연결된 본문이 없습니다.</p>
+        <>
+          {owner.kind === 'place' ? hero : null}
+          <p>연결된 본문이 없습니다.</p>
+        </>
       )}
       {dialog === 'info' && owner.kind === 'region' ? (
         <RegionInfoEditor
@@ -436,10 +443,13 @@ function GuideBody({
   context,
   onNavigate,
   revisionId,
+  lead,
 }: {
   repo: ContentRepository;
   tripId: string;
   guide: Extract<ContentRevision, { kind: 'guide' }>;
+  /** 목차와 본문 사이에 둘 것(장소 대표 사진). */
+  lead?: ReactNode;
   title?: string;
   context?: RevisionRef[];
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
@@ -480,6 +490,7 @@ function GuideBody({
           ))}
         </nav>
       ) : null}
+      {lead}
       {reading.map((s) => (
         <section key={s.key}>
           {reading.length > 1 ? (
