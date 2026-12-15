@@ -70,3 +70,17 @@ export function lastBackupText(last: LastBackup, now: Date) {
 export function needsBackup(last: LastBackup, now: Date) {
   return last.state === 'none' || (last.state === 'at' && daysSince(last.at, now) > STALE_AFTER_DAYS);
 }
+
+/** 여행 기간 중 백업이 없거나 7일이 넘었을 때 오늘 화면 아래에 보여 줄 한 줄 안내. */
+export function staleBackupNotice(last: LastBackup, now: Date) {
+  if (last.state === 'none') {
+    return '아직 백업하지 않음 · 백업하기';
+  }
+  if (last.state === 'at') {
+    const days = daysSince(last.at, now);
+    if (days > STALE_AFTER_DAYS) {
+      return `백업한 지 ${days}일 · 백업하기`;
+    }
+  }
+  return undefined;
+}

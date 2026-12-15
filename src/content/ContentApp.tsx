@@ -25,7 +25,7 @@ import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
-import { lastBackupText, readLastBackup } from './last-backup';
+import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -54,14 +54,22 @@ import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
 import { DayBookings, DayLead, DayStrip, JourneyIcon, journeyTabs, MapLink, ScheduleOverview } from './Journey';
-import { dayRegionText, isAdjacentLeg, legSummary, planTimeLabel, todayDayId, tripDateChanged } from './today-view';
+import {
+  dayRegionText,
+  isAdjacentLeg,
+  legSummary,
+  planTimeLabel,
+  todayDayId,
+  tripDateAt,
+  tripDateChanged,
+} from './today-view';
 import { reviewWorkspace, workspaceUrl } from '../storage/workspace-name';
 import { GuideList } from './GuideList';
 import { Retrospective } from './Retrospective';
 import { retrospectiveDates, UNKNOWN_DATE } from './retro-rules';
 import { ActualEditor, ActualTimeline, type RecordDraft, type RecordEditor } from './Field';
 import { TimeFields } from './TimeFields';
-import { confirmedZone, nextDay, recordFormDefault, visitNowTime } from './quick-time';
+import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTime } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
 import { AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
@@ -388,6 +396,15 @@ export function ContentApp() {
     return withRecords.toSorted()[0] ?? dates[0] ?? trip.header.startDate;
   }
   const tripEnded = header !== undefined && header.endDate < new Date().toLocaleDateString('sv-SE');
+  const todayTripDate = header ? tripDateAt(header, Temporal.Now.instant(), Temporal.Now.timeZoneId()) : undefined;
+  const duringTrip =
+    header !== undefined &&
+    todayTripDate !== undefined &&
+    header.startDate <= todayTripDate &&
+    todayTripDate <= header.endDate;
+  const todayBackupPrompt = duringTrip
+    ? staleBackupNotice(readLastBackup(browserStorage(), location.search), new Date())
+    : undefined;
   function openTab(next: Tab) {
     setTab(next);
     setTarget(null);
@@ -538,7 +555,14 @@ export function ContentApp() {
         ...(item ? { item } : {}),
         ...(original ? { original } : {}),
         ...(draft ? { draft } : {}),
-        ...(original || draft ? {} : { defaultStart: recordFormDefault(latest, activeDay?.date) }),
+        ...(original || draft
+          ? {}
+          : {
+              defaultStart:
+                outcome === 'visited' && item
+                  ? visitFormDefault(latest, activeDay?.date)
+                  : recordFormDefault(latest, activeDay?.date),
+            }),
         current,
         context: original?.payload.contextRefs ?? (item && plan ? plan.contextRefs : current),
       });
@@ -1126,6 +1150,13 @@ export function ContentApp() {
                       이동 추가
                     </button>
                   </div>
+                ) : null}
+                {todayBackupPrompt ? (
+                  <p className="muted today-backup-prompt">
+                    <button type="button" className="text-button" onClick={() => openTab('백업·복원')}>
+                      {todayBackupPrompt}
+                    </button>
+                  </p>
                 ) : null}
               </section>
             ) : null}

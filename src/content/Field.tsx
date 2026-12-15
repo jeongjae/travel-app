@@ -133,8 +133,15 @@ export function ActualEditor({
       setBusy(false);
     }
   }
+  const titleText = original
+    ? '실제 기록 정정'
+    : editor.item
+      ? editor.outcome === 'skipped'
+        ? `건너뜀 기록 · ${editor.item.title}`
+        : `방문 기록 · ${editor.item.title}`
+      : '실제 활동 기록';
   return (
-    <Modal title={original ? '실제 기록 정정' : '실제 활동 기록'} onClose={onClose}>
+    <Modal title={titleText} onClose={onClose}>
       <form
         aria-busy={busy}
         onSubmit={async (e) => {
@@ -158,7 +165,7 @@ export function ActualEditor({
           <select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
             <option value="visited">방문</option>
             <option value="skipped">건너뜀</option>
-            <option value="unplanned">예정 외 활동</option>
+            {!linkedToPlan ? <option value="unplanned">예정 외 활동</option> : null}
           </select>
         </label>
         {linkedToPlan ? null : (

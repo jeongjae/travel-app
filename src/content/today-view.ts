@@ -9,7 +9,7 @@ type Leg = PlanVersion['legs'][number];
 type TripHeader = Pick<TripDataset['header'], 'defaultTimeZone' | 'timeZoneStatus'>;
 
 /** 그때의 여행 날짜: 확인된 여행 시간대의 날짜이고, 시간대가 확인되지 않았으면 기기 날짜다. */
-function tripDateAt(header: TripHeader, at: Temporal.Instant, deviceZone: string) {
+export function tripDateAt(header: TripHeader, at: Temporal.Instant, deviceZone: string) {
   return nowInTripZone(header, at)?.date ?? at.toZonedDateTimeISO(deviceZone).toPlainDate().toString();
 }
 
