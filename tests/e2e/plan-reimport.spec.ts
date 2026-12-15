@@ -3,7 +3,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
 import type { TripDataset } from '../../src/contracts/v2';
-import { menuAction, openTripMenu } from './helpers/nav';
+import { importPackageInput, menuAction, pickSampleTrip } from './helpers/nav';
 
 /**
  * 계획 단위 재가져오기 화면(가상 fixture만): 같은 입력은 차이가 없고, 실제 원천 변경은 원본 변경,
@@ -12,10 +12,7 @@ import { menuAction, openTripMenu } from './helpers/nav';
 
 async function seed(page: Page) {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page);
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByRole('heading', { name: '가상 산책 여행 A', exact: true, level: 1 })).toBeVisible();
 }
@@ -34,8 +31,9 @@ async function openReview(page: Page, edit?: (trip: TripDataset) => void) {
     adapterVersion: '1',
     normalizationVersion: 'pilot-v1',
   });
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await (
+    await importPackageInput(page)
+  ).setInputFiles({
     name: 'plan-source.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await built.blob.arrayBuffer()),

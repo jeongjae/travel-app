@@ -1,16 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { menuAction, openStorage, openTripMenu, restoreBackupFile, saveBackupFile } from './helpers/nav';
+import {
+  menuAction,
+  openStorage,
+  openTripMenu,
+  pickSampleTrip,
+  restoreBackupFile,
+  saveBackupFile,
+} from './helpers/nav';
 
 const workspace = '/?workspace=content&review=note-regression';
 const note = '가상 검증용 메모 · 실제 방문 아님\n다음 실행에도 남아야 하는 두 번째 줄';
 
 async function addSample(page: Page, short = false) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page
-    .getByRole('button', { name: short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일', exact: true })
-    .click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page, short);
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 

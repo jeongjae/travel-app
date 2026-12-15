@@ -108,13 +108,13 @@ test('(a) 방문 기록은 한 번 누르면 여행 시간대의 현재 시각�
   await expect(page.getByRole('heading', { name: '6월 1일 (화)' })).toBeVisible();
   await expect(row).toContainText('14:20');
   await expect(row).toContainText('현지 시각 · Asia/Tokyo');
-  await row.getByRole('button', { name: '정정', exact: true }).click();
+  await row.getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('날짜', { exact: true })).toHaveValue('2032-06-01');
   await expect(time(page)).toHaveValue('14:20');
   await time(page).fill('14:35');
   await page.getByLabel('기록 메모').fill('가상 메모: 정정');
   await page.screenshot({ path: test.info().outputPath('correct-form.png') });
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.locator('details.correction-fold summary').click();
   await expect(page.getByText('정정 2/2단계 · 최신 정정본', { exact: false })).toBeVisible();

@@ -46,7 +46,7 @@ async function importTrip(page: Page, text: string, name: string) {
 /** "AI로 수정하기"의 나가는 글에서 양식 글만 가져온다. 대화상자는 닫는다. */
 async function exportedText(page: Page) {
   await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('export-counts')).toBeVisible();
@@ -84,7 +84,7 @@ test('내보내기 글에 요청 틀·글자 수가 보이고 서버 호출이 �
   await page.goto('/?workspace=content');
   await importTrip(page, T1, T1_NAME);
   await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByTestId('export-counts')).toContainText(/[\d,]+자/);
   await expect(dialog.getByLabel('나가는 글')).toHaveValue(/\[요청\]/);

@@ -200,7 +200,7 @@ test('새 여행에 준비 기록을 남기고 더보기에서 보고 보관함�
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await pasteNewTrip(page, true);
 
-  await openMore(page, '이 여행의 준비 자료');
+  await openMore(page, 'AI 준비 자료');
   const record = page.getByRole('article', { name: '준비 기록' });
   await expect(record).toContainText('하코다테');
   await expect(record).toContainText(DESTINATION);
@@ -228,7 +228,7 @@ test('체크를 끄면 준비 기록 없이 새 여행만 만든다', async ({ p
   await fillDraft(page);
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await pasteNewTrip(page, false);
-  await openMore(page, '이 여행의 준비 자료');
+  await openMore(page, 'AI 준비 자료');
   await expect(page.getByText('이 여행을 만들 때 남긴 준비 자료가 없습니다.')).toBeVisible();
 });
 

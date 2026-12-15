@@ -7,6 +7,7 @@ import {
   openMore,
   openStorage,
   openTripMenu,
+  pickSampleTrip,
   selectDayByDate,
   guideMenu,
   expectRestoreBlocked,
@@ -228,7 +229,7 @@ async function recordFor(page: Page, button: '건너뜀 기록', title: string) 
   await menuAction(stop(page, title), button);
 }
 async function saveRecord(page: Page) {
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function recordUnplanned(page: Page, title: string, date: string, note: string) {
@@ -243,7 +244,7 @@ async function recordUnplanned(page: Page, title: string, date: string, note: st
 async function correctRecord(page: Page, currentNote: string, edit: { date?: string; time?: string; note: string }) {
   await page
     .locator('article.content-row', { hasText: currentNote })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   if (edit.date) {
     await page.getByLabel('날짜', { exact: true }).fill(edit.date);
@@ -258,7 +259,7 @@ async function correctRecord(page: Page, currentNote: string, edit: { date?: str
 // ───────── S5 ─────────
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('button', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
   return page.getByRole('region', { name: '날짜별 회고' });
 }
@@ -292,10 +293,7 @@ async function expectRetroContent(page: Page) {
 
 // ───────── S6 ─────────
 async function seedOther(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: `${OTHER} · 3일`, exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page);
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByRole('heading', { name: OTHER, exact: true, level: 1 })).toBeVisible();
 }

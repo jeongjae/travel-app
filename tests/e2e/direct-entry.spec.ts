@@ -120,7 +120,7 @@ test('날짜 제목·도시를 고치면 일정 화면에 보이고, 바뀐 것�
 
 test('여행 이름을 바꾸면 머리글에 새 이름이 보이고 빈 이름은 저장할 수 없다', async ({ page }) => {
   await newTrip(page);
-  await openMore(page, '여행 이름 바꾸기');
+  await openMore(page, '여행 정보');
   const dialog = page.getByRole('dialog');
   const save = dialog.getByRole('button', { name: '이름 저장', exact: true });
   await expect(save).toBeDisabled();
@@ -144,6 +144,7 @@ test('계획 버전 화면: 고른 계획과 저장 번호가 좁은 화면에�
   await openMore(page, '계획 버전');
   const section = page.locator('section.more-page').filter({ has: page.getByRole('heading', { name: '계획 버전' }) });
   await expect(section.getByText(/^보고 있는 계획: 계획 \d+ · 사용자 일정 수정$/)).toBeVisible();
+  await section.locator('details.version-revision summary').click();
   await expect(section.getByText(/^저장 번호\(revision\) \d+$/)).toBeVisible();
   await capture(page, 'cl45-after', section);
 });

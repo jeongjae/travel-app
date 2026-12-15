@@ -52,7 +52,7 @@ test('백업하면 더보기와 백업·복원에 오늘 날짜가 보이고 다
   await page.goto(space('u5-a'));
   await createTrip(page, '가상 백업 여행');
   let more = await openMorePage(page);
-  await expect(more.getByRole('heading', { level: 3 })).toHaveText(['여행 자료', '계획 관리', '데이터']);
+  await expect(more.getByRole('heading', { level: 3 })).toHaveText(['여행 준비', '계획', '데이터']);
   await expect(more.getByText(NEVER)).toBeVisible();
 
   await openStorage(page);
@@ -89,5 +89,5 @@ test('백업하면 더보기와 백업·복원에 오늘 날짜가 보이고 다
   await page.getByRole('button', { name: '취소', exact: true }).click();
   await expect(page.getByLabel('백업 파일 고르기')).toBeVisible();
   await page.getByRole('button', { name: '돌아가기', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
 });

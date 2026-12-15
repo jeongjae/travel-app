@@ -30,7 +30,14 @@ import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
 import { isReadingGuide } from './guide-rules';
-import { guideLabels, regionDisplayName, tripDisplayName } from './display-names';
+import {
+  bookingStatusLabel,
+  guideLabels,
+  isSampleTrip,
+  localeDisplayName,
+  regionDisplayName,
+  tripDisplayName,
+} from './display-names';
 import { prepSections } from './prep-groups';
 import { activityPhoto, planDayPhotos } from './day-photos';
 import {
@@ -57,7 +64,7 @@ import { TimeFields } from './TimeFields';
 import { confirmedZone, nextDay, recordFormDefault, visitNowTime } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
-import { ProposalPanel, ReimportReview } from './Workflows';
+import { AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
 import './content.css';
 import './journey.css';
@@ -81,6 +88,7 @@ const tabs = [
   '계획 버전',
   '이 여행의 준비 자료',
   '백업·복원',
+  'AI 시험 도구',
 ] as const;
 type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
@@ -94,9 +102,15 @@ const moreTabs: readonly Tab[] = [
   '가져오기 기록',
   '이 여행의 준비 자료',
   '백업·복원',
+  'AI 시험 도구',
 ];
-const tripMaterialItems: readonly Tab[] = ['준비·회화', '예약·할 일', '지도', '이 여행의 준비 자료'];
-const planItems: readonly Tab[] = ['변경안', '계획 버전', '가져오기 기록'];
+const tripMaterialItems: readonly { tab: Tab; label: string }[] = [
+  { tab: '예약·할 일', label: '예약·할 일' },
+  { tab: '지도', label: '지도' },
+  { tab: '준비·회화', label: '회화' },
+  { tab: '이 여행의 준비 자료', label: 'AI 준비 자료' },
+];
+const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI로 일정 고치기' }];
 
 /**
  * 전체 백업을 패키지 입력에 넣었을 때의 안내는 이전 메뉴 이름(`저장소·백업`)을 적는다.
@@ -107,7 +121,7 @@ async function readPackageFile(blob: Blob) {
     return await readPackage(blob);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('전체 백업 파일입니다.')) {
-      throw new Error('전체 백업 파일입니다. `더보기 → 백업·복원 → 복원하기`에서 새 빈 공간에 복원하세요.', {
+      throw new Error('전체 백업 파일입니다. `더보기 → 백업·복원 → 복원하기`에서 새 탭으로 복원하세요.', {
         cause: error,
       });
     }
@@ -228,6 +242,13 @@ export function ContentApp() {
   useEffect(() => {
     document.title = headerName ? `${tripDisplayName(headerName)} · travel-app` : 'travel-app · 여행 계획과 기록';
   }, [headerName]);
+  useEffect(() => {
+    if (!notice) {
+      return;
+    }
+    const timer = window.setTimeout(() => setNotice(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const plan = useLiveQuery(
     () => (tripId && currentPlanId ? repo.plan(tripId, currentPlanId) : undefined),
     [tripId, currentPlanId],
@@ -373,6 +394,7 @@ export function ContentApp() {
     setRecordContext(undefined);
     setBackTrail([]);
     setRetroOpen(false);
+    setTripMenu(false);
     window.scrollTo(0, 0);
   }
   function openDay(id: string) {
@@ -471,7 +493,30 @@ export function ContentApp() {
   async function load(blob: Blob) {
     await action(async () => {
       setPreview(await readPackageFile(blob));
-    }, '패키지를 확인했습니다. 추가 전에 내용을 검토하세요.');
+    }, '여행 파일을 확인했습니다. 추가 전에 내용을 검토하세요.');
+  }
+  async function openSampleTrip(short: boolean) {
+    await action(async () => {
+      const r = await fetch(appAssetUrl(`pilot/fixture-${short ? 'b' : 'a'}.zip`));
+      if (!r.ok) {
+        throw new Error('체험용 여행을 열 수 없습니다.');
+      }
+      const p = await readPackage(await r.blob());
+      if (headers.some((h) => h.tripId === p.dataset.header.tripId)) {
+        setSample(false);
+        select(p.dataset.header.tripId);
+        return;
+      }
+      await repo.prepareImport(p.dataset, p.assets, p.provenance, p.prepRecords);
+      await repo.execute(
+        command(p.dataset.header.tripId, 'ImportNewTrip', {
+          packageId: p.provenance.packageId,
+          packageDigest: p.provenance.packageDigest,
+        }),
+      );
+      setSample(false);
+      select(p.dataset.header.tripId);
+    }, '체험용 여행을 열었습니다.');
   }
   async function record(
     outcome: RecordEditor['outcome'],
@@ -615,19 +660,9 @@ export function ContentApp() {
   }
   // 여행이 없는 첫 화면에서는 새 여행 단추를 본문에 두고, 위쪽 여행 메뉴에는 겹쳐 두지 않는다.
   const emptyStart = tab !== '백업·복원' && meta?.mode !== 'legacy' && !header;
-  const startButtons = (
-    <div className="button-row start-buttons">
-      <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
-        새 여행
-      </button>
-      <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
-        가상 여행 둘러보기
-      </button>
-    </div>
-  );
-  const packagePicker = (
-    <label className="file-picker">
-      원천 패키지 가져오기 (pilot.zip)
+  const packagePicker = (label: string, extraClass = '') => (
+    <label className={`file-picker button-picker ${extraClass}`.trim()}>
+      {label}
       <input
         type="file"
         accept=".zip,application/zip"
@@ -666,22 +701,19 @@ export function ContentApp() {
         ) : (
           <span className="journey-location">여행 가이드</span>
         )}
+        {header && isSampleTrip(header.tripId) ? <span className="review-badge">체험용</span> : null}
         {reviewWorkspace(location.search) ? (
           <span className="review-badge" title="평소 사용하는 여행 저장소와 분리된 검토 공간입니다.">
             검토 공간
           </span>
         ) : null}
       </header>
-      {loadedHeaders !== undefined && (tripMenu || !header) ? (
-        <section className="journey-library" id="trip-library" aria-label="여행 전환·새 여행·가져오기">
-          {header ? (
-            <>
-              <p className="muted">
-                {header.startDate} — {header.endDate} · 이 브라우저에 저장됨
-              </p>
-              {tripDisplayName(header.name) !== header.name ? <p className="trip-full-name">{header.name}</p> : null}
-            </>
-          ) : null}
+      {loadedHeaders !== undefined && tripMenu && header ? (
+        <section className="journey-library" id="trip-library" aria-label="여행 전환·새 여행">
+          <p className="muted">
+            {header.startDate} — {header.endDate} · 이 브라우저에 저장됨
+          </p>
+          {tripDisplayName(header.name) !== header.name ? <p className="trip-full-name">{header.name}</p> : null}
           <nav className="trip-list" aria-label="여행 선택">
             {headers.map((h) => (
               <button
@@ -694,12 +726,14 @@ export function ContentApp() {
               </button>
             ))}
           </nav>
-          {emptyStart ? null : (
-            <div className="menu-group">
-              <h2 className="menu-group-title">여행</h2>
-              {startButtons}
+          <div className="menu-group">
+            <h2 className="menu-group-title">여행</h2>
+            <div className="button-row start-buttons">
+              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
+                새 여행
+              </button>
             </div>
-          )}
+          </div>
           <div className="menu-group">
             <h2 className="menu-group-title">AI와 함께</h2>
             <div className="sidebar-actions">
@@ -710,48 +744,23 @@ export function ContentApp() {
                     setExportDate(undefined);
                     setUpdateExport(true);
                   }}
-                  disabled={!header || meta?.mode !== 'v2'}
+                  disabled={meta?.mode !== 'v2'}
                 >
-                  AI로 수정하기
+                  AI로 일정 고치기
                 </button>
               ) : null}
               <button onClick={() => setPlanPaste(true)} disabled={meta?.mode !== 'v2'}>
                 AI 결과 붙여넣기
               </button>
-              {!planId ? (
-                <button onClick={() => setPlaceMarks(true)} disabled={!header || meta?.mode !== 'v2'}>
-                  메모의 장소 표시 정리
-                </button>
-              ) : null}
             </div>
           </div>
-          {header ? (
-            <div className="menu-group">
-              <h2 className="menu-group-title">파일</h2>
-              <div className="start-row">{packagePicker}</div>
-              <p className="start-row muted">
-                전체 백업에서 되살리기:{' '}
-                <button
-                  type="button"
-                  disabled={!ready}
-                  onClick={() => {
-                    setTripMenu(false);
-                    openTab('백업·복원');
-                  }}
-                >
-                  백업·복원
-                </button>
-              </p>
-            </div>
-          ) : null}
         </section>
       ) : null}
       <main className="main" id="content-main">
         <ErrorText error={error} />
         {notice ? (
-          <p role="status" className="success">
+          <p role="status" className="toast-notice">
             {notice}
-            <button onClick={() => setNotice('')}>알림 닫기</button>
           </p>
         ) : null}
         {draftOffer ? (
@@ -803,16 +812,25 @@ export function ContentApp() {
           </section>
         ) : !header ? (
           <section className="empty-start">
-            <h1>어느 여행을 열까요?</h1>
-            <p>새 여행을 만들거나 가상 여행으로 가이드와 기록 흐름을 둘러보세요.</p>
-            {startButtons}
-            <div className="start-row">{packagePicker}</div>
-            <p className="start-row muted">
-              전체 백업에서 되살리기:{' '}
-              <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
-                백업·복원
+            <h1>첫 여행을 만들어 보세요</h1>
+            <p>새 여행을 만들거나 체험용 여행으로 둘러보세요.</p>
+            <div className="button-row start-buttons">
+              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
+                새 여행
               </button>
-            </p>
+              <button type="button" onClick={() => setPlanBrief(true)} disabled={meta?.mode !== 'v2'}>
+                AI로 계획 만들기
+              </button>
+              <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
+                체험용 여행 둘러보기
+              </button>
+              <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
+                백업 파일로 복원
+              </button>
+            </div>
+            <div className="start-row start-advanced">
+              {packagePicker('고급: 여행 파일 가져오기', 'text-button-picker')}
+            </div>
           </section>
         ) : (
           <>
@@ -831,7 +849,7 @@ export function ContentApp() {
                         setRetroOpen(true);
                       }}
                     >
-                      회고 보기
+                      회고
                     </button>
                   </p>
                 ) : null}
@@ -889,7 +907,7 @@ export function ContentApp() {
                         onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay?.dayId }),
                       },
                       {
-                        label: 'AI에게 요청',
+                        label: 'AI로 일정 고치기',
                         disabled: historical || meta?.mode !== 'v2',
                         onSelect: () => {
                           setExportDate(activeDay?.date);
@@ -1116,22 +1134,22 @@ export function ContentApp() {
                 <h2>더보기</h2>
                 <nav className="more-groups" aria-label="더보기 메뉴">
                   <section className="more-list">
-                    <h3>여행 자료</h3>
+                    <h3>여행 준비</h3>
                     {tripMaterialItems.map((item) => (
-                      <button key={item} onClick={() => openTab(item)}>
-                        {item}
+                      <button key={item.tab} onClick={() => openTab(item.tab)}>
+                        {item.label}
                       </button>
                     ))}
                   </section>
                   <section className="more-list">
-                    <h3>계획 관리</h3>
+                    <h3>계획</h3>
                     {planItems.map((item) => (
-                      <button key={item} onClick={() => openTab(item)}>
-                        {item}
+                      <button key={item.tab} onClick={() => openTab(item.tab)}>
+                        {item.label}
                       </button>
                     ))}
                     <button disabled={!ready || !header} onClick={() => setRenameOpen(true)}>
-                      여행 이름 바꾸기
+                      여행 정보
                     </button>
                   </section>
                   <section className="more-list">
@@ -1143,6 +1161,32 @@ export function ContentApp() {
                       {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
                     </p>
                   </section>
+                  <details className="more-advanced">
+                    <summary>고급</summary>
+                    <section className="more-list">
+                      {packagePicker('여행 파일 가져오기')}
+                      <button type="button" disabled={busy || meta?.mode !== 'v2'} onClick={() => setSample(true)}>
+                        체험용 여행 열기
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!header || meta?.mode !== 'v2' || historical}
+                        onClick={() => setPlaceMarks(true)}
+                      >
+                        메모 속 장소 이름 정리
+                      </button>
+                      <p className="muted">메모에 적힌 장소 이름과 안내 연결을 정리합니다.</p>
+                      <button type="button" onClick={() => openTab('가져오기 기록')}>
+                        가져오기 기록
+                      </button>
+                      <button type="button" onClick={() => openTab('계획 버전')}>
+                        계획 버전
+                      </button>
+                      <button type="button" onClick={() => openTab('AI 시험 도구')}>
+                        AI 시험 도구
+                      </button>
+                    </section>
+                  </details>
                 </nav>
               </section>
             ) : null}
@@ -1184,7 +1228,10 @@ export function ContentApp() {
                       보고 있는 계획: 계획 {viewedVersion.number} · {viewedVersion.reason}
                     </p>
                   ) : null}
-                  <p className="muted version-revision">저장 번호(revision) {header.domainRevision}</p>
+                  <details className="version-revision">
+                    <summary>자세히</summary>
+                    <p className="muted">저장 번호(revision) {header.domainRevision}</p>
+                  </details>
                 </div>
               </section>
             ) : null}
@@ -1193,11 +1240,11 @@ export function ContentApp() {
                 <>
                   <button onClick={goBack}>
                     {backTrail.at(-1)?.tab === '준비·회화'
-                      ? '준비·회화로'
+                      ? '회화로'
                       : backTrail.at(-1)?.tab === '일정'
                         ? '일정으로 돌아가기'
                         : backTrail.at(-1)?.tab === '실제 기록'
-                          ? '실제 기록으로 돌아가기'
+                          ? '기록으로 돌아가기'
                           : backTrail.at(-1)?.target
                             ? '이전 안내로'
                             : '목록으로'}
@@ -1216,7 +1263,7 @@ export function ContentApp() {
                   />
                   {backTrail.at(-1)?.tab === '준비·회화' ? (
                     <button className="back-to-more" onClick={goBack}>
-                      준비·회화로
+                      회화로
                     </button>
                   ) : null}
                 </>
@@ -1331,7 +1378,7 @@ export function ContentApp() {
                 <button className="back-to-more" onClick={() => openTab('더보기')}>
                   더보기로
                 </button>
-                <h2>준비·회화</h2>
+                <h2>회화</h2>
                 <div className="button-row">
                   <button disabled={historical} onClick={() => setAuthoring('guide')}>
                     여행 가이드 작성
@@ -1357,7 +1404,7 @@ export function ContentApp() {
                   .filter((c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book')
                   .map((c) => (
                     <section key={c.entityId}>
-                      <h3>{c.payload.locale}</h3>
+                      <h3>{localeDisplayName(c.payload.locale)}</h3>
                       <p>{c.payload.note}</p>
                       {c.payload.phrases.map((p) => (
                         <article className="content-row" key={p.id}>
@@ -1371,7 +1418,7 @@ export function ContentApp() {
                     </section>
                   ))}
                 <details className="source-inspection">
-                  <summary>자료·원천 대조</summary>
+                  <summary>자세히</summary>
                   {guideLabels(
                     guides
                       .filter(isGuideContent)
@@ -1389,7 +1436,7 @@ export function ContentApp() {
               <section className="record-page">
                 {retroOpen ? (
                   <>
-                    <button onClick={() => setRetroOpen(false)}>실제 기록 목록으로</button>
+                    <button onClick={() => setRetroOpen(false)}>기록 목록으로</button>
                     {retroTrip && retroTrip.header.tripId === header.tripId ? (
                       <Retrospective
                         repo={repo}
@@ -1414,9 +1461,9 @@ export function ContentApp() {
                   </>
                 ) : (
                   <>
-                    <h2>실제 기록</h2>
+                    <h2>기록</h2>
                     <button className="primary" onClick={() => setRetroOpen(true)}>
-                      날짜별 회고 보기
+                      회고
                     </button>
                     <button onClick={() => void record('unplanned')}>예정 외 활동 기록</button>
                     <button
@@ -1462,12 +1509,27 @@ export function ContentApp() {
                 onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
               />
             ) : null}
+            {tab === 'AI 시험 도구' && plan ? (
+              <section>
+                <button className="back-to-more" onClick={() => openTab('더보기')}>
+                  더보기로
+                </button>
+                <h2>AI 시험 도구</h2>
+                <AiTestToolsPanel
+                  repo={repo}
+                  header={header}
+                  plan={plan}
+                  proposals={proposals}
+                  onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                />
+              </section>
+            ) : null}
             {tab === '이 여행의 준비 자료' && header ? (
               <section className="more-page">
                 <button className="back-to-more" onClick={() => openTab('더보기')}>
                   더보기로
                 </button>
-                <h2>이 여행의 준비 자료</h2>
+                <h2>AI 준비 자료</h2>
                 <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
               </section>
             ) : null}
@@ -1563,23 +1625,10 @@ export function ContentApp() {
         />
       ) : null}
       {sample ? (
-        <Modal title="가상 여행 선택" onClose={() => setSample(false)}>
-          <p>실제 여행 데이터가 없는 가상 표본입니다.</p>
+        <Modal title="체험용 여행 선택" onClose={() => setSample(false)}>
+          <p>실제 여행 데이터가 없는 체험용 표본입니다. 바로 열립니다.</p>
           {[false, true].map((short) => (
-            <button
-              key={String(short)}
-              disabled={busy}
-              onClick={() =>
-                void action(async () => {
-                  const r = await fetch(appAssetUrl(`pilot/fixture-${short ? 'b' : 'a'}.zip`));
-                  if (!r.ok) {
-                    throw new Error('가상 패키지를 읽을 수 없습니다.');
-                  }
-                  setPreview(await readPackage(await r.blob()));
-                  setSample(false);
-                }, '가져오기 미리보기를 확인하세요.')
-              }
-            >
+            <button key={String(short)} disabled={busy} onClick={() => void openSampleTrip(short)}>
               {short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일'}
             </button>
           ))}
@@ -1906,35 +1955,35 @@ function Booking({
   return (
     <article className="content-row" data-booking-id={booking.entityId}>
       <h3>{booking.payload.title}</h3>
-      <p className="muted">
-        원천:{' '}
-        {booking.sourceRefs
-          .map(
-            (ref) =>
-              (({ python: '코드', xlsx: '통합문서', json: 'JSON' }) as Record<string, string>)[ref.sourceKind] ??
-              ref.sourceKind,
-          )
-          .join(' · ')}
+      <p>
+        <span className="status-badge">{bookingStatusLabel(booking.payload.status)}</span>
       </p>
+      <p>{[timeLabel(booking.payload.time.start), booking.payload.nextActionText].filter(Boolean).join(' · ')}</p>
+      {booking.payload.passNote ? <p>{booking.payload.passNote}</p> : null}
+      {booking.payload.planB ? <p>대안: {booking.payload.planB}</p> : null}
+      {booking.payload.note && booking.payload.note !== '예약 실행 아님' ? <p>{booking.payload.note}</p> : null}
       <details>
-        <summary>예약 원천 위치</summary>
+        <summary>자세히</summary>
+        {booking.payload.note === '예약 실행 아님' ? <p className="muted">{booking.payload.note}</p> : null}
+        <p className="muted">다음 행동 시각: {timeLabel(booking.payload.actionTiming)}</p>
+        <p className="muted">
+          원천:{' '}
+          {booking.sourceRefs
+            .map(
+              (ref) =>
+                (({ python: '코드', xlsx: '통합문서', json: 'JSON' }) as Record<string, string>)[ref.sourceKind] ??
+                ref.sourceKind,
+            )
+            .join(' · ')}
+        </p>
+        <p className="muted">원천 표기: {booking.payload.sourceStatusRaw}</p>
+        {booking.payload.stageText ? <p className="muted">원천 단계: {booking.payload.stageText}</p> : null}
         {booking.sourceRefs.map((ref, index) => (
-          <p key={index}>
+          <p key={index} className="muted">
             {ref.sourcePath} · {ref.locator}
           </p>
         ))}
       </details>
-      <p>
-        상태: {booking.payload.status} · 원천 표기: {booking.payload.sourceStatusRaw}
-      </p>
-      <p>
-        {timeLabel(booking.payload.time.start)} · 다음 행동: {timeLabel(booking.payload.actionTiming)}
-      </p>
-      <p>{booking.payload.nextActionText}</p>
-      {booking.payload.stageText ? <p>원천 단계: {booking.payload.stageText}</p> : null}
-      <p>{booking.payload.passNote}</p>
-      <p>대안: {booking.payload.planB}</p>
-      <p>{booking.payload.note}</p>
       {booking.payload.privateDetails ? (
         <details>
           <summary>예약 번호·주소·보충 정보</summary>

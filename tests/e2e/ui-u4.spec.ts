@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
-import { openTripMenu, openUnplannedRecord } from './helpers/nav';
+import { importPackageInput, openTripMenu, openUnplannedRecord } from './helpers/nav';
 
 /**
  * C-13〔U4〕 화면 수정 확인. 가상 여행만 쓴다. (R1) 날짜 머리 고정 위치 (R3) 회고 `계획 설명` 글자 단추
@@ -55,7 +55,7 @@ async function recordOn(page: Page, title: string, date: string, clock: string) 
   await page.getByLabel('활동 이름').fill(title);
   await page.getByLabel('날짜', { exact: true }).fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill(clock);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 
@@ -72,7 +72,7 @@ test('R1 · R4 기록 목록: 날짜 머리는 상단 바 바로 아래에 붙�
 
   // R4: 펼친 ⋯ 옆에서도 `정정`은 한 줄이다.
   const first = page.locator('article.record-row').first();
-  const correct = first.getByRole('button', { name: '정정', exact: true });
+  const correct = first.getByRole('button', { name: '고치기', exact: true });
   const heightBefore = (await correct.boundingBox())!.height;
   await first.getByLabel('기록 더 보기').click();
   await expect(first.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
@@ -94,9 +94,9 @@ test('R3 회고: 읽기 전용 안내가 한 줄로 보인다', async ({ page })
   await page.goto(space('u4-retro'));
   await createTrip(page, '가상 회고 여행');
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('button', { name: '회고', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
-  await expect(retro.getByText('읽기 전용 · 바꿔도 저장되지 않습니다', { exact: true })).toBeVisible();
+  await expect(retro.getByText('보기 전용', { exact: true })).toBeVisible();
   await expect(retro.getByText('ⓘ')).toHaveCount(0);
   await shot(page, 'r3-retro-help');
 });
@@ -124,8 +124,9 @@ test('R5 가이드: 사진이 있는 장소 행에는 작은 썸네일이 있다
     adapterVersion: '1',
     normalizationVersion: '1',
   });
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await (
+    await importPackageInput(page)
+  ).setInputFiles({
     name: 'fiction-thumb.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),

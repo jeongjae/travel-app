@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openMore, openTripMenu } from './helpers/nav';
 
 /** T-E2 E2-B: 장소 단계(새 여행·수정)와 메모의 `[장소: 이름]` 정리. 가상 자료만 쓴다. */
 const NAME = '장소 시험 여행';
@@ -55,7 +55,7 @@ async function pastePlan(page: Page, text: string) {
 
 async function exportedText(page: Page) {
   await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByTestId('export-counts')).toBeVisible();
   const full = await dialog.getByLabel('나가는 글').inputValue();
@@ -98,8 +98,7 @@ test('새 여행: 장소 없이 닫으면 이름이 메모에 남고, 메모 정
   await page.getByRole('button', { name: '장소 없이 닫기', exact: true }).click();
   await expect(page.getByRole('heading', { name: NAME, exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText('[장소: 가상 공원]').first()).toBeVisible();
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '메모의 장소 표시 정리', exact: true }).click();
+  await openMore(page, '메모 속 장소 이름 정리');
   const stage = page.getByRole('region', { name: '장소 단계' });
   await expect(stage).toContainText('후보 3개');
   await stage.getByLabel('가상 공항 처리').selectOption('skip');

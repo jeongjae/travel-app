@@ -152,7 +152,7 @@ export function PlanBriefDialog({ repo, onClose }: { repo: ContentRepository; on
     <Modal title="AI로 계획 만들기" onClose={onClose}>
       <div className="brief-notice">
         <p className="muted" data-testid="draft-notice">
-          서버로 보내지 않습니다 · 이 기기에만 저장됩니다(백업 제외 · 챗봇 입력은 외부 전달)
+          요청서는 복사만 합니다. 챗봇에 붙여 넣은 내용은 그 서비스로 보내집니다.
         </p>
         <HelpNote label="자세히">
           모두 선택 사항입니다. 답하지 않은 것은 요청서에 넣지 않습니다. 요청서를 복사해 챗봇에 붙여 넣고 대화하세요.

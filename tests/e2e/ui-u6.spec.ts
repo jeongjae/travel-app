@@ -123,10 +123,10 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await mainNav.getByRole('button', { name: '기록', exact: true }).click();
   await page
     .locator('article.content-row', { hasText: '가상 미술관' })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   await page.getByLabel('종료 시각 (선택)').fill('11:20');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await mainNav.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(card.locator('.record-badge-pill')).toHaveText('방문 10:00~11:20');
@@ -134,7 +134,7 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await page.getByLabel('활동 이름').fill('가상 카페');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('11:30');
   await page.getByLabel('종료 시각 (선택)').fill('11:50');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.locator('article.timeline-record .timeline-time')).toHaveText('예정 외 11:30~11:50');
 });
 

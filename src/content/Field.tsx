@@ -244,7 +244,7 @@ export function ActualEditor({
         ) : null}
         <div className="form-actions">
           <button className="primary" disabled={busy}>
-            실제 기록 저장
+            저장
           </button>
         </div>
       </form>
@@ -272,7 +272,7 @@ function clockText(time: TimeSpec) {
     case 'date':
       return '시각 없음';
     case 'unspecified':
-      return '시각 미정';
+      return '날짜 없음';
   }
 }
 const precisionText: Record<TimeSpec['precision'], string> = {
@@ -280,7 +280,7 @@ const precisionText: Record<TimeSpec['precision'], string> = {
   local: '현지 시각',
   text: '원문 시각',
   date: '날짜만 확인',
-  unspecified: '시각 미상',
+  unspecified: '',
 };
 
 type ActualRow = Extract<FieldRecord, { kind: 'actual' }>;
@@ -316,7 +316,6 @@ export function ActualTimeline({
   );
   return (
     <>
-      <h2>실제 활동 기록</h2>
       {!days.length && !unknown.length ? <p>실제 기록이 없습니다.</p> : null}
       {days.map((group) => (
         <section key={group.date} className="record-day">
@@ -326,7 +325,7 @@ export function ActualTimeline({
       ))}
       {unknown.length ? (
         <section className="record-day">
-          <h3>발생일 미상</h3>
+          <h3>날짜 없음</h3>
           {unknown.map(renderRow)}
         </section>
       ) : null}
@@ -366,7 +365,7 @@ function LegacyStates({
   return (
     <details className="legacy-states">
       <summary>
-        이전 원천의 방문 체크 {states.length}건 (방문 {positive} · 미방문 {states.length - positive})
+        이전 앱에서 가져온 방문 {states.length}건 (방문 {positive} · 미방문 {states.length - positive})
       </summary>
       <p className="muted">실제 방문 시각으로 추정하지 않았습니다.</p>
       <ul>
@@ -414,7 +413,7 @@ function ActualRowView({
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
       <p className="muted record-aux">{aux.join(' · ')}</p>
       <div className="button-row">
-        <button onClick={() => onCorrect(latest)}>정정</button>
+        <button onClick={() => onCorrect(latest)}>고치기</button>
         <details className="row-more">
           <summary aria-label="기록 더 보기">⋯</summary>
           <button onClick={() => onContext(latest)}>기록 당시 내용</button>

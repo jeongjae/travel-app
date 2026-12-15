@@ -91,10 +91,9 @@ async function syntheticPackage() {
 test('P7 첫 화면: 가져오기 단추 하나와 백업 안내 한 줄', async ({ page }) => {
   await page.goto(space('c14-start'));
   const start = page.locator('section.empty-start');
-  await expect(start.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
-  await expect(start.getByText('원천 패키지 가져오기 (pilot.zip)')).toBeVisible();
-  await expect(start.getByText('전체 백업에서 되살리기:', { exact: false })).toBeVisible();
-  await expect(start.getByRole('button', { name: '백업·복원', exact: true })).toBeVisible();
+  await expect(start.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
+  await expect(start.getByText('고급: 여행 파일 가져오기')).toBeVisible();
+  await expect(start.getByRole('button', { name: '백업 파일로 복원', exact: true })).toBeVisible();
   // 여행이 없으면 페이지 전체에 파일 입력이 하나뿐이다(위쪽 패널의 입구는 숨김).
   await expect(page.locator('input[type="file"]')).toHaveCount(1);
   await expect(page.locator('.journey-library input[type="file"]')).toHaveCount(0);
@@ -105,12 +104,12 @@ test('P1 · P2 · P3 긴 이름은 (N일)로, 원천 상태는 접기 하나로,
   page,
 }) => {
   await page.goto(space('c14-package'));
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
   const packaged = await syntheticPackage();
   // 첫 화면 본문의 가져오기 입구로 가져온다.
   await page
     .locator('section.empty-start')
-    .getByLabel('원천 패키지 가져오기 (pilot.zip)')
+    .getByLabel('고급: 여행 파일 가져오기')
     .setInputFiles({
       name: 'fiction-c14.zip',
       mimeType: 'application/zip',
@@ -125,9 +124,8 @@ test('P1 · P2 · P3 긴 이름은 (N일)로, 원천 상태는 접기 하나로,
   await expect(page).toHaveTitle(/가상 대표 구간 \(43일\) · travel-app/);
   await openTripMenu(page);
   await expect(page.locator('.trip-full-name')).toHaveText(LONG_NAME);
-  // 여행이 있으면 입구는 여행 메뉴의 하나뿐이다(첫 화면 본문에는 없다).
-  await expect(page.locator('input[type="file"]')).toHaveCount(1);
-  await expect(page.locator('.journey-library input[type="file"]')).toHaveCount(1);
+  // 여행이 있으면 입구는 더보기 > 고급에 있다(첫 화면·여행 메뉴에는 없다).
+  await expect(page.locator('.journey-library input[type="file"]')).toHaveCount(0);
   await shot(page, 'p1-trip-name');
   await switchButton.click();
 
@@ -135,7 +133,7 @@ test('P1 · P2 · P3 긴 이름은 (N일)로, 원천 상태는 접기 하나로,
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
   const fold = page.locator('details.legacy-states');
   await expect(fold).toHaveCount(1);
-  await expect(fold.locator('summary')).toContainText('이전 원천의 방문 체크 1건 (방문 1 · 미방문 0)');
+  await expect(fold.locator('summary')).toContainText('이전 앱에서 가져온 방문 1건 (방문 1 · 미방문 0)');
   await fold.locator('summary').click();
   await expect(fold.getByText('방문함', { exact: false })).toBeVisible();
   await expect(page.getByText('visited')).toHaveCount(0);
@@ -143,7 +141,7 @@ test('P1 · P2 · P3 긴 이름은 (N일)로, 원천 상태는 접기 하나로,
   await shot(page, 'p2-legacy-states');
 
   // P3: 같은 제목의 가이드는 서로 다른 지역 절에 놓이고(C-15) 영문 원제목은 보이지 않는다.
-  await openMore(page, '준비·회화');
+  await openMore(page, '회화');
   const links = page.getByRole('navigation', { name: '여행 자료' });
   await expect(links.getByRole('button')).toHaveCount(2);
   const sectionTitles = await links.getByRole('heading', { level: 3 }).allTextContents();
@@ -158,10 +156,10 @@ test('실제 패키지 대조: 머리·원천 상태·가이드 단추 수치', 
   test.setTimeout(420_000);
   test.skip(!process.env.C14_REAL_PACKAGE, 'C14_REAL_PACKAGE 없음');
   await page.goto(space('c14-real'));
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
   await page
     .locator('section.empty-start')
-    .getByLabel('원천 패키지 가져오기 (pilot.zip)')
+    .getByLabel('고급: 여행 파일 가져오기')
     .setInputFiles(process.env.C14_REAL_PACKAGE!);
   const add = page.getByRole('button', { name: '여행에 추가', exact: true });
   await expect(add).toBeEnabled({ timeout: 120_000 });
@@ -176,7 +174,7 @@ test('실제 패키지 대조: 머리·원천 상태·가이드 단추 수치', 
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
   const legacy = await page.locator('details.legacy-states summary').textContent();
   await take('p2-record');
-  await openMore(page, '준비·회화');
+  await openMore(page, '회화');
   const guideButtons = page.getByRole('navigation', { name: '여행 자료' }).getByRole('button');
   await expect(guideButtons.first()).toBeVisible();
   const names = await guideButtons.allTextContents();

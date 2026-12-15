@@ -5,11 +5,13 @@ import { canonicalJson, digestBytes } from '../../src/contracts/v2';
 import { dump, domain, counts, tripIdOf, spaceIds, type Dump } from './helpers/space-dump';
 import type { TripDataset } from '../../src/contracts/v2';
 import {
+  importPackageInput,
   openMore,
   openStorage,
   openTripMenu,
   expectRestoreBlocked,
   leaveStorage,
+  pickSampleTrip,
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
@@ -89,8 +91,7 @@ const changeEvidenceAndFirstActivity = (trip: TripDataset) => {
   trip.plans[0].items[0].title = '새 원천 활동 제목';
 };
 async function openReview(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles(file);
+  await (await importPackageInput(page)).setInputFiles(file);
   await page.getByRole('button', { name: '재가져오기 차이 검토', exact: true }).click();
   await expect(page.getByRole('heading', { name: '재가져오기 차이 검토', exact: true })).toBeVisible();
 }
@@ -115,15 +116,12 @@ async function closeDialog(page: Page) {
 
 // ───────── 시나리오 구성 ─────────
 async function seedA(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: `${A_NAME} · 3일`, exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page);
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByRole('heading', { name: A_NAME, exact: true, level: 1 })).toBeVisible();
 }
 async function applyMockProposal(page: Page) {
-  await openExtra(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
   // 가져온 A에는 처음부터 미적용 변경안이 있다. 방금 만든 변경안만 적용한다.
@@ -165,16 +163,16 @@ async function recordUnplanned(page: Page, title: string, note: string, place?: 
   await page.getByLabel('시각 (선택)', { exact: true }).fill('');
   await page.getByLabel('날짜', { exact: true }).fill('');
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function correctRecord(page: Page, title: string, note: string) {
   await page
     .locator('article.content-row', { hasText: title })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function createB(page: Page) {
@@ -266,7 +264,7 @@ async function readAppOnly(page: Page) {
 }
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('button', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
 }
 /** 회고(적용 변경안의 근거)→당시 근거 본문→같은 날짜·버전 회고 복귀. 조회 전후 선택이 같아야 한다. */
@@ -295,8 +293,10 @@ async function evidenceRoundTrip(page: Page) {
   await expect(page.getByText('당시 고정 내용', { exact: true })).toBeVisible();
   await expect(page.getByText(EVIDENCE_THEN, { exact: true })).toBeVisible();
   await expect(page.getByText(EVIDENCE_NOW, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(?!AI로 수정하기).*(수정|본문 저장|정정)/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '실제 기록으로 돌아가기', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^(?!AI로 일정 고치기).*(수정|본문 저장|고치기|정정)/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: '기록으로 돌아가기', exact: true }).click();
   expect(await selection(page.getByRole('region', { name: '날짜별 회고' }))).toEqual(picked);
 }
 async function selection(retro: ReturnType<Page['getByRole']>) {

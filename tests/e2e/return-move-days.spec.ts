@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { buildReviewPackages, type ReviewPackage } from '../fixtures/review-packages';
-import { openTripMenu, legRow } from './helpers/nav';
+import { importPackageInput, openTripMenu, legRow } from './helpers/nav';
 
 // 가상 전용 검토 공간. 사용자 검토 프로필·기본 DB(travel-app)와 다른 이름이며 매번 빈 브라우저 컨텍스트에서 시작한다.
 // 아래 단언은 화면에 실제로 표시되는 값만 다룬다(day.regionIds·overnightRegionId는 화면에 표시되지 않는다).
@@ -29,7 +29,9 @@ test.afterEach(async ({ page }, info) => {
 
 async function addPackage(page: Page, item: ReviewPackage) {
   await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await (
+    await importPackageInput(page)
+  ).setInputFiles({
     name: item.fileName,
     mimeType: 'application/zip',
     buffer: Buffer.from(await item.blob.arrayBuffer()),

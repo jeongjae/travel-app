@@ -7,6 +7,7 @@ import {
   openMore,
   openStorage,
   openTripMenu,
+  pickSampleTrip,
   selectDayByDate,
   expectRestoreBlocked,
   leaveStorage,
@@ -238,12 +239,12 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await openTab(page, '기록');
     await page
       .locator('article.content-row', { hasText: '카운트다운 산책' })
-      .getByRole('button', { name: '정정', exact: true })
+      .getByRole('button', { name: '고치기', exact: true })
       .click();
     await page.getByLabel('날짜', { exact: true }).fill(NEW_YEAR);
     await page.getByLabel('시각 (선택)', { exact: true }).fill('00:30');
     await page.getByLabel('기록 메모').fill('가상 메모: 자정을 넘겨 새해 00:30에 끝남');
-    await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+    await page.getByRole('button', { name: '저장', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
 
     // 12/31 계획 카드의 배지에는 발생일이 붙고, 1/1 타임라인에는 기록 카드가 생긴다. 계획 항목 수는 그대로다.
@@ -255,7 +256,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     const moved = page.locator('article.timeline-record', { hasText: '카운트다운 산책' });
     await expect(moved).toBeVisible();
     await expect(moved.getByText('12/31 계획 항목의 기록')).toBeVisible();
-    await expect(moved.getByRole('button')).toHaveText(['정정', '기록 탭에서 보기']);
+    await expect(moved.getByRole('button')).toHaveText(['고치기', '기록 탭에서 보기']);
     await expect.poll(() => timelineTitles(page)).toEqual([]);
 
     // 예정 외 활동은 저장 직후 오늘 타임라인에 기록 카드로 보인다.
@@ -264,7 +265,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await page.getByLabel('날짜', { exact: true }).fill(NEW_YEAR);
     await page.getByLabel('시각 (선택)', { exact: true }).fill('');
     await page.getByLabel('기록 메모').fill('가상 메모: 새해 첫 간식');
-    await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+    await page.getByRole('button', { name: '저장', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await expect(
       page.getByText('예정 외 활동을 기록했습니다. 아래 타임라인과 `기록` 탭에서 볼 수 있습니다.'),
@@ -278,16 +279,16 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await expect(countdown.locator('summary', { hasText: '정정 1회 · 원문 보기' })).toBeVisible();
     await countdown.getByLabel('기록 더 보기').click();
     await expect(countdown.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
-    await expect(countdown.getByRole('button', { name: '정정', exact: true })).toBeVisible();
+    await expect(countdown.getByRole('button', { name: '고치기', exact: true })).toBeVisible();
     await shot(page, 's4-records');
   });
 
   await test.step('S5 · 회고: 버전 이름·배지·계획 설명·날짜 변화', async () => {
     await openTab(page, '기록');
-    await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+    await page.getByRole('button', { name: '회고', exact: true }).click();
     const retro = page.getByRole('region', { name: '날짜별 회고' });
     await expect(retro).toBeVisible();
-    await expect(retro.getByText('읽기 전용 · 바꿔도 저장되지 않습니다', { exact: true })).toBeVisible();
+    await expect(retro.getByText('보기 전용', { exact: true })).toBeVisible();
 
     const select = retro.getByLabel('회고 계획 버전');
     const names = await select.locator('option').allTextContents();
@@ -316,10 +317,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
   const backup = test.info().outputPath('u4-full-backup.zip');
 
   await test.step('S6 · 백업: 두 여행 만들기, 전체 백업', async () => {
-    await openTripMenu(page);
-    await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-    await page.getByRole('button', { name: `${OTHER} · 3일`, exact: true }).click();
-    await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+    await pickSampleTrip(page);
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await expect(page.getByRole('heading', { name: OTHER, exact: true, level: 1 })).toBeVisible();
     await selectTrip(page, TRIP);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { leaveStorage, openMore, openStorage, openTripMenu, dayMenu } from './helpers/nav';
+import { importPackageInput, leaveStorage, openMore, openStorage, openTripMenu, dayMenu } from './helpers/nav';
 
 /**
  * C-08〔U1〕 탐색 구조·오늘 화면 정리. 가상 여행만 쓴다. 저장 명령·데이터 의미는 바꾸지 않으므로
@@ -58,7 +58,7 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
     ['오늘', '1일차'],
     ['일정', '일정'],
     ['가이드', '가이드'],
-    ['기록', '실제 기록'],
+    ['기록', '기록'],
   ];
   for (const [tab, heading] of direct) {
     await nav(page).getByRole('button', { name: tab, exact: true }).click();
@@ -68,9 +68,9 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
 
   // 더보기 아래 기능: 두 번 눌러 닿고, 그동안 `더보기` 탭이 선택 상태다.
   const more: [string, string][] = [
-    ['준비·회화', '준비·회화'],
+    ['회화', '회화'],
     ['예약·할 일', '예약·할 일'],
-    ['변경안', '변경안'],
+    ['AI로 일정 고치기', 'AI로 일정 고치기'],
     ['지도', '지도·동선'],
     ['계획 버전', '계획 버전'],
     ['가져오기 기록', '가져오기 기록'],
@@ -87,16 +87,14 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
   await expect(nav(page).getByRole('button', { name: '더보기', exact: true })).toHaveAttribute('aria-current', 'page');
   await leaveStorage(page);
 
-  // 여행 전환·새 여행·가져오기는 헤더의 여행 이름에서 연다.
+  // 여행 전환·새 여행은 헤더의 여행 이름에서 열고, 여행 파일 가져오기·체험용 여행 열기는 더보기 > 고급에 있다.
   await openTripMenu(page);
-  for (const name of ['새 여행', '가상 여행 둘러보기']) {
-    await expect(page.locator('.journey-library').getByRole('button', { name, exact: true })).toBeVisible();
-  }
-  await expect(page.getByLabel('원천 패키지 가져오기')).toBeVisible();
+  await expect(page.locator('.journey-library').getByRole('button', { name: '새 여행', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '기존 일정 열기', exact: true })).toHaveCount(0);
   await expect(
     page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name: '가상 탐색 여행', exact: true }),
   ).toBeVisible();
+  await expect(await importPackageInput(page)).toBeAttached();
 });
 
 test('활동 카드는 방문 기록·장소·⋯만 보이고 나머지는 ⋯ 메뉴에서 쓴다. 제거는 확인을 거친다', async ({ page }) => {

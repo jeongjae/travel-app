@@ -22,7 +22,7 @@ test('교차 출처: 모든 AI 요청이 Worker origin으로 가고, 인증은 A
     }
   });
   await importTrip(page, await aiV2Fixture());
-  await openMore(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await registerPasskeyInApp(page);
   await page.getByRole('button', { name: '로그아웃' }).click();
   await page.getByRole('button', { name: '패스키로 로그인' }).click();

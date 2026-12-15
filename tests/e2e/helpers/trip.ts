@@ -20,7 +20,7 @@ export async function importTrip(page: Page, fixture: Pick<Fixture, 'dataset'>) 
     adapterVersion: '1',
     normalizationVersion: '2',
   });
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await page.getByLabel('여행 파일 가져오기', { exact: false }).setInputFiles({
     name: 'fictional-ai-d03.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),

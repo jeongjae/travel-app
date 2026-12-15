@@ -109,7 +109,7 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
   const card = page.locator('article.timeline-stop').filter({ hasText: '가상 기록 활동' });
   await card.getByRole('button', { name: '방문 기록', exact: true }).click();
   // 시간대를 정하지 않은 여행은 기록 양식이 열린다.
-  await dialog.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
   await expect(dialog).toBeHidden();
 
   await dayMenu(page, '날짜 더하기');

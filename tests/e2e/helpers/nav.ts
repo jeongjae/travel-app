@@ -4,14 +4,24 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function openTripMenu(page: Page) {
   const panel = page.locator('.journey-library');
   const toggle = page.locator('.trip-switch');
-  // 여행이 없으면 영역이 처음부터 열려 있고, 있으면 이름 단추가 보인다. 저장소를 읽는 동안은 둘 다 없다.
-  await expect(panel.or(toggle).first()).toBeVisible();
-  if (await panel.isVisible()) {
+  const start = page.locator('section.empty-start');
+  // 여행이 없으면 시작 화면에 새 여행 단추가 보이고, 있으면 이름 단추가 보인다. 저장소를 읽는 동안은 셋 다 없다.
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if ((await panel.isVisible()) || (await start.isVisible())) {
     return;
   }
   await toggle.click();
   await expect(panel).toBeVisible();
 }
+
+const ADVANCED_MORE_ITEMS = new Set([
+  '여행 파일 가져오기',
+  '체험용 여행 열기',
+  '메모 속 장소 이름 정리',
+  '가져오기 기록',
+  '계획 버전',
+  'AI 시험 도구',
+]);
 
 /** 하단 탭 `더보기`를 열고 목록에서 항목을 고른다. 어느 화면에서든 같은 두 번의 누름으로 닿는다. */
 export async function openMore(page: Page, name: string) {
@@ -19,14 +29,55 @@ export async function openMore(page: Page, name: string) {
     .getByRole('navigation', { name: '주요 메뉴' })
     .getByRole('button', { name: '더보기', exact: true })
     .click();
-  await page.getByRole('navigation', { name: '더보기 메뉴' }).getByRole('button', { name, exact: true }).click();
+  const menu = page.getByRole('navigation', { name: '더보기 메뉴' });
+  if (ADVANCED_MORE_ITEMS.has(name)) {
+    const advanced = menu.locator('details.more-advanced');
+    if (!(await advanced.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await advanced.locator('summary').click();
+    }
+  }
+  await menu.getByRole('button', { name, exact: true }).click();
+}
+
+/** 여행이 없을 때는 시작 화면, 있을 때는 `더보기 > 고급`의 여행 파일 입력을 연다. */
+export async function importPackageInput(page: Page) {
+  const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
+  const emptyStart = page.locator('section.empty-start');
+  await expect(mainNav.or(emptyStart).first()).toBeVisible();
+  if (await emptyStart.isVisible()) {
+    return emptyStart.getByLabel('고급: 여행 파일 가져오기');
+  }
+  await mainNav.getByRole('button', { name: '더보기', exact: true }).click();
+  const menu = page.getByRole('navigation', { name: '더보기 메뉴' });
+  const advanced = menu.locator('details.more-advanced');
+  if (!(await advanced.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await advanced.locator('summary').click();
+  }
+  return menu.getByLabel('여행 파일 가져오기', { exact: true });
+}
+
+/** 체험용 여행(`가상 산책 여행 A` 또는 `가상 미술 여행 B`)을 시작 화면 또는 `더보기 > 고급`에서 바로 연다. */
+export async function pickSampleTrip(page: Page, short = false) {
+  const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
+  const startButton = page
+    .locator('section.empty-start')
+    .getByRole('button', { name: '체험용 여행 둘러보기', exact: true });
+  await expect(mainNav.or(startButton).first()).toBeVisible();
+  if (await startButton.isVisible()) {
+    await startButton.click();
+  } else {
+    await openMore(page, '체험용 여행 열기');
+  }
+  await page
+    .getByRole('button', { name: short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일', exact: true })
+    .click();
 }
 
 /** 더보기 > 백업·복원. 여행이 없으면 시작 화면의 단추로 연다. */
 export async function openStorage(page: Page) {
   // 여행이 없으면 하단 탭이 없으므로 시작 화면의 단추를 쓴다. 저장소를 읽는 동안은 둘 다 없으므로 하나가 보일 때까지 기다린다.
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
-  const startButton = page.getByRole('button', { name: '백업·복원', exact: true });
+  const startButton = page.getByRole('button', { name: /^(백업·복원|백업 파일로 복원)$/ });
   await expect(mainNav.or(startButton).first()).toBeVisible();
   if (await mainNav.isVisible()) {
     await openMore(page, '백업·복원');
@@ -65,7 +116,9 @@ export async function restoreBackupFile(page: Page, path: string, trips: number)
 
 /** 여행이 있는 공간: 복원할 파일을 고를 수 없고, 이유와 새 빈 공간 단추가 보인다. */
 export async function expectRestoreBlocked(page: Page) {
-  await expect(page.getByText('이 기기에는 이미 여행이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.')).toBeVisible();
+  await expect(
+    page.getByText('이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
 }

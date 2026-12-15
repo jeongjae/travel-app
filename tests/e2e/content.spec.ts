@@ -6,10 +6,12 @@ import { digestBytes } from '../../src/contracts/v2';
 import { demoTrips } from '../../src/demo';
 import {
   currentDate,
+  importPackageInput,
   menuAction,
   openMore,
   openStorage,
   openTripMenu,
+  pickSampleTrip,
   planVersionSelect,
   removeActivity,
   guideMenu,
@@ -40,13 +42,7 @@ test.afterEach(async ({ page }, info) => {
 });
 async function seed(page: Page, short = false) {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page
-    .getByRole('button', { name: short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일', exact: true })
-    .click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page, short);
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(
     page.getByRole('heading', { name: short ? '가상 미술 여행 B' : '가상 산책 여행 A', exact: true, level: 1 }),
@@ -91,8 +87,8 @@ test('원본의 다섯 탐색 축에서 날짜·장소·일정 복귀와 지도�
     'href',
     /^https:\/\/www.google.com\/maps\//,
   );
-  await openMore(page, '준비·회화');
-  await expect(page.getByRole('heading', { name: '준비·회화', exact: true })).toBeVisible();
+  await openMore(page, '회화');
+  await expect(page.getByRole('heading', { name: '회화', exact: true })).toBeVisible();
   await expect(page.locator('.source-inspection')).not.toHaveAttribute('open');
 });
 
@@ -117,7 +113,7 @@ test('작은 첫 화면 하단의 더보기에서 백업·복원을 열고 여�
 test('검증용 저장소의 하루 보충·이미지를 표시하고 기본 여행을 보존한다', async ({ page }) => {
   await seed(page);
   await page.goto('/?workspace=content&review=fiction-review');
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
   const dataset = await pilotTrip(true);
   const plan = dataset.plans[0];
   plan.days[0].highlights = ['가상 하루 핵심'];
@@ -179,8 +175,9 @@ test('검증용 저장소의 하루 보충·이미지를 표시하고 기본 여
     adapterVersion: '1',
     normalizationVersion: '1',
   });
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await (
+    await importPackageInput(page)
+  ).setInputFiles({
     name: 'fiction-review.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),
@@ -300,7 +297,7 @@ test('오프라인 첨부 축출 안내→현장 기록 유지→불완전 백�
   await page.reload();
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('첨부 없이 남긴 현장 기록');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await openStorage(page);
   await openTroubleshooting(page);
@@ -342,10 +339,7 @@ test('가이드 패키지→동일 프로그램 두 여행·본문·Fact·표·�
   await expect(page.getByText('당시 고정 내용', { exact: false })).toBeVisible();
   await expect(page.getByText('A에서 편집한 안내', { exact: false })).not.toBeVisible();
   await (await planVersionSelect(page)).selectOption('');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: '가상 미술 여행 B · 1일', exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page, true);
   await guide(page, '가상 전시관 B');
   await expect(page.getByText('운영시간 미확인 B', { exact: false })).toBeVisible();
   await expect(page.getByText('A에서 편집한 안내', { exact: false })).not.toBeVisible();
@@ -358,24 +352,24 @@ test('오프라인 미상 기록·계획 제거·정정과 모의 변경안 확�
   await seed(page);
   await menuAction(page, '건너뜀 기록');
   await page.getByLabel('기록 메모').fill('가상 비 때문에 건너뜀');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await removeActivity(page, page);
   await tool(page, '실제 기록');
   await expect(page.getByText('가상 비 때문에 건너뜀', { exact: true })).toBeVisible();
-  await expect(page.getByText('시각 미정', { exact: false }).first()).toBeVisible();
-  await page.getByRole('button', { name: '정정', exact: true }).last().click();
+  await expect(page.getByText(/날짜 없음|시각 없음|시각 미정/).first()).toBeVisible();
+  await page.getByRole('button', { name: '고치기', exact: true }).last().click();
   await page.getByLabel('기록 메모').fill('가상 기록 정정');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await page.locator('details.correction-fold summary').first().click();
   await expect(page.getByText('정정된 기록 · 원본 보존')).toBeVisible();
-  await tool(page, '변경안');
-  await expect(page.getByText('기준이 오래됐습니다.', { exact: false })).toBeVisible();
+  await tool(page, 'AI 시험 도구');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByLabel('변경할 활동 이름').fill('확인한 새 산책');
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await tool(page, '변경안');
+  await tool(page, 'AI로 일정 고치기');
+  await expect(page.getByText('기준이 오래됐습니다.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '확인 후 적용', exact: true, disabled: false }).click();
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(page.getByRole('heading', { name: '확인한 새 산책' })).toBeVisible();
@@ -389,7 +383,7 @@ test('오프라인 미상 기록·계획 제거·정정과 모의 변경안 확�
   await expect(page.getByText('가상 기록 정정', { exact: true }).first()).toBeVisible();
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('오프라인 예정 외');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
   await tool(page, '실제 기록');
@@ -435,8 +429,9 @@ test('새 원본과 앱 본문의 충돌을 검토하고 선택한 섹션만 반
     adapterVersion: '1',
     normalizationVersion: 'pilot-v1',
   });
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await (
+    await importPackageInput(page)
+  ).setInputFiles({
     name: 'new-source.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await p.blob.arrayBuffer()),
@@ -457,7 +452,7 @@ test('예약·작업 체크·메모·계획 수정과 새 여행을 공통 화�
   await page.getByRole('button', { name: '예약 상태 수정', exact: true }).click();
   await page.getByLabel('새 예약 상태').fill('사용자 확인');
   await page.getByRole('button', { name: '예약 상태 저장', exact: true }).click();
-  await expect(page.getByText('상태: 사용자 확인', { exact: false })).toBeVisible();
+  await expect(page.locator('.status-badge').filter({ hasText: '사용자 확인' })).toBeVisible();
   await page.getByRole('button', { name: '작업 완료', exact: true }).click();
   await expect(page.getByRole('button', { name: '완료 취소', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();

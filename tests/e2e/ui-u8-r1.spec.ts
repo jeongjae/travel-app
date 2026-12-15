@@ -75,11 +75,11 @@ test('U8 R1 화면 캡처', async ({ page }) => {
   await openDayMenu(page, '활동 추가');
   await shot(page, 'day-menu');
   await page.keyboard.press('Escape');
-  await dayMenu(page, 'AI에게 요청');
+  await dayMenu(page, 'AI로 일정 고치기');
   await expect(page.getByTestId('export-counts')).toBeVisible();
   await shot(page, 'update');
   await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
-  await openMore(page, '변경안');
+  await openMore(page, 'AI로 일정 고치기');
   await expect(page.getByRole('button', { name: '더보기로', exact: true })).toBeVisible();
   await shot(page, 'proposals');
 });
@@ -91,26 +91,26 @@ test('U8 R1 이 날 메뉴·수정 창·변경안에서 붙여넣기를 열고 �
   await expectPasteThenClose(page);
 
   // 복사 전: 수정 창에서 바로 넘어간다.
-  await dayMenu(page, 'AI에게 요청');
+  await dayMenu(page, 'AI로 일정 고치기');
   await page.getByRole('dialog').getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 
   // 복사 후에도 같은 단추로 넘어간다.
-  await dayMenu(page, 'AI에게 요청');
+  await dayMenu(page, 'AI로 일정 고치기');
   const update = page.getByRole('dialog');
   await update.getByRole('button', { name: '복사', exact: true }).click();
   await expect(update.getByRole('status').filter({ hasText: '복사했습니다' })).toBeVisible();
   await update.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 
-  await openMore(page, '변경안');
+  await openMore(page, 'AI로 일정 고치기');
   await page.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 });
 
 test('U8 R1 수정 결과는 미리보기만 하고 취소하면 계획이 그대로다', async ({ page }) => {
   await start(page, 'u8r1-preview');
-  await dayMenu(page, 'AI에게 요청');
+  await dayMenu(page, 'AI로 일정 고치기');
   const full = await page.getByRole('dialog').getByLabel('나가는 글').inputValue();
   const lines = full.split('\n');
   const body = lines.slice(lines.findIndex((line) => line.startsWith('```') || line.startsWith('# '))).join('\n');
@@ -137,7 +137,7 @@ test('U8 R1 과거 계획 버전에서는 이 날 메뉴와 변경안의 붙여�
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(await openDayMenu(page, PASTE)).toBeDisabled();
   await page.keyboard.press('Escape');
-  await openMore(page, '변경안');
+  await openMore(page, 'AI로 일정 고치기');
   await expect(page.getByRole('button', { name: PASTE, exact: true })).toBeDisabled();
 });
 
