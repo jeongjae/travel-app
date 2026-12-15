@@ -34,11 +34,12 @@
 }
 .content-app .file-picker input {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 16px;
   max-width: 100%;
 }
 .content-app .tabs {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   white-space: nowrap;
   gap: 22px;
 }
@@ -129,19 +130,21 @@
 .guide-detail img {
   max-width: 100%;
 }
-.guide-detail table,
+.content-app table,
 dialog table {
   border-collapse: collapse;
   display: block;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   max-width: 100%;
 }
-.guide-detail td,
-.guide-detail th,
+.content-app td,
+.content-app th,
 dialog td,
 dialog th {
   padding: 8px 12px;
   border: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 .content-app fieldset {
   min-width: 0;
@@ -518,6 +521,7 @@ dialog th {
   padding: 0 0 4px;
   list-style: none;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .day-photo-band li {
   flex: none;
@@ -603,6 +607,7 @@ dialog th {
 .ai-preview pre {
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 /* AI로 계획 만들기: 선택지 칩 묶음 */
@@ -816,6 +821,7 @@ dialog th {
   flex-wrap: nowrap;
   align-items: center;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .guide-sticky .chip-group button {
   flex: 0 0 auto;

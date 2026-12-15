@@ -26,7 +26,8 @@
   line-height: 1.7;
 }
 .journey-layout {
-  min-height: 100dvh;
+  min-height: 100svh;
+  overflow-x: clip;
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 .content-app button,
@@ -35,6 +36,18 @@
 .content-app textarea {
   font-family: inherit;
   font-size: 15px;
+}
+.content-app input,
+.content-app select,
+.content-app textarea {
+  font-size: 16px;
+}
+.content-app p,
+.content-app h1,
+.content-app h2,
+.content-app h3,
+.content-app h4 {
+  overflow-wrap: anywhere;
 }
 .content-app button {
   border-color: var(--line-strong);
@@ -123,6 +136,7 @@
 .content-app .trip-list {
   flex-direction: row;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin: 8px 0;
 }
 .content-app .trip-item {
@@ -214,6 +228,7 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-block: 1px solid var(--line);
   padding: 6px 0;
   margin-bottom: 4px;
@@ -411,6 +426,8 @@
   text-align: left;
   padding: 0;
   font-size: 24px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .journey-card p {
   color: var(--text);
@@ -781,6 +798,7 @@ dialog form .form-actions {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin: 4px 0 12px;
   padding-bottom: 2px;
 }
@@ -827,7 +845,7 @@ dialog .dialog-footer textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  max-height: 24dvh;
+  max-height: 24svh;
   margin-bottom: 8px;
 }
 .content-app dialog .dialog-footer .primary {
