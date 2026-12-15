@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Temporal } from '@js-temporal/polyfill';
 import { repository, ContentRepository } from '../repository';
@@ -18,6 +18,7 @@ import { RecordBadge, TimelineRecordCard } from './TimelineRecords';
 import { AssetImage, GuideDetail } from './Guide';
 import { buildNewTrip } from './trip-factory';
 import { PlanPasteDialog } from './PlanPaste';
+import { markReturnSpot, restoreReturnSpot, type ReturnSpot } from './return-spot';
 import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
@@ -144,7 +145,16 @@ export function ContentApp() {
     [legEditor, setLegEditor] = useState<LegEditorState | null>(null),
     [tripMenu, setTripMenu] = useState(false),
     [removeTarget, setRemoveTarget] = useState<PlanVersion['items'][number] | null>(null);
-  const [backTrail, setBackTrail] = useState<{ tab: Tab; target: Target | null; context?: RevisionRef[] }[]>([]);
+  const [backTrail, setBackTrail] = useState<
+    { tab: Tab; target: Target | null; context?: RevisionRef[]; spot?: ReturnSpot }[]
+  >([]);
+  const returnSpot = useRef<ReturnSpot | null>(null);
+  // 자식(날짜 띠)의 효과가 먼저 돌고 난 뒤 자리를 되돌린다.
+  useEffect(() => {
+    const spot = returnSpot.current;
+    returnSpot.current = null;
+    return spot ? restoreReturnSpot(spot) : undefined;
+  }, [tab, target]);
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof readPackage>> | null>(null),
     [review, setReview] = useState<Review | null>(null),
     [legacy, setLegacy] = useState<Awaited<ReturnType<ContentRepository['prepareLegacy']>> | null>(null),
@@ -442,8 +452,9 @@ export function ContentApp() {
     setBackTrail([]);
     setTripMenu(false);
   }
-  function navigate(kind: ContentRevision['kind'], id: string) {
-    setBackTrail((trail) => [...trail, { tab, target, context: recordContext }]);
+  function navigate(kind: ContentRevision['kind'], id: string, returnKey?: string) {
+    const spot = returnKey ? markReturnSpot(returnKey) : undefined;
+    setBackTrail((trail) => [...trail, { tab, target, context: recordContext, spot }]);
     setTarget({ kind, id });
     setTab('장소·지역');
     window.scrollTo(0, 0);
@@ -454,6 +465,7 @@ export function ContentApp() {
     setTab(previous?.tab ?? '장소·지역');
     setTarget(previous?.target ?? null);
     setRecordContext(previous?.context);
+    returnSpot.current = previous?.spot ?? null;
     window.scrollTo(0, 0);
   }
   async function load(blob: Blob) {
@@ -859,7 +871,7 @@ export function ContentApp() {
                           </button>
                         </p>
                       ))}
-                    onNavigate={navigate}
+                    onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
                   />
                 ) : null}
                 {activeDay ? (
@@ -965,7 +977,8 @@ export function ContentApp() {
                             {placeId ? (
                               <button
                                 aria-label={`장소 안내 · ${placeName}`}
-                                onClick={() => navigate('place', placeId)}
+                                data-return={`activity-${i.activityId}`}
+                                onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
                               >
                                 장소
                               </button>
@@ -1072,7 +1085,14 @@ export function ContentApp() {
                   {timelinePlacement.trailing.map(renderRecordCard)}
                 </div>
                 <DayBookings items={dayItems} />
-                {activeDay ? <DayDetails repo={repo} day={activeDay} context={context} onNavigate={navigate} /> : null}
+                {activeDay ? (
+                  <DayDetails
+                    repo={repo}
+                    day={activeDay}
+                    context={context}
+                    onNavigate={(kind, id) => navigate(kind, id, `day-guide-${id}`)}
+                  />
+                ) : null}
                 {activeDay ? (
                   <div className="button-row stay-leg-actions" role="group" aria-label="숙박·이동 추가">
                     <button

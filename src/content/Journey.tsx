@@ -189,7 +189,7 @@ export function DayLead({
               target={catalog.find((content) => content.kind === 'map-target' && content.entityId === next.mapTargetId)}
             />
             {next.placeLinks.slice(0, 1).map((link) => (
-              <button key={link.placeId} onClick={() => onNavigate('place', link.placeId)}>
+              <button key={link.placeId} data-return="next-place" onClick={() => onNavigate('place', link.placeId)}>
                 장소 안내
               </button>
             ))}
