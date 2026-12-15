@@ -581,6 +581,18 @@ body:has(.journey-bottomnav) .update-bar {
 .content-row .button-row.activity-actions button {
   font-size: 15px;
 }
+.activity-actions > .action-menu {
+  margin-inline: auto 8px;
+}
+dialog .dialog-footer .footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.content-app dialog .footer-actions > button {
+  flex: 1 1 140px;
+  min-height: 44px;
+}
 .timeline-leg {
   display: flex;
   align-items: center;

@@ -25,6 +25,8 @@ type Props = {
   /** 날짜 화면에서 열면 그 날짜 하루로 범위를 채운다. 창에서 넓힐 수 있다. */
   initialDate?: string;
   onClose: () => void;
+  /** 이 창을 닫고 "AI 결과 붙여넣기"를 연다. 복사하지 않고도 넘어갈 수 있다. */
+  onPaste: () => void;
 };
 
 type Scope = 'all' | 'range';
@@ -78,7 +80,7 @@ function downloadText(fileName: string, text: string) {
 }
 
 /** "AI로 수정하기": 저장된 계획을 양식 글로 내보내 요청 틀과 함께 복사한다. 서버 호출이 없다. */
-export function UpdateExportDialog({ repo, header, places, regions, initialDate, onClose }: Props) {
+export function UpdateExportDialog({ repo, header, places, regions, initialDate, onClose, onPaste }: Props) {
   const plan = useLiveQuery(
     () => repo.plan(header.tripId, header.currentPlanVersionId),
     [header.tripId, header.currentPlanVersionId],
@@ -226,14 +228,21 @@ export function UpdateExportDialog({ repo, header, places, regions, initialDate,
             <summary>나가는 글 전체 보기</summary>
             <textarea readOnly rows={12} value={fullText} aria-label="나가는 글" />
           </details>
-          <div className="dialog-footer">
-            {status ? <p role="status">{status}</p> : null}
+        </>
+      ) : null}
+      <div className="dialog-footer">
+        {status ? <p role="status">{status}</p> : null}
+        <div className="footer-actions">
+          <button type="button" onClick={onPaste}>
+            AI 결과 붙여넣기
+          </button>
+          {exported ? (
             <button type="button" className="primary" onClick={() => void copy()}>
               복사
             </button>
-          </div>
-        </>
-      ) : null}
+          ) : null}
+        </div>
+      </div>
     </Modal>
   );
 }

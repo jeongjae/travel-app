@@ -885,6 +885,11 @@ export function ContentApp() {
                         },
                       },
                       {
+                        label: 'AI 결과 붙여넣기',
+                        disabled: historical || meta?.mode !== 'v2',
+                        onSelect: () => setPlanPaste(true),
+                      },
+                      {
                         label: '날짜 정보 수정',
                         disabled: historical || !activeDay,
                         onSelect: () => setDayInfoOpen(true),
@@ -1422,6 +1427,13 @@ export function ContentApp() {
               </button>
             ) : null}
             {tab === '변경안' && plan ? (
+              <div className="button-row">
+                <button type="button" disabled={historical || meta?.mode !== 'v2'} onClick={() => setPlanPaste(true)}>
+                  AI 결과 붙여넣기
+                </button>
+              </div>
+            ) : null}
+            {tab === '변경안' && plan ? (
               <ProposalPanel
                 repo={repo}
                 header={header}
@@ -1651,6 +1663,10 @@ export function ContentApp() {
           regions={catalogRegions}
           initialDate={exportDate}
           onClose={() => setUpdateExport(false)}
+          onPaste={() => {
+            setUpdateExport(false);
+            setPlanPaste(true);
+          }}
         />
       ) : null}
       {placeMarks && header ? (
