@@ -141,10 +141,10 @@ async function buildScenario(page: Page) {
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await removeActivity(page, page);
   await expect(page.getByRole('heading', { name: '가상 산책', exact: true })).toHaveCount(0);
-  await openMore(page, 'AI 시험 도구');
+  await openMore(page, '개발용: 모의 변경안');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '확인 후 적용', exact: true }).click();
   await expect(page.getByText('적용됨', { exact: false }).first()).toBeVisible();
   await openExtra(page, '실제 기록');

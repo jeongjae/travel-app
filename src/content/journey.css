@@ -1389,3 +1389,13 @@ dialog form details summary {
 .trip-delete-dates {
   font-size: 0.875rem;
 }
+
+/* Q2 AI 도우미: 챗봇으로 고치기 → 받은 변경안 → 앱에서 바로 조사 순서의 묶음. */
+.ai-helper-block {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ai-helper-block:first-of-type {
+  border-top: 0;
+}

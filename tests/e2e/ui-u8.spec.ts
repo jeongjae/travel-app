@@ -175,7 +175,7 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
 test('U8 AI로 일정 고치기: 범위 선택이 먼저 보이고 복사는 바닥에 고정된다', async ({ page }) => {
   await page.goto(`/?workspace=content&review=u8-update-${test.info().project.name}`);
   await createTrip(page);
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('export-counts')).toBeVisible();

@@ -57,7 +57,7 @@ async function pastePlan(page: Page, text: string, mode: 'new' | 'update' = 'new
 }
 
 async function exportedText(page: Page) {
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByTestId('export-counts')).toBeVisible();

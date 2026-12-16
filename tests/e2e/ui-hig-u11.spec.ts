@@ -117,7 +117,7 @@ test('U11 모든 탭과 더보기 하위 화면에서 가로 넘침이 없고 �
   await expectNoHorizontalOverflow(page, '가이드 장소 상세');
 
   // 더보기 하위 화면
-  for (const sub of ['준비', '지도', 'AI로 일정 고치기', '가져오기 기록', '계획 버전', '백업·복원']) {
+  for (const sub of ['준비', '지도', 'AI 도우미', '가져오기 기록', '계획 버전', '백업·복원']) {
     await openMore(page, sub);
     await expectNoHorizontalOverflow(page, `더보기 ${sub}`);
     await page.getByRole('button', { name: /^(‹ 더보기|‹ 돌아가기|더보기로|돌아가기)$/ }).click();

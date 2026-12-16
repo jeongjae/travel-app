@@ -122,9 +122,10 @@ async function seedA(page: Page) {
   await expect(page.getByRole('heading', { name: A_NAME, exact: true, level: 1 })).toBeVisible();
 }
 async function applyMockProposal(page: Page) {
-  await openMore(page, 'AI 시험 도구');
+  await openMore(page, '개발용: 모의 변경안');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
+  await openMore(page, 'AI 도우미');
   // 가져온 A에는 처음부터 미적용 변경안이 있다. 방금 만든 변경안만 적용한다.
   await page
     .locator('article', { hasText: '가상 상황에 따른 변경' })

@@ -76,7 +76,8 @@ import { TimeFields } from './TimeFields';
 import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTime } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
-import { AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
+import { AiResearchPanel, AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
+import { aiApiAvailable } from '../hosting';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
 import './content.css';
 import './journey.css';
@@ -118,7 +119,7 @@ const tripMaterialItems: readonly { tab: Tab; label: string }[] = [
   { tab: '준비', label: '준비' },
   { tab: '지도', label: '지도' },
 ];
-const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI로 일정 고치기' }];
+const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI 도우미' }];
 
 /**
  * 전체 백업을 패키지 입력에 넣었을 때의 안내는 이전 메뉴 이름(`저장소·백업`)을 적는다.
@@ -1591,7 +1592,7 @@ export function ContentApp() {
                         계획 버전
                       </button>
                       <button type="button" onClick={() => openTab('AI 시험 도구')}>
-                        AI 시험 도구
+                        개발용: 모의 변경안
                       </button>
                     </section>
                   </details>
@@ -1997,48 +1998,65 @@ export function ContentApp() {
               </section>
             ) : null}
             {tab === '변경안' && plan ? (
-              <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                ‹ 더보기
-              </button>
-            ) : null}
-            {tab === '변경안' && plan ? (
-              <div className="button-row">
-                <button
-                  type="button"
-                  disabled={historical || meta?.mode !== 'v2'}
-                  onClick={() => {
-                    setExportDate(undefined);
-                    setUpdateExport(true);
-                  }}
-                >
-                  요청서 만들기
+              <section className="more-page ai-helper">
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
-                <button type="button" disabled={historical || meta?.mode !== 'v2'} onClick={() => setPlanPaste(true)}>
-                  AI 결과 붙여넣기
-                </button>
-              </div>
-            ) : null}
-            {tab === '변경안' && plan ? (
-              <ProposalPanel
-                repo={repo}
-                header={header}
-                plan={plan}
-                proposals={proposals}
-                onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
-              />
+                <h2>AI 도우미</h2>
+                <section className="ai-helper-block" aria-label="챗봇으로 일정 고치기">
+                  <h3>챗봇으로 일정 고치기</h3>
+                  <p className="muted">요청서를 챗봇에 붙여 넣고, 받은 답을 다시 붙여 넣습니다.</p>
+                  <div className="button-row">
+                    <button
+                      type="button"
+                      disabled={historical || meta?.mode !== 'v2'}
+                      onClick={() => {
+                        setExportDate(undefined);
+                        setUpdateExport(true);
+                      }}
+                    >
+                      요청서 만들기
+                    </button>
+                    <button
+                      type="button"
+                      disabled={historical || meta?.mode !== 'v2'}
+                      onClick={() => setPlanPaste(true)}
+                    >
+                      AI 결과 붙여넣기
+                    </button>
+                  </div>
+                </section>
+                <section className="ai-helper-block" aria-label="받은 변경안">
+                  <ProposalPanel
+                    repo={repo}
+                    header={header}
+                    plan={plan}
+                    proposals={proposals}
+                    onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                  />
+                </section>
+                {aiApiAvailable ? (
+                  <section className="ai-helper-block" aria-label="앱에서 바로 조사">
+                    <AiResearchPanel
+                      repo={repo}
+                      header={header}
+                      onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                    />
+                  </section>
+                ) : null}
+              </section>
             ) : null}
             {tab === 'AI 시험 도구' && plan ? (
               <section>
                 <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
                   ‹ 더보기
                 </button>
-                <h2>AI 시험 도구</h2>
+                <h2>개발용: 모의 변경안</h2>
                 <AiTestToolsPanel
                   repo={repo}
                   header={header}
                   plan={plan}
-                  proposals={proposals}
-                  onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                  onSaved={() => setNotice('모의 변경안을 저장했습니다. AI 도우미의 받은 변경안에서 검토하세요.')}
                 />
               </section>
             ) : null}

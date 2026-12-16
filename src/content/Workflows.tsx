@@ -16,25 +16,38 @@ import {
   type OperationReview,
 } from './proposal-review';
 const AiPlanner = lazy(() => import('./AiPlanner'));
+/** AI 도우미의 "앱에서 바로 조사": AI 서버로 조사해 변경안 초안을 저장한다. 검토는 같은 화면의 받은 변경안에서 한다. */
+export function AiResearchPanel({
+  repo,
+  header,
+  onSaved,
+}: {
+  repo: ContentRepository;
+  header: TripDataset['header'];
+  onSaved: () => void;
+}) {
+  return (
+    <Suspense fallback={<p>AI 도구를 여는 중입니다.</p>}>
+      <AiPlanner key={header.tripId} repo={repo} header={header} onSaved={onSaved} />
+    </Suspense>
+  );
+}
+
+/** 고급 > 개발용: 모의 변경안. 조사·유료 AI 호출 없이 변경안 저장 흐름만 확인한다. */
 export function AiTestToolsPanel({
   repo,
   header,
   plan,
-  proposals,
   onSaved,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
   plan: PlanVersion;
-  proposals: Proposal[];
   onSaved: () => void;
 }) {
   const [editor, setEditor] = useState(false);
   return (
     <section>
-      <Suspense fallback={<p>AI 도구를 여는 중입니다.</p>}>
-        <AiPlanner key={header.tripId} repo={repo} header={header} onSaved={onSaved} />
-      </Suspense>
       <div className="section-heading">
         <h3>모의 변경안</h3>
         <button disabled={!plan.items.length} onClick={() => setEditor(true)}>
@@ -42,9 +55,9 @@ export function AiTestToolsPanel({
         </button>
       </div>
       <p className="muted">
-        모의 변경안은 조사·유료 AI 호출 없이 저장 흐름을 확인합니다. 확인 후 적용하면 새 계획이 만들어집니다.
+        모의 변경안은 조사·유료 AI 호출 없이 저장 흐름을 확인합니다. 저장한 변경안은 더보기 &gt; AI 도우미의 받은
+        변경안에서 검토·적용합니다.
       </p>
-      <ProposalPanel repo={repo} header={header} plan={plan} proposals={proposals} onSaved={onSaved} embedded />
       {editor ? (
         <MockEditor
           repo={repo}
@@ -67,14 +80,12 @@ export function ProposalPanel({
   plan,
   proposals,
   onSaved,
-  embedded = false,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
   plan: PlanVersion;
   proposals: Proposal[];
   onSaved: () => void;
-  embedded?: boolean;
 }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -84,6 +95,7 @@ export function ProposalPanel({
       latest.set(p.proposalId, p);
     }
   });
+  const pendingCount = [...latest.values()].filter((p) => p.status === 'pending').length;
   async function decide(p: Proposal, decision: 'apply' | 'reject', keep?: Proposal['operations']) {
     const blocked = decision === 'apply' ? applyBlockReason(p) : undefined;
     if (blocked) {
@@ -138,12 +150,8 @@ export function ProposalPanel({
   }
   return (
     <section>
-      {embedded ? null : (
-        <>
-          <h2>AI로 일정 고치기</h2>
-          <p className="muted">AI 연결 안 됨 · 변경안 보기와 거절만 가능</p>
-        </>
-      )}
+      <h3>받은 변경안{pendingCount ? ` (${pendingCount})` : ''}</h3>
+      {latest.size ? null : <p className="muted">아직 받은 변경안이 없습니다.</p>}
       <ErrorText error={error} />
       {[...latest.values()].map((p) => (
         <article className="content-row" key={p.proposalId}>

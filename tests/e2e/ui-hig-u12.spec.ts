@@ -92,7 +92,7 @@ test('U12 문구 정리·고급 메뉴·체험용 여행 바로 열기·토스�
   await expect(page.getByRole('heading', { name: '가져오기 기록', exact: true })).toBeVisible();
   await openMore(page, '계획 버전');
   await expect(page.getByRole('heading', { name: '계획 버전', exact: true })).toBeVisible();
-  await openMore(page, 'AI 시험 도구');
+  await openMore(page, '개발용: 모의 변경안');
   await expect(page.getByRole('button', { name: '모의 변경안 만들기', exact: true })).toBeVisible();
 
   // R2: 예약 카드 한국어 배지와 자세히 접기

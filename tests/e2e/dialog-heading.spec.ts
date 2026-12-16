@@ -96,7 +96,7 @@ test('"AI로 일정 고치기" 범위 선택 단추가 글자 줄 높이 이하�
   await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
   // 저장이 끝나야만 뜨는 장소 단계 창을 기다려 넘긴다(h1은 저장 전부터 있어 기다림이 되지 않는다).
   await skipPlaceStage(page);
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   // 창의 마지막 요소(내보내기 글)가 보인 뒤, 한 번의 evaluate로 단추·글자 줄·닫기를 함께 잰다.

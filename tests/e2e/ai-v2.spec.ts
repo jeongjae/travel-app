@@ -17,7 +17,7 @@ import {
 test.use({ baseURL: e2eWorker.appOrigin });
 
 async function openProposals(page: Page) {
-  await openMore(page, 'AI 시험 도구');
+  await openMore(page, 'AI 도우미');
 }
 
 const shotsDirectory = process.env.UI_D01_SHOTS;
