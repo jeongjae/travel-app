@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openMore, openTripMenu } from './helpers/nav';
 
 /** U8: AI 요청서는 입력부터, 여행 시작 화면은 새 여행이 주 단추, 여행 메뉴는 세 묶음. */
 const capture = Boolean(process.env.U8_CAPTURE);
@@ -20,7 +20,7 @@ async function createTrip(page: Page) {
   await page.getByLabel('여행 이름').fill('가상 U8 여행');
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Seoul');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 U8 여행', exact: true })).toBeVisible();
 }
@@ -89,18 +89,14 @@ test('U8 시작 화면: 새 여행이 주 단추이고 가져오기·복원은 �
   await expect(page.getByLabel('백업 파일 고르기')).toBeVisible();
 });
 
-test('U8 여행 목록: 여행·AI와 함께 묶음과 더보기 > 데이터(백업·복원)', async ({ page }) => {
+test('U8 여행 목록: 상단 여행 목록 시트와 더보기 > 데이터(백업·복원)', async ({ page }) => {
   await page.goto(`/?workspace=content&review=u8-list-${test.info().project.name}`);
   await createTrip(page);
   await openTripMenu(page);
   const library = page.locator('.journey-library');
-  await expect(library.locator('.menu-group-title')).toHaveText(['여행', 'AI와 함께']);
-
-  const tripGroup = library.locator('.menu-group').nth(0);
-  await expect(tripGroup.getByRole('button', { name: '새 여행', exact: true })).toHaveClass(/primary/);
-
-  const aiGroup = library.locator('.menu-group').nth(1);
-  await expect(aiGroup.getByRole('button')).toHaveText(['AI로 계획 만들기', 'AI로 일정 고치기', 'AI 결과 붙여넣기']);
+  await expect(library.getByRole('heading', { name: '여행 목록', exact: true })).toBeVisible();
+  await expect(library.getByRole('button', { name: '새 여행', exact: true })).toHaveClass(/primary/);
+  await expect(library.locator('.trip-item')).toHaveCount(1);
   await shot(page, 'list');
 
   await page
@@ -181,8 +177,8 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
 test('U8 AI로 일정 고치기: 범위 선택이 먼저 보이고 복사는 바닥에 고정된다', async ({ page }) => {
   await page.goto(`/?workspace=content&review=u8-update-${test.info().project.name}`);
   await createTrip(page);
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('export-counts')).toBeVisible();
   const copy = dialog.getByRole('button', { name: '복사', exact: true });

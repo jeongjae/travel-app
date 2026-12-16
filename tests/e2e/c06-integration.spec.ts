@@ -15,6 +15,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -58,7 +59,7 @@ async function openExtra(page: Page, name: string) {
 }
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name }).click();
+  await page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item', { hasText: name }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 const space = (name: string) => `/?workspace=content&review=${name}`;
@@ -137,7 +138,7 @@ async function addAppOnlyContent(page: Page) {
   await page.getByLabel('지역 이름').fill('앱 전용 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '앱 전용 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await page.getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('앱 전용 장소');
   await page.getByLabel('한 줄 요약').fill('앱에서 만든 요약');
@@ -147,7 +148,7 @@ async function addAppOnlyContent(page: Page) {
   await expect(page.getByRole('heading', { name: '앱 전용 장소', exact: true, level: 2 })).toBeVisible();
 }
 async function addAppActivity(page: Page, title: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -188,7 +189,7 @@ async function createB(page: Page) {
   await page.getByLabel('지역 이름').fill('B 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'B 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await page.getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('B 카페');
   await page.getByLabel('한 줄 요약').fill('B 처음 요약');
@@ -259,12 +260,12 @@ async function conflictReviewSnapshot(page: Page, review: string) {
 async function readAppOnly(page: Page) {
   await openTab(page, '가이드');
   await expect(page.getByRole('button', { name: '앱 전용 장소', exact: true })).toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('앱에서 추가한 활동', { exact: false })).toBeVisible();
 }
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
 }
 /** 회고(적용 변경안의 근거)→당시 근거 본문→같은 날짜·버전 회고 복귀. 조회 전후 선택이 같아야 한다. */
@@ -296,7 +297,7 @@ async function evidenceRoundTrip(page: Page) {
   await expect(page.getByRole('button', { name: /^(?!AI로 일정 고치기).*(수정|본문 저장|고치기|정정)/ })).toHaveCount(
     0,
   );
-  await page.getByRole('button', { name: '기록으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
   expect(await selection(page.getByRole('region', { name: '날짜별 회고' }))).toEqual(picked);
 }
 async function selection(retro: ReturnType<Page['getByRole']>) {
@@ -476,7 +477,7 @@ test('가져온 여행 A의 앱 편집·현장 기록은 재가져오기 검토�
   expect(planUnit).toMatchObject({ status: '양쪽 수정 충돌', choice: 'defer' });
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('앱에서 추가한 활동', { exact: false })).toBeVisible();
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toHaveCount(0);
   await readAppOnly(page);
@@ -497,7 +498,7 @@ test('가져온 여행 A의 앱 편집·현장 기록은 재가져오기 검토�
   await page.getByLabel('반영 선택 current-plan 전체').selectOption('remote');
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toBeVisible();
   const afterRemote = await dump(page, source);
   const planCount = (d: Dump) => d.tables.plan_versions.filter((p) => p.tripId === aId).length;

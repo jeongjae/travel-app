@@ -61,7 +61,7 @@ async function seedLongTrip(page: Page, review: string) {
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Seoul');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
 
@@ -115,7 +115,7 @@ test('U11 모든 탭과 더보기 하위 화면에서 가로 넘침이 없고 �
   for (const sub of ['예약·할 일', '지도', '회화', 'AI로 일정 고치기', '가져오기 기록', '계획 버전', '백업·복원']) {
     await openMore(page, sub);
     await expectNoHorizontalOverflow(page, `더보기 ${sub}`);
-    await page.getByRole('button', { name: /^(더보기로|돌아가기)$/ }).click();
+    await page.getByRole('button', { name: /^(‹ 더보기|‹ 돌아가기|더보기로|돌아가기)$/ }).click();
   }
 
   // 입력칸 계산된 font-size >= 16px (방문 기록 모달 + 활동 추가 모달)

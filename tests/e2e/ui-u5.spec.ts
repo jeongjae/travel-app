@@ -29,7 +29,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -72,7 +72,7 @@ test('백업하면 더보기와 백업·복원에 오늘 날짜가 보이고 다
   await page.getByText('기기 상태', { exact: true }).click();
   await shot(page, 'troubleshooting');
 
-  await page.getByRole('button', { name: '더보기로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 더보기', exact: true }).click();
   await expect(more.getByText(today, { exact: true })).toBeVisible();
   await shot(page, 'more-groups');
   await page.reload();
@@ -88,6 +88,6 @@ test('백업하면 더보기와 백업·복원에 오늘 날짜가 보이고 다
   await shot(page, 'restore-preview');
   await page.getByRole('button', { name: '취소', exact: true }).click();
   await expect(page.getByLabel('백업 파일 고르기')).toBeVisible();
-  await page.getByRole('button', { name: '돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 돌아가기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
 });

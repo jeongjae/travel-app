@@ -6,7 +6,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
 import { planDayPhotos } from '../../src/content/day-photos';
-import { guideMenu, openMore, selectDayByDate } from './helpers/nav';
+import { ensureDayView, guideMenu, openMore, selectDayByDate } from './helpers/nav';
 
 /**
  * C-15 파리 여행 읽기 화면 정리. 가상 표본만 쓴다. 저장값은 그대로이고 화면 표시만 바뀐다.
@@ -161,6 +161,7 @@ async function importSynthetic(page: Page, name: string) {
 test('Q1 여행 메모 대화상자 제목은 줄인 여행 이름을 쓴다', async ({ page }) => {
   await importSynthetic(page, 'c15-memo');
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('가상 대표 구간 (43일)');
@@ -208,14 +209,15 @@ test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 �
   await source.locator('summary').click();
   await expect(source.getByText('slug: region-2')).toBeVisible();
   // 위·아래에 돌아가기가 있다.
-  await expect(page.getByRole('button', { name: '회화로', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: '‹ 준비', exact: true })).toHaveCount(2);
   await shot(page, 'q2-detail');
-  await page.getByRole('button', { name: '회화로', exact: true }).last().click();
+  await page.getByRole('button', { name: '‹ 준비', exact: true }).last().click();
   await expect(page.getByRole('heading', { name: '회화', level: 2 })).toBeVisible();
 });
 
 test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 날은 사진 영역이 없다', async ({ page }) => {
   await importSynthetic(page, 'c15-photo');
+  await ensureDayView(page);
   await expect(page.locator('.day-cover')).toContainText('가상 장소 1');
   await expect(page.locator('.day-cover img')).toBeVisible();
   // 대표 사진은 활동 목록 위에 있다.

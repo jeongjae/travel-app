@@ -107,7 +107,7 @@ test('U12 문구 정리·고급 메뉴·체험용 여행 바로 열기·토스�
   // F2~F5: 기록/회고 문구 정리
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '기록', exact: true }).click();
   await expect(page.getByRole('heading', { name: '기록', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByText('보기 전용', { exact: true })).toBeVisible();
   await expect(page.getByLabel('회고 계획 버전')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '변경 이유·근거' })).toHaveCount(0);

@@ -46,7 +46,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -94,7 +94,7 @@ test('R3 회고: 읽기 전용 안내가 한 줄로 보인다', async ({ page })
   await page.goto(space('u4-retro'));
   await createTrip(page, '가상 회고 여행');
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
   await expect(retro.getByText('보기 전용', { exact: true })).toBeVisible();
   await expect(retro.getByText('ⓘ')).toHaveCount(0);
@@ -105,7 +105,7 @@ test('R5 가이드: 사진이 있는 장소 행에는 작은 썸네일이 있다
   page,
 }) => {
   await page.goto(space('u4-thumb'));
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
   const dataset = await pilotTrip(true);
   const places = dataset.contents.filter((content) => content.kind === 'place');
   const withPhoto = places[0];

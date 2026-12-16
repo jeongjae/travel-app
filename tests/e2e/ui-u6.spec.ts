@@ -45,7 +45,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill(FIRST);
   await page.getByLabel('종료 날짜').fill(THIRD);
-  await page.getByLabel('시간대', { exact: false }).fill('Europe/Paris');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Europe/Paris');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -67,7 +67,7 @@ async function addActivity(page: Page, activity: Activity) {
 }
 
 async function addLeg(page: Page, from: string, to: string, mode: string, duration: string) {
-  await page.getByRole('button', { name: '이동 추가', exact: true }).click();
+  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('출발 활동').selectOption({ label: from });
   await dialog.getByLabel('도착 활동').selectOption({ label: to });
@@ -167,6 +167,8 @@ test('고른 날짜와 켜 둔 화면은 바뀌지 않고, 과거 계획과 여�
 
   await page.clock.setFixedTime(new Date('2032-05-20T08:00:00Z'));
   await page.reload();
+  await expect(page.getByText('D-12', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '첫째 날 보기', exact: true }).click();
   await expect.poll(() => currentDate(page)).toBe(FIRST);
   await expect(nextCard(page)).toHaveCount(0);
 });

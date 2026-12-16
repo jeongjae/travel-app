@@ -301,7 +301,7 @@ export function GuideDetail({
               ? guideDisplayTitle(owner.payload.title, guideRegion(owner, regions))
               : owner.entityId}
         </h2>
-        {editActions.length ? <ActionMenu label="편집" caption="⋯ 편집" actions={editActions} /> : null}
+        {editActions.length ? <ActionMenu label="편집" actions={editActions} /> : null}
       </div>
       <p className="muted">{context ? '당시 고정 내용' : '현재 내용'}</p>
       {owner.kind === 'place' ? (

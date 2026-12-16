@@ -55,13 +55,15 @@ import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
 import { DayBookings, DayLead, DayStrip, JourneyIcon, journeyTabs, MapLink, ScheduleOverview } from './Journey';
 import {
-  dayRegionText,
+  clockLabel,
+  daysUntilDate,
   isAdjacentLeg,
   legSummary,
   planTimeLabel,
   todayDayId,
   tripDateAt,
   tripDateChanged,
+  tripPostSummary,
 } from './today-view';
 import { reviewWorkspace, workspaceUrl } from '../storage/workspace-name';
 import { GuideList } from './GuideList';
@@ -137,9 +139,14 @@ async function readPackageFile(blob: Blob) {
   }
 }
 export function ContentApp() {
-  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<TripDataset['header'] | null>(null);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
   const [addDayOpen, setAddDayOpen] = useState(false);
+  const [scheduleDayOpen, setScheduleDayOpen] = useState(false);
+  const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [bookingHighlightId, setBookingHighlightId] = useState('');
+  const timelineListRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
@@ -395,13 +402,27 @@ export function ContentApp() {
     );
     return withRecords.toSorted()[0] ?? dates[0] ?? trip.header.startDate;
   }
-  const tripEnded = header !== undefined && header.endDate < new Date().toLocaleDateString('sv-SE');
+  useEffect(() => {
+    if (!bookingHighlightId || tab !== '예약·할 일') {
+      return;
+    }
+    document.querySelector(`[data-booking-id="${bookingHighlightId}"]`)?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [bookingHighlightId, tab]);
   const todayTripDate = header ? tripDateAt(header, Temporal.Now.instant(), Temporal.Now.timeZoneId()) : undefined;
-  const duringTrip =
-    header !== undefined &&
-    todayTripDate !== undefined &&
-    header.startDate <= todayTripDate &&
-    todayTripDate <= header.endDate;
+  const deviceTodayDate = new Date().toLocaleDateString('sv-SE');
+  const tripEnded = header !== undefined && todayTripDate !== undefined && header.endDate < todayTripDate;
+  const tripPhase: 'before' | 'during' | 'after' | 'none' =
+    !header || !todayTripDate
+      ? 'none'
+      : todayTripDate < header.startDate
+        ? 'before'
+        : todayTripDate > header.endDate
+          ? 'after'
+          : 'during';
+  const duringTrip = tripPhase === 'during';
   const todayBackupPrompt = duringTrip
     ? staleBackupNotice(readLastBackup(browserStorage(), location.search), new Date())
     : undefined;
@@ -411,12 +432,26 @@ export function ContentApp() {
     setRecordContext(undefined);
     setBackTrail([]);
     setRetroOpen(false);
+    setScheduleDayOpen(false);
+    setOrderDraft(null);
+    setDragIndex(null);
+    setBookingHighlightId('');
     setTripMenu(false);
     window.scrollTo(0, 0);
   }
   function openDay(id: string) {
-    openTab('일정');
     setDayId(id);
+    setOrderDraft(null);
+    setDragIndex(null);
+    if (tab !== '일정' && tab !== '전체 일정') {
+      openTab('전체 일정');
+      setScheduleDayOpen(true);
+    }
+  }
+  function openScheduleDay(id: string) {
+    openTab('전체 일정');
+    setDayId(id);
+    setScheduleDayOpen(true);
   }
   async function action(fn: () => Promise<unknown>, message = '저장했습니다.') {
     setError('');
@@ -430,7 +465,51 @@ export function ContentApp() {
       setBusy(false);
     }
   }
-  /** 같은 날 이웃 항목과 순서를 맞바꾼다. 새 계획 버전 하나로 저장하며 이전 버전은 그대로다. */
+  async function saveOrderDraft() {
+    if (!plan || !header || !orderDraft) {
+      return;
+    }
+    const targetOrders = dayItems.map((i) => i.order);
+    const operations = orderDraft.flatMap((item, idx) => {
+      const nextOrder = targetOrders[idx];
+      return nextOrder !== undefined && item.order !== nextOrder
+        ? [{ type: 'upsert-item' as const, item: { ...item, order: nextOrder } }]
+        : [];
+    });
+    if (!operations.length) {
+      setOrderDraft(null);
+      setDragIndex(null);
+      return;
+    }
+    await action(
+      () =>
+        repo.execute(
+          command(
+            header.tripId,
+            'ChangePlan',
+            { currentPlanVersionId: plan.planVersionId, operations, reason: '사용자가 일정 순서 변경' },
+            header.domainRevision,
+          ),
+        ),
+      '일정 순서를 바꿨습니다.',
+    );
+    setOrderDraft(null);
+    setDragIndex(null);
+  }
+  function moveDraftIndex(from: number, to: number) {
+    setOrderDraft((current) => {
+      if (!current || to < 0 || to >= current.length || from === to) {
+        return current;
+      }
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      if (moved) {
+        next.splice(to, 0, moved);
+      }
+      return next;
+    });
+    setDragIndex(to);
+  }
   async function moveItem(item: PlanVersion['items'][number], offset: -1 | 1) {
     const neighbor = dayItems[dayItems.findIndex((i) => i.activityId === item.activityId) + offset];
     if (!plan || !header || !neighbor) {
@@ -485,6 +564,10 @@ export function ContentApp() {
     setRetroDate('');
     setRetroPlanId('');
     setDayId('');
+    setScheduleDayOpen(false);
+    setOrderDraft(null);
+    setDragIndex(null);
+    setBookingHighlightId('');
     setOpenedAt(Temporal.Now.instant());
     setSearch('');
     setTab('일정');
@@ -734,50 +817,69 @@ export function ContentApp() {
       </header>
       {loadedHeaders !== undefined && tripMenu && header ? (
         <section className="journey-library" id="trip-library" aria-label="여행 전환·새 여행">
-          <p className="muted">
-            {header.startDate} — {header.endDate} · 이 브라우저에 저장됨
-          </p>
+          <div className="trip-library-head">
+            <h2>여행 목록</h2>
+            <button
+              type="button"
+              className="primary trip-add-button"
+              aria-label="새 여행"
+              onClick={() => setNewTrip(true)}
+              disabled={meta?.mode !== 'v2'}
+            >
+              +
+            </button>
+          </div>
           {tripDisplayName(header.name) !== header.name ? <p className="trip-full-name">{header.name}</p> : null}
-          <nav className="trip-list" aria-label="여행 선택">
-            {headers.map((h) => (
-              <button
-                className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
-                key={h.tripId}
-                title={h.name}
-                onClick={() => select(h.tripId)}
-              >
-                {tripDisplayName(h.name)}
-              </button>
-            ))}
+          <nav className="trip-list-groups" aria-label="여행 선택">
+            {(
+              [
+                {
+                  key: 'ongoing',
+                  label: '진행 중',
+                  items: headers.filter((h) => h.startDate <= deviceTodayDate && deviceTodayDate <= h.endDate),
+                },
+                {
+                  key: 'upcoming',
+                  label: '다가오는',
+                  items: headers.filter((h) => h.startDate > deviceTodayDate),
+                },
+                {
+                  key: 'past',
+                  label: '지난 여행',
+                  items: headers.filter((h) => h.endDate < deviceTodayDate),
+                },
+              ] as const
+            )
+              .filter((group) => group.items.length > 0)
+              .map((group) => (
+                <div className="trip-group" key={group.key}>
+                  <h3 className="menu-group-title">{group.label}</h3>
+                  {group.items.map((h) => (
+                    <div className="trip-row" key={h.tripId}>
+                      <button
+                        type="button"
+                        className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
+                        title={h.name}
+                        onClick={() => select(h.tripId)}
+                      >
+                        <span className="trip-item-name">{tripDisplayName(h.name)}</span>
+                        <span className="trip-item-dates">
+                          {h.startDate} ~ {h.endDate}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="menu-toggle trip-info-btn"
+                        aria-label={`${tripDisplayName(h.name)} 정보`}
+                        onClick={() => setRenameTarget(h)}
+                      >
+                        <span aria-hidden="true">⋯</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
           </nav>
-          <div className="menu-group">
-            <h2 className="menu-group-title">여행</h2>
-            <div className="button-row start-buttons">
-              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
-                새 여행
-              </button>
-            </div>
-          </div>
-          <div className="menu-group">
-            <h2 className="menu-group-title">AI와 함께</h2>
-            <div className="sidebar-actions">
-              <button onClick={() => setPlanBrief(true)}>AI로 계획 만들기</button>
-              {!planId ? (
-                <button
-                  onClick={() => {
-                    setExportDate(undefined);
-                    setUpdateExport(true);
-                  }}
-                  disabled={meta?.mode !== 'v2'}
-                >
-                  AI로 일정 고치기
-                </button>
-              ) : null}
-              <button onClick={() => setPlanPaste(true)} disabled={meta?.mode !== 'v2'}>
-                AI 결과 붙여넣기
-              </button>
-            </div>
-          </div>
         </section>
       ) : null}
       <main className="main" id="content-main">
@@ -818,7 +920,7 @@ export function ContentApp() {
             <Recovery
               repo={repo}
               tripId={tripId}
-              backLabel={header ? '더보기로' : '돌아가기'}
+              backLabel={header ? '‹ 더보기' : '‹ 돌아가기'}
               onBack={() => openTab(header ? '더보기' : '일정')}
             />
           </Suspense>
@@ -859,307 +961,544 @@ export function ContentApp() {
         ) : (
           <>
             {historical ? <p className="notice">과거 계획 · 당시 콘텐츠를 고정해 조회합니다.</p> : null}
-            {tab === '전체 일정' && plan ? (
-              <ScheduleOverview plan={plan} onSelect={openDay} regionName={regionName} />
-            ) : null}
-            {tab === '일정' && plan ? (
-              <section className="day-page">
-                {tripEnded ? (
-                  <p className="notice">
-                    여행이 끝났습니다.{' '}
-                    <button
-                      onClick={() => {
-                        openTab('실제 기록');
-                        setRetroOpen(true);
-                      }}
-                    >
-                      회고
-                    </button>
-                  </p>
-                ) : null}
-                <DayStrip plan={plan} dayId={activeDay?.dayId} onSelect={openDay} />
-                {activeDay ? (
-                  <DayLead
-                    day={activeDay}
-                    dayNumber={plan.days.toSorted((a, b) => a.ordinal - b.ordinal).indexOf(activeDay) + 1}
-                    items={dayItems}
-                    legs={plan.legs}
-                    catalog={catalog}
-                    regionText={dayRegionText(
-                      activeDay.regionIds.map(regionName),
-                      activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : undefined,
-                    )}
-                    recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
-                    busy={busy}
-                    onVisit={(item) => void quickVisit(item)}
-                    stays={plan.stays
-                      .filter(
-                        (stay) =>
-                          stay.time.start.date &&
-                          stay.time.start.date <= activeDay.date &&
-                          (!stay.time.end?.date || activeDay.date < stay.time.end.date),
-                      )
-                      .map((stay) => (
-                        <p key={stay.stayId} className="day-stay">
-                          숙박: {stay.baseText}
-                          {stayClock(stay.time.start)}
-                          <button
-                            className="text-button"
-                            aria-label={`${stay.baseText} 수정`}
-                            disabled={historical}
-                            onClick={() => setStayEditor({ header: { ...header }, plan, stay })}
-                          >
-                            수정
-                          </button>
-                        </p>
-                      ))}
-                    onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
-                  />
-                ) : null}
-                {activeDay ? (
-                  <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
-                ) : null}
-                <div className="day-toolbar">
-                  <button onClick={() => void record('unplanned')}>예정 외 기록</button>
-                  <ActionMenu
-                    label="이 날 메뉴"
-                    caption="이 날 ⋯"
-                    actions={[
-                      {
-                        label: '활동 추가',
-                        disabled: historical,
-                        onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay?.dayId }),
-                      },
-                      {
-                        label: 'AI로 일정 고치기',
-                        disabled: historical || meta?.mode !== 'v2',
-                        onSelect: () => {
-                          setExportDate(activeDay?.date);
-                          setUpdateExport(true);
-                        },
-                      },
-                      {
-                        label: 'AI 결과 붙여넣기',
-                        disabled: historical || meta?.mode !== 'v2',
-                        onSelect: () => setPlanPaste(true),
-                      },
-                      {
-                        label: '날짜 정보 수정',
-                        disabled: historical || !activeDay,
-                        onSelect: () => setDayInfoOpen(true),
-                      },
-                      {
-                        label: '날짜 더하기',
-                        disabled: historical || !activeDay,
-                        onSelect: () => setAddDayOpen(true),
-                      },
-                    ]}
-                  />
-                </div>
-                <div className="day-timeline">
-                  {dayItems.map((i) => {
-                    const placeId = i.placeLinks[0]?.placeId;
-                    const placeName =
-                      catalog.find(
-                        (c): c is Extract<ContentRevision, { kind: 'place' }> =>
-                          c.kind === 'place' && c.entityId === placeId,
-                      )?.payload.name ?? placeId;
-                    return (
-                      <Fragment key={i.activityId}>
-                        {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
-                        <article className="content-row timeline-stop">
-                          <p className="timeline-time" title={timeLabel(i.time.start)}>
-                            {planTimeLabel(i.time)}
-                          </p>
-                          {(() => {
-                            const category = visibleActivityCategory(i.category);
-                            return category ? <p className="muted activity-category">{category}</p> : null;
-                          })()}
-                          <h3>{i.title}</h3>
-                          {(() => {
-                            const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
-                            const visitId = i.placeLinks.find((link) => link.relation === 'visit')?.placeId;
-                            const photoLabel =
-                              activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
-                            return photo ? (
-                              <figure className="activity-photo">
-                                <AssetImage
-                                  repo={repo}
-                                  tripId={header.tripId}
-                                  assetId={photo.assetId}
-                                  context={context}
-                                  alt={photoLabel}
-                                  className="activity-thumb"
-                                  hideWhenMissing
-                                />
-                                <figcaption>{photoLabel}</figcaption>
-                              </figure>
-                            ) : null;
-                          })()}
-                          <RecordBadge record={dayRecords?.byActivity.get(i.activityId)} planDate={activeDay?.date} />
-                          <p>{i.summary}</p>
-                          {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
-                          {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
-                          {i.executionNote ? <p>{i.executionNote}</p> : null}
-                          {i.executionMarkers.map((marker, index) => (
-                            <p key={index} className="muted">
-                              {marker.label} · {marker.detail}
-                            </p>
-                          ))}
-                          {i.optional ? <p className="muted">선택 활동</p> : null}
-                          {i.officialUrl ? (
-                            <a href={i.officialUrl} target="_blank" rel="noreferrer">
-                              공식 안내
-                            </a>
-                          ) : null}
-                          <div className="button-row activity-actions">
-                            <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
-                              방문 기록
-                            </button>
-                            {placeId ? (
-                              <button
-                                aria-label={`장소 안내 · ${placeName}`}
-                                data-return={`activity-${i.activityId}`}
-                                onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
-                              >
-                                장소
-                              </button>
-                            ) : null}
-                            <ActionMenu
-                              label={`${i.title} 더보기 메뉴`}
-                              actions={[
-                                { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
-                                {
-                                  label: '일정 수정',
-                                  disabled: historical,
-                                  onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
-                                },
-                                {
-                                  label: '위로',
-                                  ariaLabel: `${i.title} 위로`,
-                                  disabled: historical || busy || i.activityId === dayItems[0]?.activityId,
-                                  onSelect: () => void moveItem(i, -1),
-                                },
-                                {
-                                  label: '아래로',
-                                  ariaLabel: `${i.title} 아래로`,
-                                  disabled: historical || busy || i.activityId === dayItems.at(-1)?.activityId,
-                                  onSelect: () => void moveItem(i, 1),
-                                },
-                                {
-                                  label: '메모',
-                                  onSelect: () =>
-                                    setNoteTarget({
-                                      header: { ...header },
-                                      label: i.title,
-                                      ref: {
-                                        tripId: header.tripId,
-                                        targetKind: 'activity',
-                                        entityId: i.activityId,
-                                        planVersionId: plan.planVersionId,
-                                      },
-                                    }),
-                                },
-                                {
-                                  label: '일정에서 제거',
-                                  danger: true,
-                                  disabled: historical || busy,
-                                  onSelect: () => setRemoveTarget(i),
-                                },
-                              ]}
+            {(() => {
+              const renderDayView = (showBackToSchedule: boolean) => {
+                if (!plan || !activeDay) {
+                  return null;
+                }
+                const dayNum = plan.days.toSorted((a, b) => a.ordinal - b.ordinal).indexOf(activeDay) + 1;
+                const dayRegionNames = [...new Set(activeDay.regionIds.map(regionName).filter(Boolean))];
+                const cityFallback =
+                  !dayRegionNames.length && activeDay.cityText && activeDay.cityText !== activeDay.title
+                    ? activeDay.cityText
+                    : '';
+                const headingRegion = dayRegionNames.join(', ') || cityFallback || undefined;
+                const overnightName = activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : '';
+                const extraOvernight = headingRegion
+                  ? overnightName
+                    ? overnightName !== headingRegion
+                      ? overnightName
+                      : undefined
+                    : '없음'
+                  : overnightName || undefined;
+                return (
+                  <section className="day-page">
+                    {showBackToSchedule ? (
+                      <button
+                        type="button"
+                        className="back-to-more back-link"
+                        onClick={() => setScheduleDayOpen(false)}
+                      >
+                        ‹ 일정
+                      </button>
+                    ) : null}
+                    {tripEnded ? (
+                      <p className="notice single-line-banner">
+                        여행이 끝났습니다 ·{' '}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            openTab('실제 기록');
+                            setRetroOpen(true);
+                          }}
+                        >
+                          회고
+                        </button>
+                      </p>
+                    ) : null}
+                    <DayStrip plan={plan} dayId={activeDay.dayId} onSelect={openDay} />
+                    <DayLead
+                      day={activeDay}
+                      dayNumber={dayNum}
+                      items={dayItems}
+                      legs={plan.legs}
+                      catalog={catalog}
+                      headingRegion={headingRegion}
+                      overnightRegion={extraOvernight}
+                      recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
+                      busy={busy}
+                      onVisit={(item) => void quickVisit(item)}
+                      onAddActivity={
+                        historical
+                          ? undefined
+                          : () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId })
+                      }
+                      stays={plan.stays
+                        .filter(
+                          (stay) =>
+                            stay.time.start.date &&
+                            stay.time.start.date <= activeDay.date &&
+                            (!stay.time.end?.date || activeDay.date < stay.time.end.date),
+                        )
+                        .map((stay) => (
+                          <p key={stay.stayId} className="day-stay">
+                            숙박: {stay.baseText}
+                            {stayClock(stay.time.start)}
+                            <button
+                              className="text-button"
+                              aria-label={`${stay.baseText} 수정`}
+                              disabled={historical}
+                              onClick={() => setStayEditor({ header: { ...header }, plan, stay })}
                             >
-                              <MapLink
-                                target={catalog.find(
-                                  (content) => content.kind === 'map-target' && content.entityId === i.mapTargetId,
-                                )}
-                              />
-                            </ActionMenu>
-                          </div>
-                          <SavedNotes
-                            notes={notesForTarget(records, {
-                              tripId: header.tripId,
-                              targetKind: 'activity',
-                              entityId: i.activityId,
-                            })}
+                              수정
+                            </button>
+                          </p>
+                        ))}
+                      onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
+                    />
+                    <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
+                    <div className="day-toolbar">
+                      {orderDraft ? (
+                        <div className="button-row">
+                          <button
+                            type="button"
+                            className="primary"
+                            disabled={busy}
+                            onClick={() => void saveOrderDraft()}
+                          >
+                            완료
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOrderDraft(null);
+                              setDragIndex(null);
+                            }}
+                          >
+                            취소
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          {!historical && dayItems.length > 1 ? (
+                            <button type="button" onClick={() => setOrderDraft([...dayItems])}>
+                              편집
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <ActionMenu
+                            label="이 날 메뉴"
+                            actions={[
+                              {
+                                label: '날짜 정보 수정',
+                                disabled: historical,
+                                onSelect: () => setDayInfoOpen(true),
+                              },
+                              {
+                                label: '날짜 더하기',
+                                disabled: historical,
+                                onSelect: () => setAddDayOpen(true),
+                              },
+                              {
+                                label: 'AI로 일정 고치기',
+                                disabled: historical || meta?.mode !== 'v2',
+                                onSelect: () => {
+                                  setExportDate(activeDay.date);
+                                  setUpdateExport(true);
+                                },
+                              },
+                            ]}
                           />
-                          {plan.legs
-                            .filter((leg) => leg.dayId === activeDay?.dayId && leg.fromActivityId === i.activityId)
-                            .map((leg) => {
-                              const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
-                              return (
-                                <div className="timeline-leg" key={leg.legId}>
-                                  {isAdjacentLeg(leg, dayItems) ? (
-                                    <p>
-                                      <span aria-hidden="true">↓ </span>
-                                      <span className="sr-only">다음 활동까지 </span>
-                                      {legSummary(leg)}
-                                    </p>
-                                  ) : (
-                                    <p>
-                                      이동 {label} · {legSummary(leg)}
-                                    </p>
-                                  )}
-                                  <MapLink
-                                    target={catalog.find(
-                                      (content) =>
-                                        content.kind === 'map-target' && content.entityId === leg.mapTargetId,
-                                    )}
+                        </>
+                      )}
+                    </div>
+                    <div className="day-timeline" ref={timelineListRef}>
+                      {orderDraft ? (
+                        orderDraft.map((item, idx) => (
+                          <article
+                            key={item.activityId}
+                            data-order-item={item.activityId}
+                            className={`content-row drag-order-item${dragIndex === idx ? ' dragging' : ''}`}
+                            onPointerMove={(e) => {
+                              if (dragIndex === null || !timelineListRef.current) {
+                                return;
+                              }
+                              const rows = [
+                                ...timelineListRef.current.querySelectorAll<HTMLElement>('[data-order-item]'),
+                              ];
+                              const targetIdx = rows.findIndex((row) => {
+                                const rect = row.getBoundingClientRect();
+                                return e.clientY >= rect.top && e.clientY <= rect.bottom;
+                              });
+                              if (targetIdx >= 0 && targetIdx !== dragIndex) {
+                                moveDraftIndex(dragIndex, targetIdx);
+                              }
+                            }}
+                            onPointerUp={() => setDragIndex(null)}
+                            onPointerCancel={() => setDragIndex(null)}
+                          >
+                            <button
+                              type="button"
+                              className="drag-handle"
+                              aria-label={`${item.title} 순서 끌기`}
+                              onPointerDown={(e) => {
+                                e.currentTarget.setPointerCapture(e.pointerId);
+                                setDragIndex(idx);
+                              }}
+                            >
+                              ≡
+                            </button>
+                            <div className="drag-item-info">
+                              <strong>{item.title}</strong>
+                              <span className="muted">{planTimeLabel(item.time)}</span>
+                            </div>
+                            <div className="drag-step-buttons">
+                              <button
+                                type="button"
+                                aria-label={`${item.title} 위로`}
+                                disabled={idx === 0}
+                                onClick={() => moveDraftIndex(idx, idx - 1)}
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`${item.title} 아래로`}
+                                disabled={idx === orderDraft.length - 1}
+                                onClick={() => moveDraftIndex(idx, idx + 1)}
+                              >
+                                ▼
+                              </button>
+                            </div>
+                          </article>
+                        ))
+                      ) : (
+                        <>
+                          {dayItems.map((i) => {
+                            const placeId = i.placeLinks[0]?.placeId;
+                            const placeName =
+                              catalog.find(
+                                (c): c is Extract<ContentRevision, { kind: 'place' }> =>
+                                  c.kind === 'place' && c.entityId === placeId,
+                              )?.payload.name ?? placeId;
+                            return (
+                              <Fragment key={i.activityId}>
+                                {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
+                                <article className="content-row timeline-stop">
+                                  <p className="timeline-time" title={timeLabel(i.time.start)}>
+                                    {planTimeLabel(i.time)}
+                                  </p>
+                                  {(() => {
+                                    const category = visibleActivityCategory(i.category);
+                                    return category ? <p className="muted activity-category">{category}</p> : null;
+                                  })()}
+                                  <h3>{i.title}</h3>
+                                  {(() => {
+                                    const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
+                                    const visitId = i.placeLinks.find((link) => link.relation === 'visit')?.placeId;
+                                    const photoLabel =
+                                      activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
+                                    return photo ? (
+                                      <figure className="activity-photo">
+                                        <AssetImage
+                                          repo={repo}
+                                          tripId={header.tripId}
+                                          assetId={photo.assetId}
+                                          context={context}
+                                          alt={photoLabel}
+                                          className="activity-thumb"
+                                          hideWhenMissing
+                                        />
+                                        <figcaption>{photoLabel}</figcaption>
+                                      </figure>
+                                    ) : null;
+                                  })()}
+                                  <RecordBadge
+                                    record={dayRecords?.byActivity.get(i.activityId)}
+                                    planDate={activeDay.date}
                                   />
-                                  <ActionMenu
-                                    label={`이동 ${label} 메뉴`}
-                                    actions={[
-                                      {
-                                        label: '수정',
-                                        ariaLabel: `이동 ${label} 수정`,
-                                        disabled: historical,
-                                        onSelect: () =>
-                                          setLegEditor({ header: { ...header }, plan, dayId: leg.dayId, leg }),
-                                      },
-                                    ]}
+                                  <p>{i.summary}</p>
+                                  {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
+                                  {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
+                                  {i.executionNote ? <p>{i.executionNote}</p> : null}
+                                  {i.executionMarkers.map((marker, index) => (
+                                    <p key={index} className="muted">
+                                      {marker.label} · {marker.detail}
+                                    </p>
+                                  ))}
+                                  {i.optional ? <p className="muted">선택 활동</p> : null}
+                                  {i.officialUrl ? (
+                                    <a href={i.officialUrl} target="_blank" rel="noreferrer">
+                                      공식 안내
+                                    </a>
+                                  ) : null}
+                                  <div className="button-row activity-actions">
+                                    <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
+                                      방문 기록
+                                    </button>
+                                    {placeId ? (
+                                      <button
+                                        aria-label={`장소 안내 · ${placeName}`}
+                                        data-return={`activity-${i.activityId}`}
+                                        onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
+                                      >
+                                        장소
+                                      </button>
+                                    ) : null}
+                                    <ActionMenu
+                                      label={`${i.title} 더보기 메뉴`}
+                                      actions={[
+                                        { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
+                                        {
+                                          label: '일정 수정',
+                                          disabled: historical,
+                                          onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
+                                        },
+                                        {
+                                          label: '위로',
+                                          ariaLabel: `${i.title} 위로`,
+                                          disabled: historical || busy || i.activityId === dayItems[0]?.activityId,
+                                          onSelect: () => void moveItem(i, -1),
+                                        },
+                                        {
+                                          label: '아래로',
+                                          ariaLabel: `${i.title} 아래로`,
+                                          disabled: historical || busy || i.activityId === dayItems.at(-1)?.activityId,
+                                          onSelect: () => void moveItem(i, 1),
+                                        },
+                                        {
+                                          label: '메모',
+                                          onSelect: () =>
+                                            setNoteTarget({
+                                              header: { ...header },
+                                              label: i.title,
+                                              ref: {
+                                                tripId: header.tripId,
+                                                targetKind: 'activity',
+                                                entityId: i.activityId,
+                                                planVersionId: plan.planVersionId,
+                                              },
+                                            }),
+                                        },
+                                        {
+                                          label: '일정에서 제거',
+                                          danger: true,
+                                          disabled: historical || busy,
+                                          onSelect: () => setRemoveTarget(i),
+                                        },
+                                      ]}
+                                    >
+                                      <MapLink
+                                        target={catalog.find(
+                                          (content) =>
+                                            content.kind === 'map-target' && content.entityId === i.mapTargetId,
+                                        )}
+                                      />
+                                    </ActionMenu>
+                                  </div>
+                                  <SavedNotes
+                                    notes={notesForTarget(records, {
+                                      tripId: header.tripId,
+                                      targetKind: 'activity',
+                                      entityId: i.activityId,
+                                    })}
                                   />
-                                </div>
-                              );
-                            })}
+                                  {plan.legs
+                                    .filter(
+                                      (leg) => leg.dayId === activeDay.dayId && leg.fromActivityId === i.activityId,
+                                    )
+                                    .map((leg) => {
+                                      const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
+                                      return (
+                                        <div className="timeline-leg" key={leg.legId}>
+                                          {isAdjacentLeg(leg, dayItems) ? (
+                                            <p>
+                                              <span aria-hidden="true">↓ </span>
+                                              <span className="sr-only">다음 활동까지 </span>
+                                              {legSummary(leg)}
+                                            </p>
+                                          ) : (
+                                            <p>
+                                              이동 {label} · {legSummary(leg)}
+                                            </p>
+                                          )}
+                                          <MapLink
+                                            target={catalog.find(
+                                              (content) =>
+                                                content.kind === 'map-target' && content.entityId === leg.mapTargetId,
+                                            )}
+                                          />
+                                          <ActionMenu
+                                            label={`이동 ${label} 메뉴`}
+                                            actions={[
+                                              {
+                                                label: '수정',
+                                                ariaLabel: `이동 ${label} 수정`,
+                                                disabled: historical,
+                                                onSelect: () =>
+                                                  setLegEditor({ header: { ...header }, plan, dayId: leg.dayId, leg }),
+                                              },
+                                            ]}
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                </article>
+                              </Fragment>
+                            );
+                          })}
+                          {timelinePlacement.trailing.map(renderRecordCard)}
+                        </>
+                      )}
+                    </div>
+                    <DayBookings
+                      items={dayItems}
+                      onSelectBooking={(bid) => {
+                        openTab('예약·할 일');
+                        setBookingHighlightId(bid);
+                      }}
+                    />
+                    <DayDetails
+                      repo={repo}
+                      day={activeDay}
+                      context={context}
+                      onNavigate={(kind, id) => navigate(kind, id, `day-guide-${id}`)}
+                    />
+                    <div className="button-row stay-leg-actions day-add-actions" role="group" aria-label="일정 추가">
+                      <button
+                        type="button"
+                        disabled={historical}
+                        onClick={() => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId })}
+                      >
+                        + 활동
+                      </button>
+                      <button
+                        type="button"
+                        disabled={historical}
+                        onClick={() => setStayEditor({ header: { ...header }, plan, date: activeDay.date })}
+                      >
+                        + 숙박
+                      </button>
+                      <button
+                        type="button"
+                        disabled={historical || dayItems.length < 2}
+                        onClick={() => setLegEditor({ header: { ...header }, plan, dayId: activeDay.dayId })}
+                      >
+                        + 이동
+                      </button>
+                      {duringTrip ? (
+                        <button type="button" onClick={() => void record('unplanned')}>
+                          + 기록
+                        </button>
+                      ) : null}
+                    </div>
+                    {!showBackToSchedule && todayBackupPrompt ? (
+                      <p className="muted today-backup-prompt">
+                        <button type="button" className="text-button" onClick={() => openTab('백업·복원')}>
+                          {todayBackupPrompt}
+                        </button>
+                      </p>
+                    ) : null}
+                  </section>
+                );
+              };
+              const sortedDays = plan ? plan.days.toSorted((a, b) => a.ordinal - b.ordinal) : [];
+              const firstDay = sortedDays[0];
+              const firstDayItems = firstDay
+                ? plan!.items.filter((i) => i.dayId === firstDay.dayId).toSorted((a, b) => a.order - b.order)
+                : [];
+              const taskItems = catalog.filter(
+                (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
+              );
+              const remainingTasks = taskItems.filter((task) => {
+                const state = records
+                  .filter(
+                    (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
+                      r.kind === 'task-state' &&
+                      r.payload.taskRef.entityId === task.entityId &&
+                      r.payload.taskRef.revisionId === task.revisionId,
+                  )
+                  .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
+                return !state?.payload.completed;
+              }).length;
+              const postSummary = tripPhase === 'after' ? tripPostSummary(plan, records) : undefined;
+              const daysUntil =
+                tripPhase === 'before' && todayTripDate ? daysUntilDate(todayTripDate, header.startDate) : 0;
+              return (
+                <>
+                  {tab === '전체 일정' && plan ? (
+                    scheduleDayOpen ? (
+                      renderDayView(true)
+                    ) : (
+                      <ScheduleOverview plan={plan} onSelect={openScheduleDay} regionName={regionName} />
+                    )
+                  ) : null}
+                  {tab === '일정' && plan ? (
+                    historical || tripPhase === 'during' ? (
+                      renderDayView(false)
+                    ) : tripPhase === 'before' ? (
+                      <section className="day-page today-phase-page">
+                        <article className="today-summary-card">
+                          <p className="journey-label">여행 전</p>
+                          <h2>
+                            D-{daysUntil} · {header.startDate}
+                          </h2>
+                          <div className="button-row">
+                            <button type="button" onClick={() => openTab('예약·할 일')}>
+                              할 일 {remainingTasks}개 남음
+                            </button>
+                          </div>
                         </article>
-                      </Fragment>
-                    );
-                  })}
-                  {timelinePlacement.trailing.map(renderRecordCard)}
-                </div>
-                <DayBookings items={dayItems} />
-                {activeDay ? (
-                  <DayDetails
-                    repo={repo}
-                    day={activeDay}
-                    context={context}
-                    onNavigate={(kind, id) => navigate(kind, id, `day-guide-${id}`)}
-                  />
-                ) : null}
-                {activeDay ? (
-                  <div className="button-row stay-leg-actions" role="group" aria-label="숙박·이동 추가">
-                    <button
-                      disabled={historical}
-                      onClick={() => setStayEditor({ header: { ...header }, plan, date: activeDay.date })}
-                    >
-                      숙박 추가
-                    </button>
-                    <button
-                      disabled={historical || dayItems.length < 2}
-                      onClick={() => setLegEditor({ header: { ...header }, plan, dayId: activeDay.dayId })}
-                    >
-                      이동 추가
-                    </button>
-                  </div>
-                ) : null}
-                {todayBackupPrompt ? (
-                  <p className="muted today-backup-prompt">
-                    <button type="button" className="text-button" onClick={() => openTab('백업·복원')}>
-                      {todayBackupPrompt}
-                    </button>
-                  </p>
-                ) : null}
-              </section>
-            ) : null}
+                        {firstDay ? (
+                          <section className="today-preview" aria-label="첫째 날 일정 미리보기">
+                            <h3>첫째 날 · {firstDay.title || firstDay.date}</h3>
+                            {firstDayItems.length ? (
+                              <ul className="today-preview-list">
+                                {firstDayItems.slice(0, 3).map((item) => (
+                                  <li key={item.activityId}>
+                                    <span className="muted">{clockLabel(item.time.start)}</span> {item.title}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="muted">아직 첫째 날 활동이 없습니다.</p>
+                            )}
+                            <div className="button-row">
+                              <button type="button" className="primary" onClick={() => openScheduleDay(firstDay.dayId)}>
+                                첫째 날 보기
+                              </button>
+                              <button type="button" onClick={() => openTab('전체 일정')}>
+                                전체 일정 보기
+                              </button>
+                            </div>
+                          </section>
+                        ) : null}
+                      </section>
+                    ) : (
+                      <section className="day-page today-phase-page">
+                        <article className="today-summary-card">
+                          <p className="journey-label">여행 완료</p>
+                          <h2>{tripDisplayName(header.name)}</h2>
+                          {postSummary ? (
+                            <p className="today-after-summary">
+                              방문 {postSummary.visited} · 건너뜀 {postSummary.skipped} · 예정 외{' '}
+                              {postSummary.unplanned} · 기록 없음 {postSummary.missing}
+                            </p>
+                          ) : null}
+                          <div className="button-row">
+                            <button
+                              type="button"
+                              className="primary"
+                              onClick={() => {
+                                openTab('실제 기록');
+                                setRetroOpen(true);
+                              }}
+                            >
+                              회고
+                            </button>
+                            <button type="button" onClick={() => openTab('전체 일정')}>
+                              전체 일정 보기
+                            </button>
+                          </div>
+                        </article>
+                      </section>
+                    )
+                  ) : null}
+                </>
+              );
+            })()}
             {tab === '더보기' ? (
               <section className="more-page">
                 <h2>더보기</h2>
@@ -1179,7 +1518,7 @@ export function ContentApp() {
                         {item.label}
                       </button>
                     ))}
-                    <button disabled={!ready || !header} onClick={() => setRenameOpen(true)}>
+                    <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
                       여행 정보
                     </button>
                   </section>
@@ -1223,8 +1562,8 @@ export function ContentApp() {
             ) : null}
             {tab === '계획 버전' ? (
               <section className="more-page">
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 <h2>계획 버전</h2>
                 <p className="muted">
@@ -1269,16 +1608,16 @@ export function ContentApp() {
             {tab === '장소·지역' ? (
               target ? (
                 <>
-                  <button onClick={goBack}>
-                    {backTrail.at(-1)?.tab === '준비·회화'
-                      ? '회화로'
-                      : backTrail.at(-1)?.tab === '일정'
-                        ? '일정으로 돌아가기'
+                  <button className="back-to-more back-link" onClick={goBack}>
+                    {backTrail.at(-1)?.tab === '준비·회화' || backTrail.at(-1)?.tab === '예약·할 일'
+                      ? '‹ 준비'
+                      : backTrail.at(-1)?.tab === '일정' || backTrail.at(-1)?.tab === '전체 일정'
+                        ? '‹ 일정'
                         : backTrail.at(-1)?.tab === '실제 기록'
-                          ? '기록으로 돌아가기'
+                          ? '‹ 기록'
                           : backTrail.at(-1)?.target
-                            ? '이전 안내로'
-                            : '목록으로'}
+                            ? '‹ 이전'
+                            : '‹ 가이드'}
                   </button>
                   <GuideDetail
                     key={`${header.tripId}-${target.kind}-${target.id}`}
@@ -1293,8 +1632,8 @@ export function ContentApp() {
                     onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
                   />
                   {backTrail.at(-1)?.tab === '준비·회화' ? (
-                    <button className="back-to-more" onClick={goBack}>
-                      회화로
+                    <button className="back-to-more back-link" onClick={goBack}>
+                      ‹ 준비
                     </button>
                   ) : null}
                 </>
@@ -1329,8 +1668,8 @@ export function ContentApp() {
             ) : null}
             {tab === '예약·할 일' || tab === '지도' ? (
               <section>
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 {tab === '예약·할 일' ? (
                   <>
@@ -1343,6 +1682,7 @@ export function ContentApp() {
                           repo={repo}
                           header={header}
                           booking={b}
+                          highlighted={bookingHighlightId === b.entityId}
                           onSaved={() => setNotice('예약 상태를 저장했습니다.')}
                         />
                       ))}
@@ -1406,8 +1746,8 @@ export function ContentApp() {
             ) : null}
             {tab === '준비·회화' ? (
               <section>
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 <h2>회화</h2>
                 <div className="button-row">
@@ -1465,67 +1805,99 @@ export function ContentApp() {
             ) : null}
             {tab === '실제 기록' ? (
               <section className="record-page">
-                {retroOpen ? (
-                  <>
-                    <button onClick={() => setRetroOpen(false)}>기록 목록으로</button>
-                    {retroTrip && retroTrip.header.tripId === header.tripId ? (
-                      <Retrospective
-                        repo={repo}
-                        trip={retroTrip}
-                        date={retroDateFor(retroTrip)}
-                        planVersionId={retroPlanId}
-                        onDate={setRetroDate}
-                        onPlanVersion={setRetroPlanId}
-                        onOpenPlace={(r) => void openRecordedPlace(r)}
-                        onOpenPlanPlace={(placeId, refs) => {
-                          setRecordContext(refs);
-                          navigate('place', placeId);
-                        }}
-                        onOpenEvidence={(ref) => {
-                          setRecordContext([ref]);
-                          navigate('evidence', ref.entityId);
-                        }}
+                <div className="section-head-row">
+                  <h2>기록</h2>
+                  <div className="section-head-actions">
+                    <div className="segment-control" role="tablist" aria-label="기록 보기 전환">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={!retroOpen}
+                        aria-pressed={!retroOpen}
+                        onClick={() => setRetroOpen(false)}
+                      >
+                        기록
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={retroOpen}
+                        aria-pressed={retroOpen}
+                        onClick={() => setRetroOpen(true)}
+                      >
+                        회고
+                      </button>
+                    </div>
+                    {!retroOpen ? (
+                      <ActionMenu
+                        label="기록 추가"
+                        icon="plus"
+                        actions={[
+                          { label: '예정 외 활동 기록', onSelect: () => void record('unplanned') },
+                          {
+                            label: '여행 메모 쓰기',
+                            onSelect: () =>
+                              setNoteTarget({
+                                header: { ...header },
+                                label: tripDisplayName(header.name),
+                                ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
+                              }),
+                          },
+                        ]}
                       />
-                    ) : (
-                      <p>회고를 읽는 중입니다.</p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <h2>기록</h2>
-                    <button className="primary" onClick={() => setRetroOpen(true)}>
-                      회고
-                    </button>
-                    <button onClick={() => void record('unplanned')}>예정 외 활동 기록</button>
-                    <button
-                      onClick={() =>
-                        setNoteTarget({
-                          header: { ...header },
-                          label: tripDisplayName(header.name),
-                          ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
-                        })
-                      }
-                    >
-                      여행 메모 쓰기
-                    </button>
-                    <ActualTimeline
-                      records={records}
-                      targetNames={targetNames}
-                      placeNames={recordedPlaces}
-                      onCorrect={(r) => void record(r.payload.outcome, undefined, r)}
-                      onContext={(r) => void openRecordedPlace(r)}
+                    ) : null}
+                  </div>
+                </div>
+                {retroOpen ? (
+                  retroTrip && retroTrip.header.tripId === header.tripId ? (
+                    <Retrospective
+                      repo={repo}
+                      trip={retroTrip}
+                      date={retroDateFor(retroTrip)}
+                      planVersionId={retroPlanId}
+                      onDate={setRetroDate}
+                      onPlanVersion={setRetroPlanId}
+                      onOpenPlace={(r) => void openRecordedPlace(r)}
+                      onOpenPlanPlace={(placeId, refs) => {
+                        setRecordContext(refs);
+                        navigate('place', placeId);
+                      }}
+                      onOpenEvidence={(ref) => {
+                        setRecordContext([ref]);
+                        navigate('evidence', ref.entityId);
+                      }}
                     />
-                  </>
+                  ) : (
+                    <p>회고를 읽는 중입니다.</p>
+                  )
+                ) : (
+                  <ActualTimeline
+                    records={records}
+                    targetNames={targetNames}
+                    placeNames={recordedPlaces}
+                    onCorrect={(r) => void record(r.payload.outcome, undefined, r)}
+                    onContext={(r) => void openRecordedPlace(r)}
+                  />
                 )}
               </section>
             ) : null}
             {tab === '변경안' && plan ? (
-              <button className="back-to-more" onClick={() => openTab('더보기')}>
-                더보기로
+              <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                ‹ 더보기
               </button>
             ) : null}
             {tab === '변경안' && plan ? (
               <div className="button-row">
+                <button
+                  type="button"
+                  disabled={historical || meta?.mode !== 'v2'}
+                  onClick={() => {
+                    setExportDate(undefined);
+                    setUpdateExport(true);
+                  }}
+                >
+                  요청서 만들기
+                </button>
                 <button type="button" disabled={historical || meta?.mode !== 'v2'} onClick={() => setPlanPaste(true)}>
                   AI 결과 붙여넣기
                 </button>
@@ -1542,8 +1914,8 @@ export function ContentApp() {
             ) : null}
             {tab === 'AI 시험 도구' && plan ? (
               <section>
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 <h2>AI 시험 도구</h2>
                 <AiTestToolsPanel
@@ -1557,8 +1929,8 @@ export function ContentApp() {
             ) : null}
             {tab === '이 여행의 준비 자료' && header ? (
               <section className="more-page">
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 <h2>AI 준비 자료</h2>
                 <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
@@ -1566,8 +1938,8 @@ export function ContentApp() {
             ) : null}
             {tab === '가져오기 기록' ? (
               <section>
-                <button className="back-to-more" onClick={() => openTab('더보기')}>
-                  더보기로
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
                 <h2>가져오기 기록</h2>
                 <p>새 패키지의 여행 ID가 같으면 차이를 검토한 뒤 적용합니다.</p>
@@ -1644,14 +2016,14 @@ export function ContentApp() {
           }}
         />
       ) : null}
-      {renameOpen && header ? (
+      {renameTarget ? (
         <TripRenameDialog
           repo={repo}
-          header={header}
-          onClose={() => setRenameOpen(false)}
+          header={renameTarget}
+          onClose={() => setRenameTarget(null)}
           onSaved={() => {
-            setRenameOpen(false);
-            setNotice('여행 이름을 바꿨습니다.');
+            setRenameTarget(null);
+            setNotice('여행 정보를 저장했습니다.');
           }}
         />
       ) : null}
@@ -1972,11 +2344,13 @@ function Booking({
   repo,
   header,
   booking,
+  highlighted = false,
   onSaved,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
   booking: Extract<ContentRevision, { kind: 'booking' }>;
+  highlighted?: boolean;
   onSaved: () => void;
 }) {
   const [edit, setEdit] = useState(false),
@@ -1984,7 +2358,7 @@ function Booking({
     [expected, setExpected] = useState({ domain: header.domainRevision, revision: booking.revisionId }),
     [error, setError] = useState('');
   return (
-    <article className="content-row" data-booking-id={booking.entityId}>
+    <article className={`content-row${highlighted ? ' booking-highlighted' : ''}`} data-booking-id={booking.entityId}>
       <h3>{booking.payload.title}</h3>
       <p>
         <span className="status-badge">{bookingStatusLabel(booking.payload.status)}</span>
@@ -2464,14 +2838,21 @@ function TripCreator({
           종료 날짜
           <input type="date" required value={end} onChange={(e) => setEnd(e.target.value)} />
         </label>
-        <label>
-          시간대 (확인한 경우만)
-          <input
-            value={zone}
-            placeholder="예: Europe/Paris · 비우면 미확인"
-            onChange={(e) => setZone(e.target.value)}
-          />
-        </label>
+        <div className="field-group">
+          <label htmlFor="new-trip-zone">현지 시간대</label>
+          <select id="new-trip-zone" value={zone} onChange={(e) => setZone(e.target.value)}>
+            <option value="">미확인(나중에 설정)</option>
+            <option value="Asia/Seoul">서울 · Asia/Seoul</option>
+            <option value="Asia/Tokyo">도쿄 · Asia/Tokyo</option>
+            <option value="Europe/Paris">파리 · Europe/Paris</option>
+            <option value="Europe/London">런던 · Europe/London</option>
+            <option value="America/New_York">뉴욕 · America/New_York</option>
+            <option value="America/Los_Angeles">로스앤젤레스 · America/Los_Angeles</option>
+            <option value="Australia/Sydney">시드니 · Australia/Sydney</option>
+            <option value="Pacific/Auckland">오클랜드 · Pacific/Auckland</option>
+          </select>
+        </div>
+        <p className="muted">시각을 기록할 때 여행 현지 시간대가 자동으로 적용됩니다.</p>
         <p className="muted">지역·숙박·일정은 만든 뒤 가이드와 오늘 화면에서 추가합니다.</p>
         <ErrorText error={error} />
         <button className="primary" disabled={busy}>

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openTripMenu, dayMenu } from './helpers/nav';
+import { menuAction, openTripMenu, dayMenu, ensureDayView } from './helpers/nav';
 
 /**
  * C-01: 지역 없는 새 여행 → 지역·장소와 설명 작성 → 일정 연결·순서/시간 수정 → 재실행 후 재조회.
@@ -29,7 +29,7 @@ async function createTrip(page: Page, name: string, zone = '') {
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   if (zone) {
-    await page.getByLabel('시간대 (확인한 경우만)').fill(zone);
+    await page.getByLabel('현지 시간대', { exact: true }).selectOption(zone);
   }
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
@@ -48,7 +48,7 @@ async function authorRegionAndPlace(page: Page) {
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('가상 지역의 소개 글', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await page.getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('가상 카페');
   await page.getByLabel('한 줄 요약').fill('아침에 좋은 카페');
@@ -62,7 +62,7 @@ async function authorRegionAndPlace(page: Page) {
 }
 
 async function addActivity(page: Page, title: string, place?: string, time?: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   if (place) {
     await page.getByLabel('연결할 장소').selectOption({ label: place });
@@ -84,7 +84,7 @@ test('Codex 오프라인: 새 여행→지역·장소 작성→일정 연결·�
 }) => {
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 작성 여행', 'Europe/Paris');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
   await openTab(page, '일정');
   await expect(page.locator('.journey-card')).toHaveCount(3);
@@ -101,6 +101,7 @@ test('Codex 오프라인: 새 여행→지역·장소 작성→일정 연결·�
   // 재실행 뒤 같은 순서·연결·본문을 다시 읽는다.
   await page.reload();
   await expect(page.getByRole('heading', { name: '가상 작성 여행', exact: true, level: 1 })).toBeVisible();
+  await ensureDayView(page);
   await expect.poll(() => titles(page)).toEqual(['가상 산책', '가상 카페']);
   await page.getByRole('button', { name: /장소 안내 · 가상 카페/ }).click();
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();

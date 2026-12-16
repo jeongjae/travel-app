@@ -9,6 +9,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -61,7 +62,7 @@ async function addRegionAndPlace(page: Page, placeName: string) {
   await page.getByLabel('지역 이름').fill('가상 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await page.getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(placeName);
   await page.getByLabel('한 줄 요약').fill('처음 요약');
@@ -123,7 +124,7 @@ const revisionText = async (page: Page) => {
 async function buildScenario(page: Page) {
   await createTrip(page, '가상 회고 여행');
   await addRegionAndPlace(page, '가상 카페');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await addActivity(page, '가상 산책');
   await addActivity(page, '가상 식사');
   await menuAction(page, '건너뜀 기록');
@@ -156,7 +157,7 @@ async function buildScenario(page: Page) {
 }
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
 }
 async function expectRetroContent(page: Page) {
@@ -223,7 +224,7 @@ test('날짜별 회고에서 당시 계획·정정 원문·변경 이유·당시
   await expect(page.getByRole('button', { name: /^(?!AI로 일정 고치기).*(수정|본문 저장|고치기|정정)/ })).toHaveCount(
     0,
   );
-  await page.getByRole('button', { name: '기록으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
   await expect(page.getByRole('region', { name: '날짜별 회고' }).getByLabel('회고 날짜')).toHaveValue('2032-06-02');
 
   // 조회만으로 저장소 revision이 바뀌지 않는다.
@@ -281,7 +282,7 @@ test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 회고 여행' })
+      .locator('button.trip-item', { hasText: '가상 회고 여행' })
       .click();
     await openRetro(restored);
     await expectRetroContent(restored);
@@ -289,7 +290,7 @@ test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openRetro(restored);
     const retro = restored.getByRole('region', { name: '날짜별 회고' });

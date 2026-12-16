@@ -114,7 +114,7 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
   await addActivity(page, '새로 넣은 활동');
 
   await page.getByRole('button', { name: '기록', exact: true }).click();
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
   await expect(retro).toBeVisible();
 
@@ -239,13 +239,14 @@ test('가이드: 지역 머리 아래에 장소가 묶이고, 검색은 일치�
 test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 기록은 계획 카드 배지로 보이고 계획은 그대로다', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2032-06-01T02:00:00Z'));
   await page.goto(space('u3-today'));
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
   await page.getByLabel('여행 이름').fill('가상 오늘 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 오늘 여행', exact: true, level: 1 })).toBeVisible();
   await openTab(page, '오늘');
@@ -276,7 +277,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await expect(card.getByText('잠깐 쉬었다')).toBeVisible();
   // 기록 카드에는 계획 편집 메뉴가 없고 `정정`과 `기록 탭에서 보기`만 있다.
   await expect(card.locator('.menu-toggle')).toHaveCount(0);
-  await expect(card.getByRole('button')).toHaveText(['정정', '기록 탭에서 보기']);
+  await expect(card.getByRole('button')).toHaveText(['고치기', '기록 탭에서 보기']);
 
   // 계획 데이터 불변: 계획 항목 수와 계획 버전 수가 그대로다.
   await expect(page.locator('article.timeline-stop')).toHaveCount(1);

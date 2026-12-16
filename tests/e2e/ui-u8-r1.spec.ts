@@ -44,7 +44,7 @@ async function start(page: Page, review: string) {
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Seoul');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
   await dayMenu(page, '활동 추가');
@@ -80,14 +80,15 @@ test('U8 R1 화면 캡처', async ({ page }) => {
   await shot(page, 'update');
   await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
   await openMore(page, 'AI로 일정 고치기');
-  await expect(page.getByRole('button', { name: '더보기로', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '‹ 더보기', exact: true })).toBeVisible();
   await shot(page, 'proposals');
 });
 
 test('U8 R1 이 날 메뉴·수정 창·변경안에서 붙여넣기를 열고 취소한다', async ({ page }) => {
   await start(page, 'u8r1-entry');
 
-  await dayMenu(page, PASTE);
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 
   // 복사 전: 수정 창에서 바로 넘어간다.
@@ -135,8 +136,6 @@ test('U8 R1 과거 계획 버전에서는 이 날 메뉴와 변경안의 붙여�
     .evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value).filter((value) => value !== ''));
   await versions.selectOption(values[values.length - 1]);
   await page.getByRole('button', { name: '오늘', exact: true }).click();
-  await expect(await openDayMenu(page, PASTE)).toBeDisabled();
-  await page.keyboard.press('Escape');
   await openMore(page, 'AI로 일정 고치기');
   await expect(page.getByRole('button', { name: PASTE, exact: true })).toBeDisabled();
 });

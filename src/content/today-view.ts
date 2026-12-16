@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { PlanVersion, TimeSpec, TripDataset } from '../contracts/v2';
+import type { FieldRecord, PlanVersion, TimeSpec, TripDataset } from '../contracts/v2';
 import { nowInTripZone } from './quick-time';
 import { timeLabel } from './ui';
 
@@ -112,4 +112,35 @@ export function isAdjacentLeg(
 ) {
   const from = orderedItems.findIndex((item) => item.activityId === leg.fromActivityId);
   return from >= 0 && orderedItems[from + 1]?.activityId === leg.toActivityId;
+}
+
+/** 두 YYYY-MM-DD 날짜 사이 일수(toDate - fromDate). */
+export function daysUntilDate(fromDate: string, toDate: string) {
+  return Temporal.PlainDate.from(fromDate).until(Temporal.PlainDate.from(toDate), { largestUnit: 'day' }).days;
+}
+
+/** 여행 종료 뒤 오늘 탭에서 보여 줄 전체 방문·건너뜀·예정 외·기록 없음 요약. */
+export function tripPostSummary(plan: PlanVersion | undefined, records: readonly FieldRecord[]) {
+  const superseded = new Set(records.flatMap((r) => (r.supersedes ? [r.supersedes] : [])));
+  const latestActuals = records.filter(
+    (r): r is Extract<FieldRecord, { kind: 'actual' }> => r.kind === 'actual' && !superseded.has(r.recordId),
+  );
+  let visited = 0;
+  let skipped = 0;
+  let unplanned = 0;
+  const recordedActivityIds = new Set<string>();
+  for (const record of latestActuals) {
+    if (record.payload.activityId) {
+      recordedActivityIds.add(record.payload.activityId);
+    }
+    if (record.payload.outcome === 'visited') {
+      visited += 1;
+    } else if (record.payload.outcome === 'skipped') {
+      skipped += 1;
+    } else {
+      unplanned += 1;
+    }
+  }
+  const missing = (plan?.items ?? []).filter((item) => !recordedActivityIds.has(item.activityId)).length;
+  return { visited, skipped, unplanned, missing };
 }

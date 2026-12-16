@@ -206,7 +206,7 @@ test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기�
   await page.goto('/?workspace=content');
   await importTrip(page, T1, T1_NAME);
   await page.getByRole('button', { name: '오늘', exact: true }).first().click();
-  await page.getByRole('button', { name: '이동 추가', exact: true }).first().click();
+  await page.getByRole('button', { name: '+ 이동', exact: true }).first().click();
   await page.getByLabel('이동 수단').fill('버스');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();

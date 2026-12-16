@@ -17,6 +17,7 @@ import {
   dayMenu,
   openUnplannedRecord,
   legRow,
+  ensureDayView,
 } from './helpers/nav';
 
 /**
@@ -65,7 +66,7 @@ async function openExtra(page: Page, name: string) {
 }
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name, exact: true }).click();
+  await page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item', { hasText: name }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 const selectDay = selectDayByDate;
@@ -76,7 +77,7 @@ const space = (name: string) => `/?workspace=content&review=${name}`;
 /** 일정 항목 카드. 이동 안내 문구에 다른 활동 제목이 들어 있으므로 제목(h3)으로 고른다. */
 const stop = (page: Page, title: string): Locator =>
   page.locator('article.timeline-stop').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
-const regionLine = (page: Page) => page.locator('.day-regions');
+const regionLine = (page: Page) => page.locator('.day-intro');
 
 /** C-08〔U1〕 시제품 장면: 오늘·일정·가이드·기록·더보기·활동 ⋯ 메뉴·제거 확인(취소로 닫는다). */
 async function captureU1(page: Page) {
@@ -133,7 +134,7 @@ async function createTrip(page: Page) {
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill(START);
   await page.getByLabel('종료 날짜').fill(END);
-  await page.getByLabel('시간대 (확인한 경우만)').fill(ZONE);
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption(ZONE);
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
 }
@@ -180,7 +181,7 @@ const PLACES: [string, string, string, string][] = [
 
 // ───────── S3 ─────────
 async function addActivity(page: Page, title: string, options: { place?: string; date: string; time?: string }) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   if (options.place) {
     await page.getByLabel('연결할 장소').selectOption({ label: options.place });
@@ -194,9 +195,9 @@ async function addActivity(page: Page, title: string, options: { place?: string;
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function addLeg(page: Page, date: string, from: string, to: string, mode: string, duration: string, why: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await selectDay(page, date);
-  await page.getByRole('button', { name: '이동 추가', exact: true }).click();
+  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
   await page.getByLabel('출발 활동').selectOption({ label: from });
   await page.getByLabel('도착 활동').selectOption({ label: to });
   await page.getByLabel('이동 수단').fill(mode);
@@ -233,7 +234,7 @@ async function saveRecord(page: Page) {
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function recordUnplanned(page: Page, title: string, date: string, note: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill(title);
   await setDateOnly(page, date);
@@ -259,7 +260,7 @@ async function correctRecord(page: Page, currentNote: string, edit: { date?: str
 // ───────── S5 ─────────
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '회고', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
   return page.getByRole('region', { name: '날짜별 회고' });
 }
@@ -325,10 +326,10 @@ async function readSapporo(page: Page) {
   await page.getByRole('button', { name: '삿포로', exact: true }).click();
   await expect(page.getByRole('heading', { name: '겨울 도시 걷기 안내', exact: true, level: 3 })).toBeVisible();
   await expect(page.getByText('가상 안내: 미끄럼 방지 신발을 챙긴다.', { exact: true })).toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await selectDay(page, THIRD);
   await expect.poll(() => timelineTitles(page)).toEqual(['삿포로역 출발', '오타루 운하 산책', '시계탑 방문']);
-  await expect(regionLine(page)).toHaveText('삿포로');
+  await expect(regionLine(page).locator('h2')).toContainText('삿포로');
   await selectDay(page, START);
   await expect(legRow(page, '공항 도착', '호텔 체크인')).toContainText('JR 쾌속 에어포트');
   await expectRetroContent(page);
@@ -362,10 +363,10 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await addRegion(page, '삿포로', '가상 설명: 겨울에 걷기 좋은 홋카이도 중심 도시');
     await writeRegionGuide(page);
     await expect(page.getByRole('heading', { name: '겨울 도시 걷기 안내', exact: true, level: 2 })).toBeVisible();
-    await page.getByRole('button', { name: '이전 안내로', exact: true }).click();
-    await page.getByRole('button', { name: '목록으로', exact: true }).click();
+    await page.getByRole('button', { name: '‹ 이전', exact: true }).click();
+    await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
     await addRegion(page, '오타루', '가상 설명: 삿포로에서 당일로 다녀오는 근교 항구 도시');
-    await page.getByRole('button', { name: '목록으로', exact: true }).click();
+    await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
     for (const [name, region, summary, why] of PLACES) {
       await addPlace(page, name, region, summary, why);
     }
@@ -384,11 +385,11 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     for (const [title, , options] of SCHEDULE) {
       await addActivity(page, title, options);
     }
-    await openTab(page, '오늘');
+    await ensureDayView(page);
     await selectDay(page, START);
     await expect.poll(() => timelineTitles(page)).toEqual(['공항 도착', '호텔 체크인', '카운트다운 산책']);
     await expect(page.locator('article.timeline-stop .timeline-time')).toHaveText(['14:00', '시각 미정', '23:30']);
-    await page.getByRole('button', { name: '숙박 추가', exact: true }).click();
+    await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
     await page.getByLabel('숙박 이름·거점').fill('가상 시내 호텔');
     await page.getByLabel('지역 (선택)').selectOption({ label: '삿포로' });
     await page.getByLabel('입실 날짜').fill(START);
@@ -397,9 +398,10 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await page.getByLabel('변경 이유').fill('가상 숙소 3박 확정');
     await page.getByRole('button', { name: '숙박 저장', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(regionLine(page)).toHaveText('삿포로');
+    await expect(regionLine(page).locator('h2')).toContainText('삿포로');
     await selectDay(page, END);
-    await expect(regionLine(page)).toHaveText('삿포로 · 숙박 지역 없음');
+    await expect(regionLine(page).locator('h2')).toContainText('삿포로');
+    await expect(regionLine(page).getByText('숙박 지역 없음')).toBeVisible();
     await addLeg(page, START, '공항 도착', '호텔 체크인', 'JR 쾌속 에어포트', '약 40분', '공항에서 시내로 이동(가상)');
     await addLeg(page, THIRD, '삿포로역 출발', '오타루 운하 산책', 'JR 쾌속', '약 40분', '근교 당일치기 이동(가상)');
     await openTab(page, '일정');
@@ -411,7 +413,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
   const planRowsBefore = beforeChange.tables.plan_versions.filter((r) => r.tripId === sapporoId);
 
   await test.step('S3 · 계획 변경 1회(연휴 휴무 가정으로 방문일 이동)와 이전 버전 보존', async () => {
-    await openTab(page, '오늘');
+    await ensureDayView(page);
     await selectDay(page, NEW_YEAR);
     await menuAction(row(page, '시계탑 방문'), '일정 수정');
     await page.getByLabel('계획 날짜').selectOption({ label: THIRD });
@@ -445,7 +447,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
   });
 
   await test.step('S4 · 연도 경계 활동의 계획·실제 기록과 정정 2회', async () => {
-    await openTab(page, '오늘');
+    await ensureDayView(page);
     await selectDay(page, START);
     // 방문 기록은 한 번 누르면 기기 시계(여기서는 도쿄 14:20 / 23:30으로 고정)로 바로 저장된다.
     await visitNow(page, '공항 도착', '2026-12-31T05:20:00Z');
@@ -472,7 +474,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
   });
 
   await test.step('S4 · 건너뜀·예정 외 활동·여행 메모와 오프라인 저장', async () => {
-    await openTab(page, '오늘');
+    await ensureDayView(page);
     await selectDay(page, THIRD);
     await recordFor(page, '건너뜀 기록', '오타루 운하 산책');
     await setDateOnly(page, THIRD);
@@ -480,6 +482,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await saveRecord(page);
     await recordUnplanned(page, '편의점 간식', NEW_YEAR, '가상 메모: 새해 첫 간식');
     await openExtra(page, '실제 기록');
+    await page.getByRole('button', { name: '기록 추가', exact: true }).click();
     await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
     await page.getByLabel('메모 본문').fill('가상 여행 메모: 눈길에는 걸음을 천천히');
     await page.getByRole('button', { name: '메모 저장', exact: true }).click();

@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openStorage, openTripMenu, restoreBackupFile, saveBackupFile, dayMenu } from './helpers/nav';
+import {
+  menuAction,
+  openStorage,
+  openTripMenu,
+  restoreBackupFile,
+  saveBackupFile,
+  dayMenu,
+  ensureDayView,
+} from './helpers/nav';
 
 /**
  * C-01: 지역 없는 새 여행 → 지역·장소와 설명 작성 → 일정 연결·순서/시간 수정 → 재실행 후 재조회.
@@ -29,7 +37,7 @@ async function createTrip(page: Page, name: string, zone = '') {
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   if (zone) {
-    await page.getByLabel('시간대 (확인한 경우만)').fill(zone);
+    await page.getByLabel('현지 시간대', { exact: true }).selectOption(zone);
   }
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
@@ -48,7 +56,7 @@ async function authorRegionAndPlace(page: Page) {
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('가상 지역의 소개 글', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await page.getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('가상 카페');
   await page.getByLabel('한 줄 요약').fill('아침에 좋은 카페');
@@ -62,7 +70,7 @@ async function authorRegionAndPlace(page: Page) {
 }
 
 async function addActivity(page: Page, title: string, place?: string, time?: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   if (place) {
     await page.getByLabel('연결할 장소').selectOption({ label: place });
@@ -82,7 +90,7 @@ const titles = (page: Page) => page.locator('.day-timeline h3').allTextContents(
 test('새 여행→지역·장소 작성→일정 연결·순서 변경→재실행 뒤에도 같은 내용을 읽는다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 작성 여행', 'Europe/Paris');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
   await openTab(page, '일정');
   await expect(page.locator('.journey-card')).toHaveCount(3);
@@ -98,6 +106,7 @@ test('새 여행→지역·장소 작성→일정 연결·순서 변경→재실
   // 재실행 뒤 같은 순서·연결·본문을 다시 읽는다.
   await page.reload();
   await expect(page.getByRole('heading', { name: '가상 작성 여행', exact: true, level: 1 })).toBeVisible();
+  await ensureDayView(page);
   await expect.poll(() => titles(page)).toEqual(['가상 산책', '가상 카페']);
   await page.getByRole('button', { name: /장소 안내 · 가상 카페/ }).click();
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
@@ -119,7 +128,7 @@ test('두 여행의 작성 내용은 섞이지 않고, 입력 오류는 입력�
   await createTrip(page, '두 번째 가상 여행');
   await openTab(page, '가이드');
   await expect(page.getByText('아직 지역이나 장소가 없습니다.', { exact: false })).toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
 
   // 필수 설명이 없으면 저장되지 않고 입력이 남는다.
@@ -132,10 +141,13 @@ test('두 여행의 작성 내용은 섞이지 않고, 입력 오류는 입력�
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name: '가상 작성 여행' }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .locator('button.trip-item', { hasText: '가상 작성 여행' })
+    .click();
   await openTab(page, '가이드');
   await expect(page.getByRole('button', { name: '가상 카페', exact: true })).toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect.poll(() => titles(page)).toEqual(['가상 카페']);
 });
 
@@ -159,18 +171,19 @@ test('작성한 여행을 전체 백업해 빈 브라우저에 복원하면 같�
     await restoreBackupFile(restored, path, 2);
     await restored.reload();
     await openTripMenu(restored);
-    await expect(restored.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(2);
+    await expect(restored.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item')).toHaveCount(2);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 작성 여행' })
+      .locator('button.trip-item', { hasText: '가상 작성 여행' })
       .click();
+    await ensureDayView(restored);
     await expect.poll(() => titles(restored)).toEqual(['가상 카페']);
     await restored.getByRole('button', { name: /장소 안내 · 가상 카페/ }).click();
     await expect(restored.getByText('조용해서 첫 일정으로 좋다', { exact: true })).toBeVisible();
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openTab(restored, '가이드');
     await expect(restored.getByText('아직 지역이나 장소가 없습니다.', { exact: false })).toBeVisible();

@@ -1007,3 +1007,213 @@ dialog form details summary {
   font-size: 13px;
   font-weight: 600;
 }
+.journey-card-clickable {
+  position: relative;
+}
+.journey-card-clickable .day-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-chevron {
+  font-size: 18px;
+  color: var(--muted);
+}
+.content-app .journey-card-trigger {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.content-app .journey-card-trigger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.trip-library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.trip-library-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.content-app .trip-add-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 20px;
+  line-height: 1;
+}
+.trip-list-groups {
+  display: grid;
+  gap: 12px;
+}
+.trip-group {
+  display: grid;
+  gap: 6px;
+}
+.trip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.content-app .trip-row .trip-item {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.trip-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-item-dates {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.content-app .trip-info-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.section-head-row h2 {
+  margin: 0;
+}
+.section-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.segment-control {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+.content-app .segment-control button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.content-app .segment-control button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px #122b201a;
+}
+.drag-order-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.drag-order-item.dragging {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.content-app .drag-handle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  font-size: 20px;
+}
+.drag-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drag-step-buttons {
+  display: flex;
+  gap: 4px;
+}
+.content-app .drag-step-buttons button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+.today-phase-page {
+  display: grid;
+  gap: 16px;
+}
+.today-summary-card,
+.today-preview,
+.empty-day-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+.today-summary-card h2,
+.today-preview h3 {
+  margin: 0;
+}
+.today-preview-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.content-app .day-booking-link {
+  width: 100%;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 12px;
+}
+.booking-highlighted {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.content-app .back-link {
+  padding-inline: 4px;
+  font-weight: 600;
+  color: var(--green);
+}
+.single-line-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field-group {
+  display: grid;
+  gap: 6px;
+}
+.field-group label {
+  font-size: 14px;
+  font-weight: 600;
+}

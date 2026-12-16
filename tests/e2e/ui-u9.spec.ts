@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { dayMenu, openTripMenu } from './helpers/nav';
+import { dayMenu, ensureDayView, openTripMenu } from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import { pilotTrip } from '../fixtures/pilot';
 
@@ -67,7 +67,7 @@ async function start(page: Page, review: string, firstTime?: string) {
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Seoul');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
 
@@ -85,7 +85,7 @@ async function start(page: Page, review: string, firstTime?: string) {
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: PLACE, exact: true, level: 2 })).toBeVisible();
 
-  await mainTab(page, '오늘').click();
+  await ensureDayView(page);
   await days(page).nth(1).click();
   await addActivity(page, FIRST, PLACE, firstTime);
   for (let index = 2; index <= 7; index += 1) {
@@ -122,7 +122,7 @@ test('U9 화면 캡처', async ({ page }) => {
   await expect(page.getByRole('heading', { name: PLACE, exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText(BODY)).toBeVisible();
   await shot(page, 'place');
-  await page.getByRole('button', { name: '일정으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
   await expect(page.getByRole('heading', { name: LAST, exact: true })).toBeAttached();
   await shot(page, 'return');
 });
@@ -179,7 +179,7 @@ test('긴 일정의 아래 활동에서 장소를 열고 돌아오면 같은 날
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await button.click();
   await expect(page.getByRole('heading', { name: PLACE, exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '일정으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
   await expect(days(page).nth(1)).toHaveAttribute('aria-current', 'date');
   await expect(button).toBeFocused();
   await expect(button).toBeInViewport();
@@ -194,12 +194,12 @@ test('지금·다음의 장소 안내도 원래 단추로 돌아오고, 가이�
     .getByRole('region', { name: '지금·다음 일정' })
     .getByRole('button', { name: '장소 안내', exact: true });
   await next.click();
-  await page.getByRole('button', { name: '일정으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
   await expect(next).toBeFocused();
   await expect(days(page).nth(1)).toHaveAttribute('aria-current', 'date');
 
   await mainTab(page, '가이드').click();
   await page.getByRole('button', { name: PLACE, exact: true }).click();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await expect(page.getByLabel('이름·지역 검색')).toBeVisible();
 });

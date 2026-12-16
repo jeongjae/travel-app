@@ -25,7 +25,7 @@ async function createTrip(page: Page, name: string, year = '2032') {
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill(`${year}-06-01`);
   await page.getByLabel('종료 날짜').fill(`${year}-06-03`);
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -112,17 +112,18 @@ test('사진 복구는 여행 수를 바꾸지 않는다', async ({ page }) => {
   await expect(page.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
   await leaveStorage(page);
   await openTripMenu(page);
-  await expect(page.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item')).toHaveCount(1);
 });
 
-test('종료된 여행의 오늘 화면에서 회고 보기로 들어가고 기록 탭에서도 회고 버튼이 기본 버튼이다', async ({ page }) => {
+test('종료된 여행의 오늘 화면에서 회고 보기로 들어가고 기록 탭에서도 회고 탭이 열린다', async ({ page }) => {
   await page.goto(space('c11-e'));
   await createTrip(page, '가상 종료 여행', '2020');
-  // 종료일(2020-06-03)이 지난 여행이다. 아직 오지 않은 날짜의 여행에는 링크가 없다.
+  // 종료일(2020-06-03)이 지난 여행이다.
   await page.getByRole('button', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: '주요 메뉴' });
   await nav.getByRole('button', { name: '오늘', exact: true }).click();
   await nav.getByRole('button', { name: '기록', exact: true }).click();
-  await expect(page.getByRole('button', { name: '회고', exact: true })).toHaveClass(/primary/);
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
+  await expect(page.getByRole('tab', { name: '회고', exact: true })).toHaveAttribute('aria-selected', 'true');
 });

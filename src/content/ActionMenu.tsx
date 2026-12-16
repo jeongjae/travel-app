@@ -35,13 +35,12 @@ export type MenuAction = {
  */
 export function ActionMenu({
   label,
-  caption,
+  icon = 'more',
   actions,
   children,
 }: {
   label: string;
-  /** 있으면 `⋯` 옆에 보이는 글자. 없으면 `⋯`만 보인다. */
-  caption?: string;
+  icon?: 'more' | 'plus';
   actions: MenuAction[];
   children?: ReactNode;
 }) {
@@ -100,7 +99,7 @@ export function ActionMenu({
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        {caption ? <span>{caption}</span> : <span aria-hidden="true">⋯</span>}
+        {icon === 'plus' ? <span aria-hidden="true">+</span> : <span aria-hidden="true">⋯</span>}
       </button>
       {open ? (
         <div className={opensUp ? 'action-menu-panel opens-up' : 'action-menu-panel'} id={panelId} ref={panelRef}>

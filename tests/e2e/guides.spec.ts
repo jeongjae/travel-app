@@ -8,6 +8,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
 } from './helpers/nav';
 
 /**
@@ -100,10 +101,10 @@ test('지역 가이드를 작성해 지역에서 찾고, 제목·본문을 고�
   await expect(page.getByText('평일 오전에 열린다', { exact: true })).toBeVisible();
 
   // 지역으로 돌아가면 첫 가이드가 본문으로 보이고, 두 번째 가이드는 목록 버튼으로 찾는다.
-  await page.getByRole('button', { name: '이전 안내로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 이전', exact: true }).click();
   await expect(page.getByRole('heading', { name: '동네 걷기 안내', exact: true, level: 3 })).toBeVisible();
   await writeRegionGuide(page, '비 오는 날 안내', [['실내', '박물관과 카페']]);
-  await page.getByRole('button', { name: '이전 안내로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 이전', exact: true }).click();
   await expect(page.getByRole('button', { name: '비 오는 날 안내', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '동네 걷기 안내', exact: true, level: 3 })).toBeVisible();
 
@@ -171,14 +172,20 @@ test('여행 공통 가이드를 준비 화면에서 찾아 읽고 고치며, �
   await openMore(page, '회화');
   await expect(page.getByRole('button', { name: '출발 전 점검표', exact: true })).toHaveCount(0);
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name: '가상 가이드 여행' }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .locator('button.trip-item', { hasText: '가상 가이드 여행' })
+    .click();
   await openMore(page, '회화');
   await expect(page.getByRole('button', { name: '출발 전 점검표', exact: true })).toBeVisible();
 
   // 재실행 뒤에도 같다.
   await page.reload();
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name: '가상 가이드 여행' }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .locator('button.trip-item', { hasText: '가상 가이드 여행' })
+    .click();
   await openMore(page, '회화');
   await page.getByRole('button', { name: '출발 전 점검표', exact: true }).click();
   await expect(page.getByText('여권, 보험, 예약 번호 확인', { exact: true })).toBeVisible();
@@ -192,7 +199,7 @@ test('지역·장소 기본정보를 고치면 목록·검색·상세·연결 �
   await addRegion(page, '가상 동네', '처음 설명');
   await addRegion(page, '가상 해변');
   await addPlace(page, '가상 카페', '가상 동네');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('연결할 장소').selectOption({ label: '가상 카페' });
   await page.getByLabel('활동 제목').fill('카페 방문');
@@ -234,20 +241,20 @@ test('지역·장소 기본정보를 고치면 목록·검색·상세·연결 �
   await expect(page.getByRole('button', { name: '새 가상 카페', exact: true })).toHaveCount(0);
 
   // 연결 일정은 최신 이름으로 장소 상세를 연다.
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await page.getByRole('button', { name: '장소 안내 · 새 가상 카페', exact: true }).click();
   await expect(page.getByRole('heading', { name: '새 가상 카페', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('현재 내용', { exact: true })).toBeVisible();
 
   // 과거 계획에서 연 상세는 당시 이름·요약을 고정해 보여주고 기본정보 수정을 제공하지 않는다.
-  await page.getByRole('button', { name: '일정으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
   const versions = await planVersionSelect(page);
   const options = await versions.locator('option').allTextContents();
   const earlier = options.find((text) => text.includes('사용자 일정 수정'));
   expect(earlier, options.join('|')).toBeTruthy();
   await versions.selectOption({ label: earlier! });
   await expect(page.getByText('과거 계획', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await page.getByRole('button', { name: /^장소 안내 · / }).click();
   await expect(page.getByText('당시 고정 내용', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
@@ -329,7 +336,7 @@ test('가이드와 기본정보 수정이 든 두 여행을 전체 백업해 빈
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 가이드 여행' })
+      .locator('button.trip-item', { hasText: '가상 가이드 여행' })
       .click();
     await restored.getByRole('button', { name: '가이드', exact: true }).first().click();
     await restored.getByRole('button', { name: '수정된 가상 동네', exact: true }).click();
@@ -341,7 +348,7 @@ test('가이드와 기본정보 수정이 든 두 여행을 전체 백업해 빈
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openMore(restored, '회화');
     await expect(restored.getByRole('button', { name: '출발 전 점검', exact: true })).toHaveCount(0);

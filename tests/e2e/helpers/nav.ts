@@ -87,9 +87,35 @@ export async function openStorage(page: Page) {
   await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toBeVisible();
 }
 
-/** 백업·복원 페이지를 나간다. 여행이 있으면 `더보기로` 나간 뒤 `오늘`, 없으면 시작 화면으로 간다. */
+/** 일정 탭에서 날짜 카드를 눌러 일정 탭 안의 하루 화면을 연다. */
+export async function openScheduleDay(page: Page, index = 0) {
+  await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
+  await page.locator('article.journey-card').nth(index).click();
+  await expect(page.locator('.day-page')).toBeVisible();
+}
+
+/** 현재 화면이 하루 화면(.day-page)이 아니면(여행 전/뒤 오늘 화면 또는 다른 탭) 일정 탭의 첫째 날로 들어간다. */
+export async function ensureDayView(page: Page) {
+  if (await page.locator('.day-page:not(.today-phase-page)').isVisible()) {
+    return;
+  }
+  await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '오늘', exact: true }).click();
+  await expect(page.locator('.day-page')).toBeVisible();
+  if (await page.locator('.day-page:not(.today-phase-page)').isVisible()) {
+    return;
+  }
+  const firstDayBtn = page.getByRole('button', { name: '첫째 날 보기', exact: true });
+  if (await firstDayBtn.isVisible()) {
+    await firstDayBtn.click();
+    await expect(page.locator('.day-page:not(.today-phase-page)')).toBeVisible();
+    return;
+  }
+  await openScheduleDay(page, 0);
+}
+
+/** 백업·복원 페이지를 나간다. 여행이 있으면 `‹ 더보기`로 나간 뒤 `오늘`, 없으면 시작 화면으로 간다. */
 export async function leaveStorage(page: Page) {
-  await page.getByRole('button', { name: /^(더보기로|돌아가기)$/ }).click();
+  await page.getByRole('button', { name: /^(‹ 더보기|‹ 돌아가기|더보기로|돌아가기)$/ }).click();
   await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toHaveCount(0);
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
   if (await mainNav.isVisible()) {
@@ -131,6 +157,7 @@ export async function openTroubleshooting(page: Page) {
 
 /** 날짜 띠에서 ISO 날짜(YYYY-MM-DD)로 하루를 고른다. */
 export async function selectDayByDate(page: Page, date: string) {
+  await ensureDayView(page);
   const button = page.getByRole('navigation', { name: '날짜별 일정' }).locator(`button[data-date="${date}"]`);
   await expect(button, `날짜 ${date}`).toHaveCount(1);
   await button.click();
@@ -138,27 +165,36 @@ export async function selectDayByDate(page: Page, date: string) {
 
 /** 현재 선택된 하루의 ISO 날짜. */
 export async function currentDate(page: Page) {
+  await ensureDayView(page);
   return page
     .getByRole('navigation', { name: '날짜별 일정' })
     .locator('[aria-current="date"]')
     .getAttribute('data-date');
 }
 
-/** 오늘 화면의 `이 날 ⋯` 메뉴를 열고 항목 단추를 돌려준다(활동 추가·AI에게 요청·날짜 정보 수정·날짜 더하기). */
+/** 하루 화면의 `이 날 메뉴` 또는 `+ 활동` 단추를 돌려준다. */
 export async function openDayMenu(page: Page, item: string) {
+  await ensureDayView(page);
+  if (item === '활동 추가' || item === '+ 활동') {
+    return page.locator('.day-add-actions').getByRole('button', { name: '+ 활동', exact: true });
+  }
   const toolbar = page.locator('.day-toolbar');
   await toolbar.getByRole('button', { name: '이 날 메뉴', exact: true }).click();
   return toolbar.getByRole('button', { name: item, exact: true });
 }
 
-/** `이 날 ⋯` 메뉴에서 항목을 누른다. */
+/** `이 날 메뉴` 또는 `+ 활동`에서 항목을 누른다. */
 export async function dayMenu(page: Page, item: string) {
   await (await openDayMenu(page, item)).click();
 }
 
-/** 계획에 없던 활동의 기록 폼을 연다. 오늘 화면은 `예정 외 기록`, 기록 탭은 `예정 외 활동 기록` 단추다. */
+/** 계획에 없던 활동의 기록 폼을 연다. */
 export async function openUnplannedRecord(page: Page) {
-  await page.getByRole('button', { name: /^예정 외( 활동)? 기록$/ }).click();
+  const plusBtn = page.getByRole('button', { name: '기록 추가', exact: true });
+  if (await plusBtn.isVisible()) {
+    await plusBtn.click();
+  }
+  await page.getByRole('button', { name: /^(\+ 기록|예정 외( 활동)? 기록)$/ }).click();
 }
 
 /**
@@ -173,6 +209,7 @@ export function legRow(page: Page, from: string, to: string) {
 /** 하루 지역도 숙박 지역도 없는 날: 날짜 머리는 보이고 지역 줄은 없다. */
 export async function expectNoRegionLine(page: Page) {
   await expect(page.locator('.day-intro')).toBeVisible();
+  await expect(page.locator('.day-intro h2')).toHaveText(/일차$/);
   await expect(page.locator('.day-regions')).toHaveCount(0);
 }
 

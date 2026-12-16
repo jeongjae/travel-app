@@ -8,6 +8,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -54,7 +55,7 @@ async function addRegionAndPlace(page: Page, placeName: string) {
   await page.getByLabel('지역 이름').fill('가상 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await addPlace(page, placeName);
 }
 async function addPlace(page: Page, name: string) {
@@ -116,7 +117,7 @@ test('장소를 고른 기록·장소 없는 기록을 남기고 이름이 바�
   await expect(page.getByText('이 기록에는 연결된 장소 본문이 없습니다.', { exact: false })).toBeVisible();
 
   // 계획은 바뀌지 않고, 예정 외 기록이 일정 항목을 만들지 않는다.
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
 
   // 장소 이름과 요약을 바꾼다.
@@ -135,7 +136,7 @@ test('장소를 고른 기록·장소 없는 기록을 남기고 이름이 바�
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('처음 요약', { exact: true })).toBeVisible();
   await expect(page.getByText('바뀐 요약', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '기록으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
 
   // 메모만 두 번 정정한다. 원본과 이전 정정은 남고, 장소·당시 이름은 그대로다.
   await correctNote(page, '우연히 들른 카페', '두 번째 메모');
@@ -203,7 +204,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
 test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남고 계획을 바꿔도 읽는다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 현장 여행');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('가상 산책');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -232,6 +233,7 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   // 여행 메모는 따로 저장되어 다시 열어도 남는다.
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await page.getByLabel('메모 본문').fill('현장에서 남긴 여행 메모');
   await page.getByRole('button', { name: '메모 저장', exact: true }).click();
@@ -239,6 +241,7 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
   await page.reload();
   await openRecords(page);
   await expect(page.getByText('현장에서 남긴 여행 메모', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('현장에서 남긴 여행 메모', { exact: true })).toBeVisible();
 });
@@ -283,6 +286,7 @@ test('통신이 끊긴 상태에서도 기록·메모·정정을 저장하고 �
   await openRecords(page);
   await record(page, '오프라인 기록', { place: '가상 카페', note: '오프라인 처음' });
   await correctNote(page, '오프라인 기록', '오프라인 정정');
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await page.getByLabel('메모 본문').fill('오프라인 메모');
   await page.getByRole('button', { name: '메모 저장', exact: true }).click();
@@ -331,7 +335,7 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 현장 여행' })
+      .locator('button.trip-item', { hasText: '가상 현장 여행' })
       .click();
     await openRecords(restored);
     await expandCorrections(restored, '복원할 기록');
@@ -345,7 +349,7 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openRecords(restored);
     await expect(restored.getByText('실제 기록이 없습니다.')).toBeVisible();
@@ -437,7 +441,7 @@ test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 
   await createTrip(page, '가상 상한 여행');
 
   // 활동 양식: 10:00~09:00(23시간)은 다음 날 확인을 묻지 않고 막는다.
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   await page.getByLabel('활동 제목').fill('가상 긴 야간');

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openTripMenu, dayMenu } from './helpers/nav';
+import { dayMenu, ensureDayView, menuAction, openMore, openTripMenu } from './helpers/nav';
 
 /**
  * C-10〔U2〕 입력 폼 정리. 가상 여행만 쓴다. 저장 명령·스키마는 그대로이고 폼의 칸 구성만 바뀐다.
@@ -32,7 +32,7 @@ async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill(zone);
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption(zone);
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -203,7 +203,8 @@ test('(e) 긴 폼에서도 저장 버튼과 닫기 버튼이 스크롤 없이 �
 test('숙박 폼: 날짜·시각 순서를 맞추고 시간대는 여행 기본값을 쓰며 저장 버튼이 고정된다', async ({ page }) => {
   await page.goto(space('u2-stay'));
   await createTrip(page, '가상 숙박 여행');
-  await page.getByRole('button', { name: '숙박 추가', exact: true }).click();
+  await ensureDayView(page);
+  await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const labels = await dialog
     .locator('form > label')
