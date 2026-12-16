@@ -370,7 +370,7 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
   await openTripMenu(page);
   await page
     .getByRole('navigation', { name: '여행 선택' })
-    .getByRole('button', { name: fixture.dataset.header.name })
+    .getByRole('button', { name: new RegExp(`^${fixture.dataset.header.name} \\d`) })
     .click();
   await openMore(page, 'AI 시험 도구');
   await expect(saved(page)).toBeVisible({ timeout: 20_000 });

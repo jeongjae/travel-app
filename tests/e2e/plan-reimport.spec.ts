@@ -3,7 +3,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
 import type { TripDataset } from '../../src/contracts/v2';
-import { importPackageInput, menuAction, pickSampleTrip } from './helpers/nav';
+import { ensureDayView, importPackageInput, menuAction, pickSampleTrip } from './helpers/nav';
 
 /**
  * 계획 단위 재가져오기 화면(가상 fixture만): 같은 입력은 차이가 없고, 실제 원천 변경은 원본 변경,
@@ -47,7 +47,7 @@ const renameFirstSourceActivity = (trip: TripDataset) => {
 };
 
 async function editFirstActivityInApp(page: Page) {
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await menuAction(page, '일정 수정');
   await page.getByLabel('활동 제목').fill('앱에서 고친 활동');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -68,7 +68,7 @@ test('계획 재가져오기: 실제 원천 변경은 원본 변경으로 보이
   await expect(page.getByText('원본 변경', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toBeVisible();
 });
 
@@ -80,7 +80,7 @@ test('계획 재가져오기: 앱 수정과 새 원천 변경이 겹치면 충�
   await expect(page.getByLabel('반영 선택 current-plan 전체')).toHaveValue('defer');
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '앱에서 고친 활동', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toHaveCount(0);
 });

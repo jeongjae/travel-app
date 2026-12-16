@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  ensureDayView,
   menuAction,
   openStorage,
   openTripMenu,
@@ -14,6 +15,7 @@ const note = '가상 검증용 메모 · 실제 방문 아님\n다음 실행에�
 async function addSample(page: Page, short = false) {
   await pickSampleTrip(page, short);
   await expect(page.getByRole('dialog')).not.toBeVisible();
+  await ensureDayView(page);
 }
 
 function firstStop(page: Page) {
@@ -86,8 +88,9 @@ test('활동 제목과 계획이 바뀌어도 메모를 보존하고 다른 활�
   await openTripMenu(page);
   await page
     .getByRole('navigation', { name: '여행 선택', exact: true })
-    .getByRole('button', { name: '가상 산책 여행 A', exact: true })
+    .getByRole('button', { name: /^가상 산책 여행 A \d/ })
     .click();
+  await ensureDayView(page);
   await expect(changed.getByText(note, { exact: true })).toBeVisible();
 });
 
@@ -103,11 +106,13 @@ test('오프라인 메모를 새 페이지·재로드·빈 공간 백업 복원 
   });
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await ensureDayView(page);
   await context.setOffline(true);
   await saveNote(page);
   const reopened = await context.newPage();
   await page.close();
   await reopened.goto(`http://127.0.0.1:4173${workspace}`);
+  await ensureDayView(reopened);
   await expect(firstStop(reopened).getByText(note, { exact: true })).toBeVisible();
   await menuAction(firstStop(reopened), '메모');
   await expect(reopened.getByRole('dialog').getByText(note, { exact: true })).toBeVisible();
@@ -131,6 +136,7 @@ test('오프라인 메모를 새 페이지·재로드·빈 공간 백업 복원 
     await expect.poll(() => restored.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     await restoredContext.setOffline(true);
     await restored.reload();
+    await ensureDayView(restored);
     await expect(firstStop(restored).getByText(note, { exact: true })).toBeVisible();
     await menuAction(firstStop(restored), '메모');
     await expect(restored.getByRole('dialog').getByText(note, { exact: true })).toBeVisible();

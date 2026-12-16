@@ -190,10 +190,19 @@ export async function dayMenu(page: Page, item: string) {
 
 /** 계획에 없던 활동의 기록 폼을 연다. */
 export async function openUnplannedRecord(page: Page) {
-  const plusBtn = page.getByRole('button', { name: '기록 추가', exact: true });
-  if (await plusBtn.isVisible()) {
-    await plusBtn.click();
+  const inline = page.getByRole('button', { name: '+ 기록', exact: true });
+  if (await inline.isVisible()) {
+    await inline.click();
+    return;
   }
+  const plusBtn = page.getByRole('button', { name: '기록 추가', exact: true });
+  if (!(await plusBtn.isVisible())) {
+    await page
+      .getByRole('navigation', { name: '주요 메뉴' })
+      .getByRole('button', { name: '기록', exact: true })
+      .click();
+  }
+  await plusBtn.click();
   await page.getByRole('button', { name: /^(\+ 기록|예정 외( 활동)? 기록)$/ }).click();
 }
 

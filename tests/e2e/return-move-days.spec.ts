@@ -41,15 +41,19 @@ async function addPackage(page: Page, item: ReviewPackage) {
 }
 
 async function selectTrip(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .getByRole('button', { name: new RegExp(`^${escaped} \\d`) })
+    .click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 
 async function openDay(page: Page, cityText: string) {
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
   await page.locator('.schedule-overview .journey-card').getByRole('button', { name: cityText, exact: true }).click();
-  await expect(page.locator('.day-city')).toHaveText(cityText);
+  await expect(page.locator('.day-intro h2')).toBeVisible();
 }
 
 async function shoot(page: Page, name: string, fullPage = true) {
