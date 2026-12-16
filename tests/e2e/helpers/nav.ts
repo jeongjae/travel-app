@@ -259,3 +259,61 @@ export async function skipPlaceStage(page: Page, options: { places: boolean } = 
   await page.getByRole('button', { name: '장소 없이 닫기', exact: true }).click();
   await expect(page.getByTestId('new-trip-created')).toBeHidden();
 }
+
+/** AI로 계획 만들기(단계형) 창을 연다. 여행이 없으면 시작 화면에서, 있으면 여행 목록 `+` → `AI로 계획 만들기`로 연다. */
+export async function openAiBrief(page: Page) {
+  const panel = page.locator('.journey-library');
+  const toggle = page.locator('.trip-switch');
+  const start = page.locator('section.empty-start');
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await start.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  } else {
+    await openTripMenu(page);
+    await page.locator('.trip-add-button').click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^AI로 계획 만들기/ })
+      .click();
+  }
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'AI로 계획 만들기', exact: true })).toBeVisible();
+}
+
+/** 새 여행용 `AI 결과 붙여넣기`(3단계)를 연다. */
+export async function openNewAiPaste(page: Page) {
+  const panel = page.locator('.journey-library');
+  const toggle = page.locator('.trip-switch');
+  const start = page.locator('section.empty-start');
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await start.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  } else {
+    await openTripMenu(page);
+    await page.locator('.trip-add-button').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  }
+  await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
+}
+
+/** 기존 여행 수정용 `더보기 > AI로 일정 고치기 > AI 결과 붙여넣기`를 연다. */
+export async function openUpdateAiPaste(page: Page) {
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
+}
+
+/** 1단계의 접힌 `선택: 목적지 가이드 받기` 패널을 펼친다. */
+export async function openGuideSection(page: Page) {
+  const details = page.getByRole('dialog').locator('details.guide-panel');
+  await expect(details).toBeVisible();
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await details.locator('summary').first().click();
+  }
+}
+
+/** 1단계 `⋯`(요청서 추가 도구) 메뉴에서 항목을 실행한다. */
+export async function openBriefTool(page: Page, name: '양식 안내문만 복사' | '준비 초안 지우기') {
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '요청서 추가 도구', exact: true }).click();
+  await dialog.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
+}

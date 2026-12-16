@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, skipPlaceStage } from './helpers/nav';
+import { ensureDayView, openNewAiPaste, openTripMenu, skipPlaceStage } from './helpers/nav';
 
 /**
  * T-E1 C2: AI 결과 붙여넣기 → 미리보기 → 새 여행 저장. 가상 고정 자료만 쓴다.
@@ -27,9 +27,7 @@ test.afterEach(async ({ page }, info) => {
 });
 
 async function openPasteDialog(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await openNewAiPaste(page);
 }
 
 async function pasteAndPreview(page: Page, text: string) {
@@ -56,7 +54,7 @@ test('붙여넣기 → 미리보기 수치 → 저장 → 첫날 활동, 다시 
 
   await saveTrip(page);
   await expect(page.getByText('여행을 만들었습니다. 활동 32개 · 숙소 1곳')).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   await expect(page.locator('.day-timeline h3').first()).toHaveText('인천공항 출국 및 후쿠오카행 항공 이동');
 
   // 같은 글을 다시 넣으면 확인 전에는 저장할 수 없다.
@@ -69,7 +67,7 @@ test('붙여넣기 → 미리보기 수치 → 저장 → 첫날 활동, 다시 
   await expect(saveButton).toBeEnabled();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await openTripMenu(page);
-  await expect(page.locator('.trip-list .trip-item')).toHaveCount(1);
+  await expect(page.locator('.journey-library .trip-item')).toHaveCount(1);
 });
 
 test('파일 선택도 같은 미리보기 수치를 낸다', async ({ page }) => {

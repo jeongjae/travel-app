@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, skipPlaceStage } from './helpers/nav';
+import { openAiBrief, openGuideSection, openMore, openNewAiPaste, openTripMenu, skipPlaceStage } from './helpers/nav';
 
 /** T-E2 R3: 범위 선택 단추 크기, 창 제목 줄(제목 + 닫기)과 고르기 요약 줄의 위치. */
 const GUIDE = readFileSync('tests/fixtures/guide-format/hakodate.md', 'utf8');
@@ -36,8 +36,8 @@ test('가이드 고르기: 끝까지 스크롤해도 제목·닫기가 보이고
   page,
 }) => {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
+  await openGuideSection(page);
   const dialog = page.getByRole('dialog');
   await page.getByLabel('붙여 넣은 가이드').fill(GUIDE);
   await page.getByRole('button', { name: '가이드 읽기', exact: true }).click();
@@ -72,8 +72,7 @@ test('가이드 고르기: 끝까지 스크롤해도 제목·닫기가 보이고
 
 test('"AI로 일정 고치기" 범위 선택 단추가 글자 줄 높이 이하이고 한 줄에 가운데 맞는다', async ({ page }) => {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
   await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
   await page
     .getByRole('button', { name: '고급: 여행 파일 가져오기', exact: true })
@@ -81,20 +80,23 @@ test('"AI로 일정 고치기" 범위 선택 단추가 글자 줄 높이 이하�
     .catch(() => undefined);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 범위 시험 여행');
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(T1);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
   // 저장이 끝나야만 뜨는 장소 단계 창을 기다려 넘긴다(h1은 저장 전부터 있어 기다림이 되지 않는다).
   await skipPlaceStage(page);
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   // 창의 마지막 요소(내보내기 글)가 보인 뒤, 한 번의 evaluate로 단추·글자 줄·닫기를 함께 잰다.
   await expect(dialog.getByTestId('export-counts')).toBeVisible();

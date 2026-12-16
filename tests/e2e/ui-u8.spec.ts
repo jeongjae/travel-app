@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { openMore, openTripMenu } from './helpers/nav';
+import { openAiBrief, openMore, openTripMenu } from './helpers/nav';
 
 /** U8: AI 요청서는 입력부터, 여행 시작 화면은 새 여행이 주 단추, 여행 메뉴는 세 묶음. */
 const capture = Boolean(process.env.U8_CAPTURE);
@@ -17,6 +17,10 @@ async function shot(page: Page, name: string) {
 
 async function createTrip(page: Page) {
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 U8 여행');
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
@@ -113,9 +117,9 @@ test('U8 여행 목록: 상단 여행 목록 시트와 더보기 > 데이터(백
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
 });
 
-test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아래 한 줄, 바닥에 고정한 복사', async ({ page }) => {
+test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아래 줄바꿈, 바닥에 고정한 복사', async ({ page }) => {
   await page.goto(`/?workspace=content&review=u8-create-${test.info().project.name}`);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
   const dialog = page.getByRole('dialog');
   const destination = dialog.getByLabel('여행지 (여러 곳은 쉼표로)');
   const strip = dialog.locator('.preset-strip');
@@ -127,7 +131,7 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
   await expect(dialog.getByTestId('draft-notice')).toContainText('요청서는 복사만 합니다');
   await expect(dialog.getByTestId('draft-notice')).toContainText('그 서비스로 보내집니다');
 
-  // 빠른 설정 한 줄이 여행지 칸 바로 아래, 날짜 칸 위에 자리한다.
+  // 빠른 설정이 여행지 칸 바로 아래, 날짜 칸 위에 자리한다(줄바꿈 허용).
   const [destBox, stripBox, dateBox] = await Promise.all([
     destination.boundingBox(),
     strip.boundingBox(),
@@ -135,10 +139,8 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
   ]);
   expect(stripBox!.y).toBeGreaterThanOrEqual(destBox!.y + destBox!.height - 1);
   expect(dateBox!.y).toBeGreaterThanOrEqual(stripBox!.y + stripBox!.height - 1);
-  const presetYs = await strip
-    .getByRole('button')
-    .evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().y)));
-  expect(new Set(presetYs).size).toBe(1);
+  const flexWrap = await strip.evaluate((el) => getComputedStyle(el).flexWrap);
+  expect(flexWrap).toBe('wrap');
 
   const help = dialog.getByText('답하지 않은 것은 요청서에 넣지 않습니다', { exact: false });
   await expect(help).toBeHidden();
@@ -149,7 +151,6 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
 
   await scrollToEnd(dialog);
   await expectUncovered(copy);
-  await expectUncovered(dialog.getByRole('button', { name: '준비 초안 지우기', exact: true }));
   await shot(page, 'create-end');
 
   // 낮은 화면에서도 포커스한 칸이 고정 단추에 가려지지 않는다.
@@ -164,14 +165,11 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
   await budget.fill('가상 50만원');
   await copy.click();
   await expect(dialog.getByRole('status').filter({ hasText: '요청서를 복사했습니다' })).toBeVisible();
+  await dialog.getByRole('button', { name: /1\s*요청서/ }).click();
   await expectUncovered(copy);
 
-  // 지난번 답 단추가 생겨도 빠른 설정 줄은 한 줄을 유지한다.
+  // 지난번 답 단추가 생겨도 빠른 설정 줄은 여행지 아래와 날짜 위 사이에 들어간다.
   await expect(strip.getByRole('button', { name: '지난번 답 불러오기', exact: true })).toBeVisible();
-  const allStripYs = await strip
-    .getByRole('button')
-    .evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().y)));
-  expect(new Set(allStripYs).size).toBe(1);
 });
 
 test('U8 AI로 일정 고치기: 범위 선택이 먼저 보이고 복사는 바닥에 고정된다', async ({ page }) => {

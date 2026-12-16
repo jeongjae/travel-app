@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openTripMenu, skipPlaceStage } from './helpers/nav';
+import { ensureDayView, openMore, openNewAiPaste, openUpdateAiPaste, skipPlaceStage } from './helpers/nav';
 
 /**
  * T-E2 A2·A4: "AI로 수정하기"로 내보내고, 글을 고쳐 "AI 결과 붙여넣기"로 비교·적용한다.
@@ -29,8 +29,7 @@ test.afterEach(async ({ page }, info) => {
 });
 
 async function importTrip(page: Page, text: string, name: string) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(text);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   const save = page.getByRole('button', { name: '새 여행으로 저장', exact: true });
@@ -45,8 +44,8 @@ async function importTrip(page: Page, text: string, name: string) {
 
 /** "AI로 수정하기"의 나가는 글에서 양식 글만 가져온다. 대화상자는 닫는다. */
 async function exportedText(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('export-counts')).toBeVisible();
@@ -68,8 +67,7 @@ function retitle(line: string, title: string) {
 }
 
 async function pasteUpdate(page: Page, text: string) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openUpdateAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(text);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
 }
@@ -83,8 +81,8 @@ test('내보내기 글에 요청 틀·글자 수가 보이고 서버 호출이 �
   });
   await page.goto('/?workspace=content');
   await importTrip(page, T1, T1_NAME);
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 일정 고치기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByTestId('export-counts')).toContainText(/[\d,]+자/);
   await expect(dialog.getByLabel('나가는 글')).toHaveValue(/\[요청\]/);
@@ -115,18 +113,18 @@ test('내보내기 → 글 고치기 → 붙여넣기 → 개수 → 적용 → 
   await page.getByRole('button', { name: /^고른 2건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다. 수정 1·추가 1·삭제 0')).toBeVisible();
 
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   await expect(page.locator('.day-timeline h3').first()).toHaveText('고친 첫 활동');
   await openMore(page, '계획 버전');
   const versions = page.getByLabel('계획 버전');
   await expect(versions.locator('option')).toHaveCount(3);
   await expect(versions.locator('option', { hasText: 'AI 결과 붙여넣기: 수정 1·추가 1·삭제 0' })).toHaveCount(1);
   await versions.selectOption({ index: 2 });
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   await expect(page.locator('.day-timeline h3').first()).toHaveText('인천공항 출국 및 후쿠오카행 항공 이동');
   await openMore(page, '계획 버전');
   await versions.selectOption({ index: 0 });
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
 
   // 복사한 뒤 다른 변경이 저장됐으므로 같은 글은 적용할 수 없다.
   await pasteUpdate(page, edited);
@@ -177,7 +175,7 @@ test('새 활동은 그날 맨 끝이 아니라 시간순 자리에 보인다', 
   await expect(page.getByTestId('order-shifted')).toContainText('순서 조정');
   await page.getByRole('button', { name: /^고른 1건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다. 수정 0·추가 1·삭제 0')).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   const titles = page.locator('.day-timeline h3');
   await expect(titles.nth(0)).toHaveText(first[2]);
   await expect(titles.nth(1)).toHaveText('시간순 새 활동');
@@ -196,7 +194,7 @@ test('기존 활동의 시각을 그날 마지막보다 늦게 고치면 일정 
   await expect(page.getByText('그날 마지막으로 옮깁니다.')).toBeVisible();
   await page.getByRole('button', { name: /^고른 1건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다. 수정 1·추가 0·삭제 0')).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   const titles = page.locator('.day-timeline h3');
   await expect(titles.first()).toHaveText(secondRow.split(' | ')[2]);
   await expect(titles.last()).toHaveText(cells[2]);
@@ -205,7 +203,7 @@ test('기존 활동의 시각을 그날 마지막보다 늦게 고치면 일정 
 test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기고, 이동은 그대로 남는다 (R3)', async ({ page }) => {
   await page.goto('/?workspace=content');
   await importTrip(page, T1, T1_NAME);
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   await page.getByRole('button', { name: '+ 이동', exact: true }).first().click();
   await page.getByLabel('이동 수단').fill('버스');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
@@ -223,7 +221,7 @@ test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기�
   await expect(page.getByText('그날 마지막으로 옮깁니다. 연결된 이동 1건은 그대로 남습니다.')).toBeVisible();
   await page.getByRole('button', { name: /^고른 1건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다. 수정 1·추가 0·삭제 0')).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).first().click();
+  await ensureDayView(page);
   const titles = page.locator('.day-timeline h3');
   await expect(titles.first()).toHaveText(secondRow.split(' | ')[2]);
   await expect(titles.last()).toHaveText(cells[2]);

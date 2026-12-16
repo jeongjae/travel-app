@@ -157,11 +157,13 @@ export function ContentApp() {
     [busy, setBusy] = useState(false),
     [sample, setSample] = useState(false),
     [newTrip, setNewTrip] = useState(false),
+    [newTripChoice, setNewTripChoice] = useState(false),
     [planPaste, setPlanPaste] = useState(false),
     [updateExport, setUpdateExport] = useState(false),
     [exportDate, setExportDate] = useState<string | undefined>(undefined),
     [placeMarks, setPlaceMarks] = useState(false),
     [planBrief, setPlanBrief] = useState(false),
+    [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [draftOffer, setDraftOffer] = useState(false),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
     [stayEditor, setStayEditor] = useState<StayEditorState | null>(null),
@@ -817,7 +819,7 @@ export function ContentApp() {
               type="button"
               className="primary trip-add-button"
               aria-label="새 여행"
-              onClick={() => setNewTrip(true)}
+              onClick={() => setNewTripChoice(true)}
               disabled={meta?.mode !== 'v2'}
             >
               +
@@ -935,10 +937,22 @@ export function ContentApp() {
             <h1>첫 여행을 만들어 보세요</h1>
             <p>새 여행을 만들거나 체험용 여행으로 둘러보세요.</p>
             <div className="button-row start-buttons">
-              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => setNewTripChoice(true)}
+                disabled={meta?.mode !== 'v2'}
+              >
                 새 여행
               </button>
-              <button type="button" onClick={() => setPlanBrief(true)} disabled={meta?.mode !== 'v2'}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiFlowStep(undefined);
+                  setPlanBrief(true);
+                }}
+                disabled={meta?.mode !== 'v2'}
+              >
                 AI로 계획 만들기
               </button>
               <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
@@ -949,6 +963,17 @@ export function ContentApp() {
               </button>
             </div>
             <div className="start-row start-advanced">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setAiFlowStep(3);
+                  setPlanBrief(true);
+                }}
+                disabled={meta?.mode !== 'v2'}
+              >
+                AI 결과 붙여넣기
+              </button>
               {packagePicker('고급: 여행 파일 가져오기', 'text-button-picker')}
             </div>
           </section>
@@ -2141,6 +2166,48 @@ export function ContentApp() {
           </button>
         </Modal>
       ) : null}
+      {newTripChoice ? (
+        <Modal title="새 여행" onClose={() => setNewTripChoice(false)}>
+          <div className="start-choice-list">
+            <button
+              type="button"
+              className="start-choice-card"
+              onClick={() => {
+                setNewTripChoice(false);
+                setNewTrip(true);
+              }}
+            >
+              <strong>직접 만들기</strong>
+              <span className="muted">여행 이름과 날짜를 적어 빈 일정부터 채웁니다.</span>
+            </button>
+            <button
+              type="button"
+              className="start-choice-card"
+              onClick={() => {
+                setNewTripChoice(false);
+                setAiFlowStep(undefined);
+                setPlanBrief(true);
+              }}
+            >
+              <strong>AI로 계획 만들기</strong>
+              <span className="muted">질문에 답해 요청서를 복사하거나 챗봇 결과를 붙여 넣습니다.</span>
+            </button>
+          </div>
+          <div className="start-choice-foot">
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setNewTripChoice(false);
+                setAiFlowStep(3);
+                setPlanBrief(true);
+              }}
+            >
+              AI 결과 붙여넣기
+            </button>
+          </div>
+        </Modal>
+      ) : null}
       {newTrip ? (
         <TripCreator
           repo={repo}
@@ -2152,7 +2219,20 @@ export function ContentApp() {
           }}
         />
       ) : null}
-      {planBrief ? <PlanBriefDialog repo={repo} onClose={() => setPlanBrief(false)} /> : null}
+      {planBrief ? (
+        <PlanBriefDialog
+          repo={repo}
+          existing={headers.map((h) => ({ name: h.name, startDate: h.startDate, endDate: h.endDate }))}
+          initialStep={aiFlowStep}
+          onClose={() => setPlanBrief(false)}
+          onSaved={(id, resultText) => {
+            setPlanBrief(false);
+            select(id);
+            setNotice(`여행을 만들었습니다. ${resultText}`);
+            setDraftOffer(readPrepDraft() !== undefined);
+          }}
+        />
+      ) : null}
       {updateExport && header ? (
         <UpdateExportDialog
           repo={repo}

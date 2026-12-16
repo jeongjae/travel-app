@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { dayMenu, openDayMenu, openMore, openTripMenu, planVersionSelect } from './helpers/nav';
+import { dayMenu, ensureDayView, openDayMenu, openMore, openTripMenu, planVersionSelect } from './helpers/nav';
 
 /** U8 R1: "AI 결과 붙여넣기" 진입점(이 날 메뉴·수정 창·변경안)과 오늘 활동의 `⋯` 위치. 가상 값만 쓴다. */
 const capture = process.env.U8_R1_CAPTURE;
@@ -41,12 +41,17 @@ async function start(page: Page, review: string) {
   await page.goto(`/?workspace=content&review=${review}-${test.info().project.name}`);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(TITLE);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -135,7 +140,6 @@ test('U8 R1 과거 계획 버전에서는 이 날 메뉴와 변경안의 붙여�
     .locator('option')
     .evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value).filter((value) => value !== ''));
   await versions.selectOption(values[values.length - 1]);
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
   await openMore(page, 'AI로 일정 고치기');
   await expect(page.getByRole('button', { name: PASTE, exact: true })).toBeDisabled();
 });
