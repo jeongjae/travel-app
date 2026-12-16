@@ -1362,3 +1362,30 @@ dialog form details summary {
   margin-top: 4px;
   color: var(--muted);
 }
+
+/* Q4 여행 삭제: 여행 목록에서 고른다. 지울 수 없는 여행은 흐리게. */
+.trip-delete-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.trip-delete-row {
+  border-bottom: 1px solid var(--line);
+}
+.trip-delete-row label {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  min-height: 56px;
+}
+.trip-delete-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  grid-row: span 2;
+}
+.trip-delete-row.blocked {
+  opacity: 0.55;
+}
+.trip-delete-dates {
+  font-size: 0.875rem;
+}

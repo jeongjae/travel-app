@@ -26,6 +26,7 @@ import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
+import { TripDeletePanel } from './TripDelete';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -98,6 +99,7 @@ const tabs = [
   '계획 버전',
   '백업·복원',
   'AI 시험 도구',
+  '여행 삭제',
 ] as const;
 type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
@@ -110,6 +112,7 @@ const moreTabs: readonly Tab[] = [
   '가져오기 기록',
   '백업·복원',
   'AI 시험 도구',
+  '여행 삭제',
 ];
 const tripMaterialItems: readonly { tab: Tab; label: string }[] = [
   { tab: '준비', label: '준비' },
@@ -133,6 +136,17 @@ async function readPackageFile(blob: Blob) {
     throw error;
   }
 }
+/** 지우는 여행을 뺀 나머지에서 열 여행: 진행 중·다가오는 여행 중 시작일이 가장 이른 것, 없으면 지난 여행 중 가장 최근. */
+function nearestTrip(headers: TripDataset['header'][], hidden: string[]) {
+  const rest = headers.filter((h) => !hidden.includes(h.tripId));
+  if (!hidden.length) {
+    return rest[0]?.tripId;
+  }
+  const today = new Date().toLocaleDateString('sv-SE');
+  const ahead = rest.filter((h) => h.endDate >= today).toSorted((a, b) => a.startDate.localeCompare(b.startDate));
+  const behind = rest.filter((h) => h.endDate < today).toSorted((a, b) => b.startDate.localeCompare(a.startDate));
+  return (ahead[0] ?? behind[0])?.tripId;
+}
 export function ContentApp() {
   const [renameTarget, setRenameTarget] = useState<TripDataset['header'] | null>(null);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
@@ -146,6 +160,7 @@ export function ContentApp() {
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [selected, setSelected] = useState(''),
+    [hiddenTrips, setHiddenTrips] = useState<string[]>([]),
     [tab, setTab] = useState<Tab>('일정'),
     [target, setTarget] = useState<Target | null>(null),
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
@@ -229,7 +244,9 @@ export function ContentApp() {
     // 목록이 읽히기 전(undefined)에는 여행 보관함을 그리지 않는다. 열린 채 나타났다 닫히는 깜박임(과 시험 경쟁)을 막는다.
     loadedHeaders = useLiveQuery(() => (ready ? repo.list() : undefined), [ready]),
     headers = loadedHeaders ?? [];
-  const tripId = selected || headers[0]?.tripId,
+  // 지우는 중인 여행은 화면에서 먼저 빼서, 지운 뒤 다시 읽는 조회가 없는 여행을 찾지 않게 한다.
+  const tripId =
+      (selected && !hiddenTrips.includes(selected) ? selected : undefined) ?? nearestTrip(headers, hiddenTrips),
     header = headers.find((h) => h.tripId === tripId),
     currentPlanId = planId || header?.currentPlanVersionId;
   // 홈 화면 앱은 하루 넘게 켜진 채 이어질 수 있다. 다시 보일 때 여행 날짜가 바뀌었으면 오늘을 다시 정한다.
@@ -1539,6 +1556,9 @@ export function ContentApp() {
                     <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
                       여행 정보
                     </button>
+                    <button disabled={!ready || !header || meta?.mode !== 'v2'} onClick={() => openTab('여행 삭제')}>
+                      여행 삭제
+                    </button>
                   </section>
                   <section className="more-list">
                     <h3>데이터</h3>
@@ -1576,6 +1596,36 @@ export function ContentApp() {
                     </section>
                   </details>
                 </nav>
+              </section>
+            ) : null}
+            {tab === '여행 삭제' ? (
+              <section className="more-page">
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
+                </button>
+                <h2>여행 삭제</h2>
+                <TripDeletePanel
+                  repo={repo}
+                  headers={headers}
+                  backupText={lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
+                  onBackup={() => openTab('백업·복원')}
+                  onBeforeDelete={async (ids) => {
+                    setHiddenTrips((previous) => [...previous, ...ids]);
+                    setPlanId('');
+                    setDayId('');
+                    // 화면이 다른 여행으로 바뀐 뒤에 지운다.
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                  }}
+                  onDeleted={(deletedIds, attemptedIds) => {
+                    // 지우지 못한 여행은 다시 보인다. 지운 여행은 목록이 다시 읽힐 때까지 계속 뺀다.
+                    const failed = attemptedIds.filter((id) => !deletedIds.includes(id));
+                    setHiddenTrips((previous) => previous.filter((id) => !failed.includes(id)));
+                    if (selected && deletedIds.includes(selected)) {
+                      setSelected('');
+                    }
+                    setNotice(`여행 ${deletedIds.length}개를 삭제했습니다.`);
+                  }}
+                />
               </section>
             ) : null}
             {tab === '계획 버전' ? (
