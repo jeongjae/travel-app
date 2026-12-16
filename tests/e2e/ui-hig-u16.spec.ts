@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { dayMenu, openTripMenu } from './helpers/nav';
 
+test.use({ timezoneId: 'Asia/Seoul' });
+
 async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();

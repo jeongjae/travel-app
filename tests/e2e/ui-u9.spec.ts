@@ -57,6 +57,7 @@ async function addActivity(page: Page, title: string, place?: string, time?: str
   }
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.timeline-stop').getByRole('heading', { name: title, exact: true })).toBeVisible();
 }
 
 /** 여행·장소를 만들고 둘째 날에 긴 일정을 채운다. 첫 활동과 마지막 활동이 같은 장소에 연결된다. */
