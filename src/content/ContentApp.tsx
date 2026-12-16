@@ -88,15 +88,13 @@ const tabs = [
   '일정',
   '전체 일정',
   '장소·지역',
+  '준비',
   '지도',
-  '예약·할 일',
-  '준비·회화',
   '실제 기록',
   '변경안',
   '가져오기 기록',
   '더보기',
   '계획 버전',
-  '이 여행의 준비 자료',
   '백업·복원',
   'AI 시험 도구',
 ] as const;
@@ -104,21 +102,17 @@ type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
 const moreTabs: readonly Tab[] = [
   '더보기',
-  '준비·회화',
-  '예약·할 일',
+  '준비',
   '변경안',
   '지도',
   '계획 버전',
   '가져오기 기록',
-  '이 여행의 준비 자료',
   '백업·복원',
   'AI 시험 도구',
 ];
 const tripMaterialItems: readonly { tab: Tab; label: string }[] = [
-  { tab: '예약·할 일', label: '예약·할 일' },
+  { tab: '준비', label: '준비' },
   { tab: '지도', label: '지도' },
-  { tab: '준비·회화', label: '회화' },
-  { tab: '이 여행의 준비 자료', label: 'AI 준비 자료' },
 ];
 const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI로 일정 고치기' }];
 
@@ -302,7 +296,7 @@ export function ContentApp() {
   );
   const activePlaces = catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place');
   const guides = useLiveQuery(
-    () => (tripId && tab === '준비·회화' ? repo.catalog(tripId, 'guide') : []),
+    () => (tripId && tab === '준비' ? repo.catalog(tripId, 'guide') : []),
     [tripId, tab],
     [] as ContentRevision[],
   );
@@ -403,7 +397,7 @@ export function ContentApp() {
     return withRecords.toSorted()[0] ?? dates[0] ?? trip.header.startDate;
   }
   useEffect(() => {
-    if (!bookingHighlightId || tab !== '예약·할 일') {
+    if (!bookingHighlightId || tab !== '준비') {
       return;
     }
     document.querySelector(`[data-booking-id="${bookingHighlightId}"]`)?.scrollIntoView?.({
@@ -1346,7 +1340,7 @@ export function ContentApp() {
                     <DayBookings
                       items={dayItems}
                       onSelectBooking={(bid) => {
-                        openTab('예약·할 일');
+                        openTab('준비');
                         setBookingHighlightId(bid);
                       }}
                     />
@@ -1436,7 +1430,7 @@ export function ContentApp() {
                             D-{daysUntil} · {header.startDate}
                           </h2>
                           <div className="button-row">
-                            <button type="button" onClick={() => openTab('예약·할 일')}>
+                            <button type="button" onClick={() => openTab('준비')}>
                               할 일 {remainingTasks}개 남음
                             </button>
                           </div>
@@ -1609,7 +1603,7 @@ export function ContentApp() {
               target ? (
                 <>
                   <button className="back-to-more back-link" onClick={goBack}>
-                    {backTrail.at(-1)?.tab === '준비·회화' || backTrail.at(-1)?.tab === '예약·할 일'
+                    {backTrail.at(-1)?.tab === '준비'
                       ? '‹ 준비'
                       : backTrail.at(-1)?.tab === '일정' || backTrail.at(-1)?.tab === '전체 일정'
                         ? '‹ 일정'
@@ -1631,7 +1625,7 @@ export function ContentApp() {
                     onNavigate={navigate}
                     onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
                   />
-                  {backTrail.at(-1)?.tab === '준비·회화' ? (
+                  {backTrail.at(-1)?.tab === '준비' ? (
                     <button className="back-to-more back-link" onClick={goBack}>
                       ‹ 준비
                     </button>
@@ -1666,55 +1660,155 @@ export function ContentApp() {
                 </section>
               )
             ) : null}
-            {tab === '예약·할 일' || tab === '지도' ? (
-              <section>
+            {tab === '준비' ? (
+              <section className="more-page prep-page">
                 <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
                   ‹ 더보기
                 </button>
-                {tab === '예약·할 일' ? (
-                  <>
-                    <h2>예약·할 일</h2>
-                    {catalog
-                      .filter((c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking')
-                      .map((b) => (
-                        <Booking
-                          key={b.entityId}
-                          repo={repo}
-                          header={header}
-                          booking={b}
-                          highlighted={bookingHighlightId === b.entityId}
-                          onSaved={() => setNotice('예약 상태를 저장했습니다.')}
-                        />
-                      ))}
-                    <h3>실행 작업</h3>
-                    {catalog
-                      .filter((c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task')
-                      .map((task) => {
-                        const state = records
+                <h2>준비</h2>
+                {(() => {
+                  const taskItems = catalog.filter(
+                    (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
+                  );
+                  const latestStateOf = (task: Extract<ContentRevision, { kind: 'task' }>) =>
+                    records
+                      .filter(
+                        (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
+                          r.kind === 'task-state' &&
+                          r.payload.taskRef.entityId === task.entityId &&
+                          r.payload.taskRef.revisionId === task.revisionId,
+                      )
+                      .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
+                  const sortedTasks = taskItems
+                    .map((task) => ({ task, completed: latestStateOf(task)?.payload.completed ?? false }))
+                    .toSorted((a, b) => Number(a.completed) - Number(b.completed));
+                  const remaining = sortedTasks.filter((t) => !t.completed).length;
+                  const bookings = catalog.filter(
+                    (c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking',
+                  );
+                  return (
+                    <>
+                      <section className="prep-section-block" aria-label="할 일">
+                        <div className="prep-section-head">
+                          <h3 className="prep-group-heading">할 일</h3>
+                          <span className="muted">{remaining}개 남음</span>
+                        </div>
+                        {sortedTasks.length ? (
+                          <div className="task-check-list">
+                            {sortedTasks.map(({ task, completed }) => (
+                              <button
+                                key={task.entityId}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={completed}
+                                disabled={busy}
+                                className={`task-check-btn${completed ? ' completed' : ''}`}
+                                onClick={() => void toggleTask(task)}
+                              >
+                                <span className="task-checkbox-box" aria-hidden="true">
+                                  {completed ? '✓' : ''}
+                                </span>
+                                <span className="task-check-text">
+                                  <strong>{task.payload.label}</strong>
+                                  {task.payload.detail ? <span className="muted">{task.payload.detail}</span> : null}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="muted">등록된 할 일이 없습니다.</p>
+                        )}
+                      </section>
+                      <section className="prep-section-block" aria-label="예약">
+                        <h3 className="prep-group-heading">예약</h3>
+                        {bookings.length ? (
+                          bookings.map((b) => (
+                            <Booking
+                              key={b.entityId}
+                              repo={repo}
+                              header={header}
+                              booking={b}
+                              highlighted={bookingHighlightId === b.entityId}
+                              onSaved={() => setNotice('예약 상태를 저장했습니다.')}
+                            />
+                          ))
+                        ) : (
+                          <p className="muted">저장된 예약이 없습니다.</p>
+                        )}
+                      </section>
+                      <section className="prep-section-block" aria-label="회화">
+                        <h3 className="prep-group-heading">회화</h3>
+                        <div className="button-row">
+                          <button disabled={historical} onClick={() => setAuthoring('guide')}>
+                            여행 가이드 작성
+                          </button>
+                        </div>
+                        <nav className="preparation-links" aria-label="여행 자료">
+                          {prepSections(
+                            guides.filter(isReadingGuide).filter(isGuideContent),
+                            regionList,
+                            plan?.days ?? [],
+                          ).map((section) => (
+                            <section key={section.key} className="prep-section" aria-label={section.title}>
+                              <h4 className="prep-section-title">{section.title}</h4>
+                              <div className="button-row">
+                                {section.entries.map(({ content, label }) => (
+                                  <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
+                            </section>
+                          ))}
+                        </nav>
+                        {catalog
                           .filter(
-                            (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
-                              r.kind === 'task-state' &&
-                              r.payload.taskRef.entityId === task.entityId &&
-                              r.payload.taskRef.revisionId === task.revisionId,
+                            (c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book',
                           )
-                          .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
-                        return (
-                          <article className="content-row" key={task.entityId}>
-                            <h4>{task.payload.label}</h4>
-                            <p>{task.payload.detail}</p>
-                            <button
-                              disabled={busy}
-                              aria-pressed={state?.payload.completed ?? false}
-                              onClick={() => void toggleTask(task)}
-                            >
-                              {state?.payload.completed ? '완료 취소' : '작업 완료'}
+                          .map((c) => (
+                            <section key={c.entityId}>
+                              <h4>{localeDisplayName(c.payload.locale)}</h4>
+                              <p>{c.payload.note}</p>
+                              {c.payload.phrases.map((p) => (
+                                <article className="content-row" key={p.id}>
+                                  <h5>{p.text}</h5>
+                                  <p>
+                                    {p.translation} · {p.pronunciationHint}
+                                  </p>
+                                  <p>{p.usageNote}</p>
+                                </article>
+                              ))}
+                            </section>
+                          ))}
+                        <details className="source-inspection">
+                          <summary>자세히</summary>
+                          {guideLabels(
+                            guides
+                              .filter(isGuideContent)
+                              .filter((c) => c.payload.documentKind !== 'place-guide' && !isReadingGuide(c)),
+                            regionList,
+                          ).map(({ content, label }) => (
+                            <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
+                              {label}
                             </button>
-                          </article>
-                        );
-                      })}
-                  </>
-                ) : null}
-                <h2>{tab === '지도' ? '지도·동선' : '지도·동선 링크'}</h2>
+                          ))}
+                        </details>
+                      </section>
+                      <section className="prep-section-block" aria-label="AI 준비 자료">
+                        <h3 className="prep-group-heading">AI 준비 자료</h3>
+                        <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
+                      </section>
+                    </>
+                  );
+                })()}
+              </section>
+            ) : null}
+            {tab === '지도' ? (
+              <section className="more-page">
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
+                </button>
+                <h2>지도·동선</h2>
                 <p className="muted">장소·이동 경로를 외부 지도에서 엽니다. 지도 연결에는 인터넷이 필요합니다.</p>
                 {catalog
                   .filter((c): c is Extract<ContentRevision, { kind: 'map-target' }> => c.kind === 'map-target')
@@ -1742,65 +1836,6 @@ export function ContentApp() {
                       )}
                     </p>
                   ))}
-              </section>
-            ) : null}
-            {tab === '준비·회화' ? (
-              <section>
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>회화</h2>
-                <div className="button-row">
-                  <button disabled={historical} onClick={() => setAuthoring('guide')}>
-                    여행 가이드 작성
-                  </button>
-                </div>
-                <nav className="preparation-links" aria-label="여행 자료">
-                  {prepSections(guides.filter(isReadingGuide).filter(isGuideContent), regionList, plan?.days ?? []).map(
-                    (section) => (
-                      <section key={section.key} className="prep-section" aria-label={section.title}>
-                        <h3 className="prep-section-title">{section.title}</h3>
-                        <div className="button-row">
-                          {section.entries.map(({ content, label }) => (
-                            <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                      </section>
-                    ),
-                  )}
-                </nav>
-                {catalog
-                  .filter((c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book')
-                  .map((c) => (
-                    <section key={c.entityId}>
-                      <h3>{localeDisplayName(c.payload.locale)}</h3>
-                      <p>{c.payload.note}</p>
-                      {c.payload.phrases.map((p) => (
-                        <article className="content-row" key={p.id}>
-                          <h4>{p.text}</h4>
-                          <p>
-                            {p.translation} · {p.pronunciationHint}
-                          </p>
-                          <p>{p.usageNote}</p>
-                        </article>
-                      ))}
-                    </section>
-                  ))}
-                <details className="source-inspection">
-                  <summary>자세히</summary>
-                  {guideLabels(
-                    guides
-                      .filter(isGuideContent)
-                      .filter((c) => c.payload.documentKind !== 'place-guide' && !isReadingGuide(c)),
-                    regionList,
-                  ).map(({ content, label }) => (
-                    <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
-                      {label}
-                    </button>
-                  ))}
-                </details>
               </section>
             ) : null}
             {tab === '실제 기록' ? (
@@ -1925,15 +1960,6 @@ export function ContentApp() {
                   proposals={proposals}
                   onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
                 />
-              </section>
-            ) : null}
-            {tab === '이 여행의 준비 자료' && header ? (
-              <section className="more-page">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>AI 준비 자료</h2>
-                <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
               </section>
             ) : null}
             {tab === '가져오기 기록' ? (

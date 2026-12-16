@@ -137,7 +137,7 @@ test('지역 가이드를 작성해 지역에서 찾고, 제목·본문을 고�
 test('여행 공통 가이드를 준비 화면에서 찾아 읽고 고치며, 입력 오류는 입력을 보존한다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 가이드 여행');
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page.getByRole('button', { name: '여행 가이드 작성', exact: true }).click();
 
   // 섹션 본문이 비면 저장되지 않고 입력이 남는다.
@@ -153,7 +153,7 @@ test('여행 공통 가이드를 준비 화면에서 찾아 읽고 고치며, �
   await expect(page.getByText('여권과 보험 확인', { exact: true })).toBeVisible();
 
   // 준비 화면 목록에서 다시 찾는다.
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await expect(page.getByRole('button', { name: '출발 전 점검', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '출발 전 점검', exact: true }).click();
   await guideMenu(page, '서류 편집');
@@ -169,14 +169,14 @@ test('여행 공통 가이드를 준비 화면에서 찾아 읽고 고치며, �
 
   // 다른 여행에는 보이지 않는다.
   await createTrip(page, '두 번째 가상 여행');
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await expect(page.getByRole('button', { name: '출발 전 점검표', exact: true })).toHaveCount(0);
   await openTripMenu(page);
   await page
     .getByRole('navigation', { name: '여행 선택' })
     .locator('button.trip-item', { hasText: '가상 가이드 여행' })
     .click();
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await expect(page.getByRole('button', { name: '출발 전 점검표', exact: true })).toBeVisible();
 
   // 재실행 뒤에도 같다.
@@ -186,7 +186,7 @@ test('여행 공통 가이드를 준비 화면에서 찾아 읽고 고치며, �
     .getByRole('navigation', { name: '여행 선택' })
     .locator('button.trip-item', { hasText: '가상 가이드 여행' })
     .click();
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page.getByRole('button', { name: '출발 전 점검표', exact: true }).click();
   await expect(page.getByText('여권, 보험, 예약 번호 확인', { exact: true })).toBeVisible();
 });
@@ -283,7 +283,7 @@ test('통신이 끊긴 상태에서도 가이드를 작성·수정하고 재실�
   await page.getByLabel('본문 Markdown').fill('현장에서 고친 글');
   await page.getByRole('button', { name: '본문 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page.getByRole('button', { name: '여행 가이드 작성', exact: true }).click();
   await page.getByLabel('가이드 제목').fill('오프라인 점검');
   await page.getByLabel('섹션 1 제목').fill('짐');
@@ -291,7 +291,7 @@ test('통신이 끊긴 상태에서도 가이드를 작성·수정하고 재실�
   await page.getByRole('button', { name: '가이드 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page.getByRole('button', { name: '오프라인 점검', exact: true }).click();
   await expect(page.getByText('충전기 확인', { exact: true })).toBeVisible();
   await openFromList(page, '가상 동네');
@@ -311,7 +311,7 @@ test('가이드와 기본정보 수정이 든 두 여행을 전체 백업해 빈
   await page.getByLabel('지역 이름').fill('수정된 가상 동네');
   await page.getByRole('button', { name: '기본정보 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page.getByRole('button', { name: '여행 가이드 작성', exact: true }).click();
   await page.getByLabel('가이드 제목').fill('출발 전 점검');
   await page.getByLabel('섹션 1 제목').fill('서류');
@@ -342,7 +342,7 @@ test('가이드와 기본정보 수정이 든 두 여행을 전체 백업해 빈
     await restored.getByRole('button', { name: '수정된 가상 동네', exact: true }).click();
     await expect(restored.getByRole('heading', { name: '동네 안내', exact: true, level: 3 })).toBeVisible();
     await expect(restored.getByText('복원될 본문', { exact: true })).toBeVisible();
-    await openMore(restored, '회화');
+    await openMore(restored, '준비');
     await restored.getByRole('button', { name: '출발 전 점검', exact: true }).click();
     await expect(restored.getByText('복원될 준비 본문', { exact: true })).toBeVisible();
     await openTripMenu(restored);
@@ -350,7 +350,7 @@ test('가이드와 기본정보 수정이 든 두 여행을 전체 백업해 빈
       .getByRole('navigation', { name: '여행 선택' })
       .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
-    await openMore(restored, '회화');
+    await openMore(restored, '준비');
     await expect(restored.getByRole('button', { name: '출발 전 점검', exact: true })).toHaveCount(0);
   } finally {
     await target.close();

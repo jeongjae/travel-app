@@ -1217,3 +1217,63 @@ dialog form details summary {
   font-size: 14px;
   font-weight: 600;
 }
+.prep-page {
+  display: grid;
+  gap: 24px;
+}
+.prep-section-block {
+  display: grid;
+  gap: 10px;
+}
+.prep-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prep-group-heading {
+  margin: 0;
+  font-size: 18px;
+}
+.task-check-list {
+  display: grid;
+  gap: 8px;
+}
+.content-app .task-check-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.task-checkbox-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--green);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--green);
+}
+.content-app .task-check-btn.completed .task-checkbox-box {
+  background: var(--green);
+  color: #fff;
+}
+.content-app .task-check-btn.completed strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-check-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}

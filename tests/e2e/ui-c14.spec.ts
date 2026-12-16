@@ -141,10 +141,10 @@ test('P1 · P2 · P3 긴 이름은 (N일)로, 원천 상태는 접기 하나로,
   await shot(page, 'p2-legacy-states');
 
   // P3: 같은 제목의 가이드는 서로 다른 지역 절에 놓이고(C-15) 영문 원제목은 보이지 않는다.
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   const links = page.getByRole('navigation', { name: '여행 자료' });
   await expect(links.getByRole('button')).toHaveCount(2);
-  const sectionTitles = await links.getByRole('heading', { level: 3 }).allTextContents();
+  const sectionTitles = await links.getByRole('heading', { level: 4 }).allTextContents();
   expect(new Set(sectionTitles).size).toBe(sectionTitles.length);
   expect(await links.getByRole('button').allTextContents()).toEqual(['지역 상세 안내', '지역 상세 안내']);
   await expect(links.getByText('Commercial Guide Module')).toHaveCount(0);
@@ -174,7 +174,7 @@ test('실제 패키지 대조: 머리·원천 상태·가이드 단추 수치', 
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
   const legacy = await page.locator('details.legacy-states summary').textContent();
   await take('p2-record');
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   const guideButtons = page.getByRole('navigation', { name: '여행 자료' }).getByRole('button');
   await expect(guideButtons.first()).toBeVisible();
   const names = await guideButtons.allTextContents();

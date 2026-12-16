@@ -88,8 +88,8 @@ test('원본의 다섯 탐색 축에서 날짜·장소·일정 복귀와 지도�
     'href',
     /^https:\/\/www.google.com\/maps\//,
   );
-  await openMore(page, '회화');
-  await expect(page.getByRole('heading', { name: '회화', exact: true })).toBeVisible();
+  await openMore(page, '준비');
+  await expect(page.getByRole('heading', { name: '준비', exact: true })).toBeVisible();
   await expect(page.locator('.source-inspection')).not.toHaveAttribute('open');
 });
 
@@ -452,16 +452,16 @@ test('새 원본과 앱 본문의 충돌을 검토하고 선택한 섹션만 반
 });
 test('예약·작업 체크·메모·계획 수정과 새 여행을 공통 화면에서 저장한다', async ({ page }) => {
   await seed(page);
-  await tool(page, '예약·할 일');
+  await tool(page, '준비');
   await page.getByRole('button', { name: '예약 상태 수정', exact: true }).click();
   await page.getByLabel('새 예약 상태').fill('사용자 확인');
   await page.getByRole('button', { name: '예약 상태 저장', exact: true }).click();
   await expect(page.locator('.status-badge').filter({ hasText: '사용자 확인' })).toBeVisible();
-  await page.getByRole('button', { name: '작업 완료', exact: true }).click();
-  await expect(page.getByRole('button', { name: '완료 취소', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.task-check-btn').first().click();
+  await expect(page.locator('.task-check-btn').first()).toHaveAttribute('aria-checked', 'true');
   await page.reload();
-  await tool(page, '예약·할 일');
-  await expect(page.getByRole('button', { name: '완료 취소', exact: true })).toBeVisible();
+  await tool(page, '준비');
+  await expect(page.locator('.task-check-btn[aria-checked="true"]')).toBeVisible();
   await tool(page, '실제 기록');
   await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();

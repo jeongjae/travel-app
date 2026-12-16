@@ -170,9 +170,9 @@ test('Q1 여행 메모 대화상자 제목은 줄인 여행 이름을 쓴다', a
 
 test('Q2 준비·회화는 여행 전체 절이 먼저, 지역 절은 여행 순서이고 지역 접두가 없다', async ({ page }) => {
   await importSynthetic(page, 'c15-prep');
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   const links = page.getByRole('navigation', { name: '여행 자료' });
-  await expect(links.getByRole('heading', { level: 3 })).toHaveText(['여행 전체', '가상 지역 2']);
+  await expect(links.getByRole('heading', { level: 4 })).toHaveText(['여행 전체', '가상 지역 2']);
   const trip = links.getByRole('region', { name: '여행 전체' });
   await expect(trip.getByRole('button')).toHaveText(['01. 이 가이드북을 사용하는 법', '전체 일정']);
   const region = links.getByRole('region', { name: '가상 지역 2' });
@@ -183,7 +183,7 @@ test('Q2 준비·회화는 여행 전체 절이 먼저, 지역 절은 여행 순
 
 test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 하나, 원천 정보는 맨 아래 접기다', async ({ page }) => {
   await importSynthetic(page, 'c15-detail');
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   await page
     .getByRole('navigation', { name: '여행 자료' })
     .getByRole('region', { name: '가상 지역 2' })
@@ -212,7 +212,7 @@ test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 �
   await expect(page.getByRole('button', { name: '‹ 준비', exact: true })).toHaveCount(2);
   await shot(page, 'q2-detail');
   await page.getByRole('button', { name: '‹ 준비', exact: true }).last().click();
-  await expect(page.getByRole('heading', { name: '회화', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '준비', level: 2 })).toBeVisible();
 });
 
 test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 날은 사진 영역이 없다', async ({ page }) => {
@@ -257,7 +257,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
   const take = (name: string) => page.screenshot({ path: resolve(directory, `${name}-${project}.png`) });
   const lines: string[] = [];
 
-  await openMore(page, '회화');
+  await openMore(page, '준비');
   const links = page.getByRole('navigation', { name: '여행 자료' });
   await expect(links.getByRole('button').first()).toBeVisible({ timeout: 60_000 });
   const sectionTitles = await links.getByRole('heading', { level: 3 }).allTextContents();

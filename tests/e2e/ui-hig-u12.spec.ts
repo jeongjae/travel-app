@@ -54,7 +54,7 @@ test('U12 화면 캡처', async ({ page }) => {
     .click();
   await shot(page, 'more');
 
-  await openMore(page, '예약·할 일');
+  await openMore(page, '준비');
   await shot(page, 'bookings');
 
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '기록', exact: true }).click();
@@ -96,12 +96,11 @@ test('U12 문구 정리·고급 메뉴·체험용 여행 바로 열기·토스�
   await expect(page.getByRole('button', { name: '모의 변경안 만들기', exact: true })).toBeVisible();
 
   // R2: 예약 카드 한국어 배지와 자세히 접기
-  await openMore(page, '예약·할 일');
+  await openMore(page, '준비');
   await expect(page.locator('.status-badge').first()).toHaveText('확인 필요');
   await expect(page.getByText('원천 표기:', { exact: false })).toBeHidden();
 
   // R4: 회화 언어 표시
-  await openMore(page, '회화');
   await expect(page.getByRole('heading', { name: '회화', exact: true })).toBeVisible();
 
   // F2~F5: 기록/회고 문구 정리

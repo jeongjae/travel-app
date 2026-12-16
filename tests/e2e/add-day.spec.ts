@@ -125,9 +125,9 @@ test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async (
   const dataset = await pilotTrip();
   dataset.records = [];
   await importTrip(page, { dataset });
-  await openMore(page, '예약·할 일');
-  await page.getByRole('button', { name: '작업 완료', exact: true }).click();
-  await expect(page.getByRole('button', { name: '완료 취소', exact: true })).toBeVisible();
+  await openMore(page, '준비');
+  await page.locator('.task-check-btn').first().click();
+  await expect(page.locator('.task-check-btn[aria-checked="true"]')).toHaveCount(1);
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
   await page.locator('.schedule-overview .journey-card').first().getByRole('button').click();
 
