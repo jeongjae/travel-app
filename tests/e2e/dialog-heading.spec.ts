@@ -89,6 +89,7 @@ test('"AI로 일정 고치기" 범위 선택 단추가 글자 줄 높이 이하�
   await page.getByLabel('종료 날짜').fill('2031-05-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '가상 범위 시험 여행', exact: true, level: 1 })).toBeVisible();
   await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(T1);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
