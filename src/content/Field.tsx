@@ -1,4 +1,5 @@
 import { recordTimeLabel } from './today-view';
+import { formatLongDate } from './date-format';
 import { useRef, useState } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRepository } from '../repository';
@@ -259,13 +260,10 @@ export function ActualEditor({
   );
 }
 const outcomeText = { visited: '방문', skipped: '건너뜀', unplanned: '예정 외 활동' } as const;
-const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
 /** `12월 31일 (목)` 형식의 날짜 머리. 기록이 여러 해에 걸치면 연도를 앞에 붙인다. */
 export function dateHeading(date: string, withYear: boolean) {
-  const day = Temporal.PlainDate.from(date);
-  const text = `${day.month}월 ${day.day}일 (${weekdays[day.dayOfWeek - 1]})`;
-  return withYear ? `${day.year}년 ${text}` : text;
+  return formatLongDate(date, { showYear: withYear });
 }
 
 /** 날짜 머리 아래에서는 날짜를 되풀이하지 않고 시각만 보인다. 정밀도 용어는 보조 문구로 따로 둔다. */

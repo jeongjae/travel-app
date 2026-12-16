@@ -3,11 +3,11 @@
   gap: 20px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 0.875rem;
   flex-wrap: wrap;
 }
 .content-app .sidebar h2 {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -28,13 +28,13 @@
 }
 .content-app .file-picker {
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 24px 0;
   overflow-wrap: anywhere;
 }
 .content-app .file-picker input {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: max(16px, 1rem);
   max-width: 100%;
 }
 .content-app .tabs {
@@ -51,7 +51,7 @@
   margin-bottom: 24px;
 }
 .content-app .version-controls label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-width: 220px;
 }
 /* CL-45: 보고 있는 계획과 저장 번호는 선택 상자 아래 줄에 전체 글로 적는다. */
@@ -82,12 +82,12 @@
   border-radius: 8px;
 }
 .day-details figcaption {
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 8px;
 }
 .content-row h3 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   margin: 6px 0;
 }
 .content-row p {
@@ -115,7 +115,7 @@
   margin-top: 16px;
 }
 .content-row .button-row button {
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: 44px;
 }
 .guide-detail {
@@ -156,7 +156,7 @@ dialog th {
 .content-app pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: 0.8125rem;
   max-width: 100%;
   margin: 12px 0;
 }
@@ -165,7 +165,7 @@ dialog th {
   padding: 18px 0;
 }
 .content-app .review-unit h3 {
-  font-size: 15px;
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 .content-app .comparison {
@@ -179,7 +179,7 @@ dialog th {
 }
 .content-app .muted {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .content-app dialog .primary {
   margin-top: 12px;
@@ -243,7 +243,7 @@ dialog th {
     gap: 20px;
   }
   .content-row h3 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 }
 
@@ -266,16 +266,16 @@ dialog th {
   z-index: 1;
   margin: 0;
   padding: 8px 0;
-  background: var(--surface, #fff);
+  background: var(--surface);
   border-bottom: 2px solid var(--line-strong, var(--line));
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-row h4 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .record-row .record-aux {
-  font-size: 12px;
+  font-size: 0.8125rem;
   margin: 4px 0;
 }
 .record-row .button-row {
@@ -310,7 +310,7 @@ dialog th {
 }
 .correction-fold summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -328,14 +328,14 @@ dialog th {
   min-height: 44px;
   line-height: 44px;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: underline;
   color: var(--muted);
 }
 .help-note[open] > p {
   display: block;
   margin: 6px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .retro-legend {
   grid-column: 1 / -1;
@@ -348,7 +348,7 @@ dialog th {
   gap: 4px 10px;
 }
 .retro-plan-number {
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 .retro-badge {
@@ -357,16 +357,16 @@ dialog th {
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid var(--line-strong, var(--line));
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
 .retro-badge-added {
-  color: var(--green, #1a7f37);
+  color: var(--ok);
   border-color: currentColor;
 }
 .retro-badge-removed {
-  color: var(--danger, #b42318);
+  color: var(--danger);
   border-color: currentColor;
 }
 .guide-regions {
@@ -381,13 +381,13 @@ dialog th {
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   text-align: left;
   min-height: 44px;
 }
 .guide-region-head p {
   margin: 2px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .guide-region ul {
   list-style: none;
@@ -413,7 +413,7 @@ dialog th {
 }
 .guide-place-row .muted {
   flex: 1 1 14rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 @media (max-width: 700px) {
   .retro-columns {
@@ -425,7 +425,7 @@ dialog th {
     z-index: 1;
     margin: 0;
     padding: 8px 0;
-    background: var(--surface, #fff);
+    background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
 }
@@ -468,7 +468,7 @@ dialog th {
   margin: 0;
   padding: 1.25rem 1.5rem;
   max-width: calc(100vw - 2rem);
-  background: Canvas;
+  background: var(--surface);
   color: CanvasText;
   border: 1px solid currentColor;
   border-radius: 8px;
@@ -586,15 +586,15 @@ dialog th {
 }
 
 .proposal-fact-verified {
-  color: #1a7f4b;
+  color: var(--ok);
 }
 
 .proposal-fact-unverified {
-  color: #a15c00;
+  color: var(--warn);
 }
 
 .proposal-conflict {
-  color: var(--danger, #b42318);
+  color: var(--danger);
 }
 
 .ai-preview {
@@ -634,7 +634,7 @@ dialog th {
   padding: 0;
 }
 .guide-card {
-  border-top: 1px solid var(--line, #ccc);
+  border-top: 1px solid var(--line);
   padding: 0.4rem 0;
 }
 .guide-card-line {
@@ -654,11 +654,11 @@ dialog th {
   text-align: left;
 }
 .guide-card-title[aria-expanded='true'] {
-  background: #f0f5f2;
+  background: var(--surface-hover);
 }
 .guide-card-kind {
-  font-size: 12px;
-  color: #5b6f66;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 .guide-card-choices {
   flex: 0 0 auto;
@@ -690,7 +690,7 @@ dialog th {
 .prep-actions > button,
 .prep-actions > .file-picker {
   min-height: 44px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .prep-actions > .primary {
   margin-left: auto;
@@ -704,9 +704,9 @@ dialog th {
   box-sizing: border-box;
   margin: 0;
   padding: 9px 15px;
-  border: 1px solid #d5dfda;
+  border: 1px solid var(--line-mid);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-weight: 550;
   overflow: hidden;
   cursor: pointer;
@@ -721,7 +721,7 @@ dialog th {
   cursor: pointer;
 }
 .prep-actions .file-picker:focus-within {
-  outline: 3px solid #83bba5;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
@@ -764,8 +764,8 @@ dialog th {
   top: calc(var(--dialog-heading-h, 0px) - var(--dialog-pad, 0px));
   z-index: 1;
   padding: 0.4rem 0 0.1rem;
-  background: #fff;
-  border-bottom: 1px solid var(--line, #ccc);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 .guide-sticky p {
   margin: 0.15rem 0;
@@ -831,7 +831,7 @@ dialog th {
 }
 /* T-P2-2b 준비 자료 보관함 */
 .prep-library {
-  border-top: 1px solid var(--line, #ccc);
+  border-top: 1px solid var(--line);
   margin-top: 0.75rem;
   padding-top: 0.5rem;
 }
@@ -841,7 +841,7 @@ dialog th {
   padding: 0;
 }
 .prep-library-item {
-  border-top: 1px solid var(--line, #ccc);
+  border-top: 1px solid var(--line);
   padding: 0.4rem 0;
 }
 .prep-library-line {

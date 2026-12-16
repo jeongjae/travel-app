@@ -5,6 +5,7 @@ import type { ContentRepository } from '../repository';
 import { AssetImage } from './Guide';
 import type { ActualRecord } from './field-rules';
 import { RecordBadge } from './TimelineRecords';
+import { formatChipDate, formatLongDate } from './date-format';
 import { clockLabel, legSummary, planTimeLabel } from './today-view';
 
 /** 하단 탭: 사용 단계 순서(지금 → 훑기 → 찾기 → 남기기 → 나머지). 나머지 기능은 모두 더보기 아래에 있다. */
@@ -42,23 +43,12 @@ export function JourneyIcon({ name }: { name: string }) {
 }
 
 export function dateLabel(date: string) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00Z`));
+  return formatChipDate(date);
 }
 
 /** 하루 머리의 날짜는 한 번만 쓴다. 예) 12월 31일 (목) · 1일차 */
 export function dayHeading(date: string, dayNumber: number) {
-  const label = new Intl.DateTimeFormat('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00Z`));
-  return `${label} · ${dayNumber}일차`;
+  return `${formatLongDate(date)} · ${dayNumber}일차`;
 }
 
 export function MapLink({ target }: { target?: ContentRevision }) {
@@ -307,7 +297,7 @@ export function ScheduleOverview({
           .map((day) => (
             <article className="journey-card journey-card-clickable" key={day.dayId}>
               <div className="day-meta">
-                <span>{dateLabel(day.date)}</span>
+                <span>{formatLongDate(day.date)}</span>
                 <span className="card-chevron" aria-hidden="true">
                   ›
                 </span>

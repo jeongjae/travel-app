@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { TripDataset } from '../contracts/v2';
+import { formatDateRange } from './date-format';
 import { command, errorText, ErrorText, Modal } from './ui';
 
 type TripHeader = TripDataset['header'];
@@ -58,7 +59,7 @@ export function TripRenameDialog({
           <input value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <p className="muted">
-          기간: {header.startDate} ~ {header.endDate} (일정 날짜 수로 정해지며 여기서는 바꿀 수 없습니다.)
+          기간: {formatDateRange(header.startDate, header.endDate)} (일정 날짜 수로 정해지며 여기서는 바꿀 수 없습니다.)
         </p>
         <ErrorText error={error} />
         <div className="form-actions">

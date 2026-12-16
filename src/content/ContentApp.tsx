@@ -66,6 +66,7 @@ import {
   tripPostSummary,
 } from './today-view';
 import { reviewWorkspace, workspaceUrl } from '../storage/workspace-name';
+import { formatDateRange, formatLongDate } from './date-format';
 import { GuideList } from './GuideList';
 import { Retrospective } from './Retrospective';
 import { retrospectiveDates, UNKNOWN_DATE } from './retro-rules';
@@ -859,9 +860,7 @@ export function ContentApp() {
                         onClick={() => select(h.tripId)}
                       >
                         <span className="trip-item-name">{tripDisplayName(h.name)}</span>
-                        <span className="trip-item-dates">
-                          {h.startDate} ~ {h.endDate}
-                        </span>
+                        <span className="trip-item-dates">{formatDateRange(h.startDate, h.endDate)}</span>
                       </button>
                       <button
                         type="button"
@@ -1452,7 +1451,7 @@ export function ContentApp() {
                         <article className="today-summary-card">
                           <p className="journey-label">여행 전</p>
                           <h2>
-                            D-{daysUntil} · {header.startDate}
+                            D-{daysUntil} · {formatLongDate(header.startDate)}
                           </h2>
                           <div className="button-row">
                             <button type="button" onClick={() => openTab('준비')}>

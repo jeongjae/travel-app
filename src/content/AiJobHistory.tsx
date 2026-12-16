@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AiV2JobSummary } from '../ai-v2-jobs-core.ts';
 import { jobStatusLabel } from './ai-job-label.ts';
+import { formatDateTime24 } from './date-format';
 import { aiFetch } from './ai-client.ts';
 import { errorText } from './ui';
 
@@ -56,9 +57,8 @@ export default function AiJobHistory({
         <ul aria-label="AI 작업 기록">
           {jobs.map((job) => (
             <li key={job.id}>
-              {new Date(job.createdAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
-              {jobStatusLabel(job.status, labels) ?? job.status} · 토큰 {job.usage.totalTokens.toLocaleString('ko-KR')}{' '}
-              · 웹 검색 {job.usage.webSearchCalls}
+              {formatDateTime24(job.createdAt)} · {jobStatusLabel(job.status, labels) ?? job.status} · 토큰{' '}
+              {job.usage.totalTokens.toLocaleString('ko-KR')} · 웹 검색 {job.usage.webSearchCalls}
               {job.usage.toolCallItems !== undefined ? ` (도구 항목 ${job.usage.toolCallItems})` : ''} · 출처{' '}
               {job.sourceCount}
             </li>

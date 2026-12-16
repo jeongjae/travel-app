@@ -5,6 +5,7 @@ import { browserStorage, saveDraft } from '../guide-import/draft';
 import type { ContentRepository } from '../storage/content-repository';
 import { readPrepDraft } from './prep-state';
 import { hasDraftContent, isStaleError, libraryContentFromRecord, localToday, prepStateFromRecord } from './prep-store';
+import { formatDateRange, formatDateTime24 } from './date-format';
 
 const ANSWER_LABELS: [keyof TripPrepRecord['answers'], string][] = [
   ['interests', '관심사'],
@@ -20,9 +21,7 @@ const ANSWER_LABELS: [keyof TripPrepRecord['answers'], string][] = [
 ];
 
 function recordedLabel(iso: string) {
-  const date = new Date(iso);
-  const two = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  return formatDateTime24(iso);
 }
 
 function answerText(value: unknown) {
@@ -44,7 +43,10 @@ function RecordView({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const { answers } = record;
-  const period = [answers.startDate, answers.endDate].filter(Boolean).join(' ~ ');
+  const period =
+    answers.startDate && answers.endDate
+      ? formatDateRange(answers.startDate, answers.endDate)
+      : [answers.startDate, answers.endDate].filter(Boolean).join(' ~ ');
   const preferences = ANSWER_LABELS.filter(([key]) => answers[key] !== undefined);
   const chosen = Object.keys(record.selections).length;
 

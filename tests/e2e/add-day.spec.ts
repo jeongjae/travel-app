@@ -71,7 +71,7 @@ test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 
   await capture(page, 'dialog');
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expectPeriod(page, '2032-05-01 ~ 2032-05-03');
+  await expectPeriod(page, '5월 1일 ~ 5월 3일');
   await expect(strip(page).locator('button')).toHaveCount(3);
   await expect(strip(page).locator('button[data-date="2032-05-03"]')).toHaveAttribute('aria-current', 'date');
   await expect(page.getByText('· 3일차', { exact: false })).toBeVisible();
@@ -96,7 +96,7 @@ test('앞에 하루 더하면 기존 날짜가 2일차부터 보인다', async (
   await dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)').check();
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expectPeriod(page, '2032-04-30 ~ 2032-05-02');
+  await expectPeriod(page, '4월 30일 ~ 5월 2일');
   await expect(strip(page).locator('button')).toHaveCount(3);
   await expect(strip(page).locator('button').first()).toHaveAttribute('data-date', '2032-04-30');
   await expect(page.getByText('· 1일차', { exact: false })).toBeVisible();
@@ -122,7 +122,7 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
   await capture(page, 'start-disabled');
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expectPeriod(page, '2032-05-01 ~ 2032-05-03');
+  await expectPeriod(page, '5월 1일 ~ 5월 3일');
 });
 
 test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async ({ page }) => {
