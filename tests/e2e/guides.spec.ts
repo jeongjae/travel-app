@@ -38,6 +38,10 @@ async function openTab(page: Page, name: string) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -46,7 +50,8 @@ async function createTrip(page: Page, name: string) {
 }
 async function addRegion(page: Page, name: string, description = '') {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill(name);
   if (description) {
     await page.getByLabel('지역 설명').fill(description);
@@ -56,7 +61,8 @@ async function addRegion(page: Page, name: string, description = '') {
 }
 async function addPlace(page: Page, name: string, region: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(name);
   await page.getByLabel('한 줄 요약').fill('처음 요약');
   await page.getByLabel(region, { exact: true }).check();
@@ -244,7 +250,8 @@ test('지역·장소 기본정보를 고치면 목록·검색·상세·연결 �
   await ensureDayView(page);
   await page.getByRole('button', { name: '장소 안내 · 새 가상 카페', exact: true }).click();
   await expect(page.getByRole('heading', { name: '새 가상 카페', exact: true, level: 2 })).toBeVisible();
-  await expect(page.getByText('현재 내용', { exact: true })).toBeVisible();
+  await expect(page.getByText('현재 내용', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('당시 고정 내용', { exact: true })).toHaveCount(0);
 
   // 과거 계획에서 연 상세는 당시 이름·요약을 고정해 보여주고 기본정보 수정을 제공하지 않는다.
   await page.getByRole('button', { name: '‹ 일정', exact: true }).click();

@@ -19,9 +19,9 @@ export const factIsolation = {
   valueA: '가상 원문: 오후 개방',
   valueB: 'B 가이드 운영시간 오전 개방',
   valueAUpdated: 'A 개정 운영시간 정오 개방',
-  statusA: '사실 확인 상태: 미확인 · 원천 신뢰 표기: fixture-unverified · 원천 확인일: 2026-01-01',
-  statusB: '사실 확인 상태: 확인됨 · 원천 신뢰 표기: fixture-verified-b · 원천 확인일: 2026-02-02',
-  statusAUpdated: '사실 확인 상태: 검토 필요 · 원천 신뢰 표기: fixture-reviewed-a2 · 원천 확인일: 2026-03-03',
+  statusA: '확인 안 됨 · 2026-01-01 기준',
+  statusB: '확인됨 · 2026-02-02 기준',
+  statusAUpdated: '검토 필요 · 2026-03-03 기준',
   otherTripValue: '운영시간 미확인 B',
 };
 

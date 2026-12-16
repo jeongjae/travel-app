@@ -33,6 +33,10 @@ async function openTab(page: Page, name: string) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -165,7 +169,8 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
 
 async function addRegion(page: Page, name: string, tagline: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill(name);
   await page.getByLabel('한 줄 소개').fill(tagline);
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
@@ -173,7 +178,8 @@ async function addRegion(page: Page, name: string, tagline: string) {
 }
 async function addPlace(page: Page, name: string, region?: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(name);
   await page.getByLabel('한 줄 요약').fill(`${name} 요약`);
   if (region) {
@@ -205,10 +211,16 @@ test('가이드: 지역 머리 아래에 장소가 묶이고, 검색은 일치�
   await expect(north.getByRole('button', { name: '북쪽 카페', exact: true })).toBeVisible();
   await expect(south.getByRole('button', { name: '남쪽 시장', exact: true })).toBeVisible();
   await expect(none.getByRole('button', { name: '떠도는 전망대', exact: true })).toBeVisible();
-  // 목록 화면에는 지역 가이드 작성 버튼이 없고, 지역 작성·장소 작성은 그대로 있다.
+  // 목록 화면에는 지역 가이드 작성 버튼이 없고, 지역 작성·장소 작성은 + 메뉴 안에 있다.
   await expect(page.getByRole('button', { name: '지역 가이드 작성', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '지역 작성', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '장소 작성', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await expect(
+    page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
 
   // 검색: 일치하는 장소가 있는 지역만 남고, 지역 없는 장소는 이름이 맞을 때만 남는다.
   await page.getByLabel('이름·지역 검색').fill('시장');
@@ -243,6 +255,10 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await page.goto(space('u3-today'));
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 오늘 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');

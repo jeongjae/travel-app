@@ -1658,26 +1658,32 @@ export function ContentApp() {
                 </>
               ) : (
                 <section>
-                  <h2>가이드</h2>
-                  <div className="button-row">
-                    <button disabled={historical} onClick={() => setAuthoring('region')}>
-                      지역 작성
-                    </button>
-                    <button disabled={historical} onClick={() => setAuthoring('place')}>
-                      장소 작성
-                    </button>
+                  <div className="guide-list-head">
+                    <h2>가이드</h2>
+                    <ActionMenu
+                      label="가이드 추가"
+                      icon="plus"
+                      actions={[
+                        { label: '지역 작성', disabled: historical, onSelect: () => setAuthoring('region') },
+                        { label: '장소 작성', disabled: historical, onSelect: () => setAuthoring('place') },
+                      ]}
+                    />
                   </div>
-                  {catalog.every((c) => c.kind !== 'place' && c.kind !== 'region') ? (
-                    <p className="notice">아직 지역이나 장소가 없습니다. 위 버튼으로 첫 장소를 작성해 보세요.</p>
-                  ) : null}
-                  <label>
+                  <label className="guide-search">
                     이름·지역 검색
                     <input value={search} onChange={(e) => setSearch(e.target.value)} />
                   </label>
+                  {catalog.every((c) => c.kind !== 'place' && c.kind !== 'region') ? (
+                    <p className="notice">
+                      아직 지역이나 장소가 없습니다. 오른쪽 위 + 메뉴에서 첫 장소를 작성해 보세요.
+                    </p>
+                  ) : null}
                   <GuideList
                     repo={repo}
                     context={context}
                     catalog={catalog}
+                    plan={plan}
+                    records={records}
                     search={search}
                     onClearSearch={() => setSearch('')}
                     onOpen={(kind, id) => navigate(kind, id)}

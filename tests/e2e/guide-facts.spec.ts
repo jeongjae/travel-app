@@ -59,7 +59,10 @@ async function addPackage(page: Page, file: Awaited<ReturnType<typeof packageFil
 
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .getByRole('button', { name: new RegExp(`^${name} \\d`) })
+    .click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 
@@ -155,7 +158,8 @@ test('A의 Fact만 새 revision이 되면 A만 갱신되고 A→B→A·재로드
   await (await planVersionSelect(page)).selectOption('');
   await page.getByRole('button', { name: '가이드', exact: true }).click();
   await page.getByRole('button', { name: factIsolation.guideA.placeName, exact: true }).click();
-  await expect(page.getByText('현재 내용', { exact: false })).toBeVisible();
+  await expect(page.getByText('당시 고정 내용', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('현재 내용', { exact: false })).toHaveCount(0);
   await expectFact(page, factIsolation.valueAUpdated, factIsolation.statusAUpdated, [factIsolation.valueA]);
 
   // 다른 여행은 같은 ID·r1·토큰을 써도 자기 값을 유지한다.

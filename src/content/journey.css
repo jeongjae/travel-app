@@ -941,6 +941,7 @@ dialog form details summary {
   color: var(--surface);
   font-size: 14px;
   box-shadow: 0 8px 24px #122b2040;
+  pointer-events: none;
 }
 .content-app .button-picker {
   position: relative;
@@ -1342,4 +1343,39 @@ dialog form details summary {
   display: flex;
   justify-content: flex-end;
   margin-top: 10px;
+}
+
+.guide-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.guide-list-head h2 {
+  margin: 0;
+}
+.guide-search {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.guide-place-status {
+  color: var(--green);
+  font-weight: 600;
+}
+.fact-meta {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.fact-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+.fact-details small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
 }

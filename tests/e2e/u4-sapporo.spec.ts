@@ -73,7 +73,8 @@ async function shot(page: Page, name: string) {
 
 async function addRegion(page: Page, name: string, description: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill(name);
   await page.getByLabel('지역 설명').fill(description);
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
@@ -81,7 +82,8 @@ async function addRegion(page: Page, name: string, description: string) {
 }
 async function addPlace(page: Page, name: string, region: string, summary: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(name);
   await page.getByLabel('한 줄 요약').fill(summary);
   await page.getByLabel(region, { exact: true }).check();
@@ -142,6 +144,10 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await page.goto(space(source));
     await openTripMenu(page);
     await page.getByRole('button', { name: '새 여행', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
     await page.getByLabel('여행 이름').fill(TRIP);
     await page.getByLabel('시작 날짜').fill(START);
     await page.getByLabel('종료 날짜').fill(END);

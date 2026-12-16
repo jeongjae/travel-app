@@ -58,6 +58,10 @@ async function seedLongTrip(page: Page, review: string) {
   await page.goto(`/?workspace=content&review=${review}-${test.info().project.name}`);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
@@ -73,7 +77,8 @@ async function seedLongTrip(page: Page, review: string) {
 
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
   await mainNav.getByRole('button', { name: '가이드', exact: true }).click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('장소 이름').fill(LONG_NAME);
   await dialog.getByLabel('왜 가는가 (필수)').fill(`${LONG_URL}\n\n${WIDE_TABLE}`);

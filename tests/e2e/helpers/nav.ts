@@ -317,3 +317,9 @@ export async function openBriefTool(page: Page, name: '양식 안내문만 복�
   await dialog.getByRole('button', { name: '요청서 추가 도구', exact: true }).click();
   await dialog.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
 }
+
+/** 가이드 탭 오른쪽 위 `+`(가이드 추가) 메뉴에서 `지역 작성` 또는 `장소 작성`을 연다. */
+export async function openGuideAdd(page: Page, name: '지역 작성' | '장소 작성') {
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
+}

@@ -475,6 +475,10 @@ test('예약·작업 체크·메모·계획 수정과 새 여행을 공통 화�
   await expect(page.getByRole('heading', { name: '직접 수정한 가상 활동', exact: true })).toBeVisible();
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('새로운 짧은 여행');
   await page.getByLabel('시작 날짜').fill('2032-04-01');
   await page.getByLabel('종료 날짜').fill('2032-04-02');

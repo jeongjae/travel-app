@@ -6,6 +6,10 @@ import { dayMenu, openTripMenu } from './helpers/nav';
 async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');

@@ -64,6 +64,10 @@ async function start(page: Page, review: string, firstTime?: string) {
   await page.goto(`/?workspace=content&review=${review}-${test.info().project.name}`);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
@@ -72,12 +76,14 @@ async function start(page: Page, review: string, firstTime?: string) {
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
 
   await mainTab(page, '가이드').click();
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill(REGION);
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: REGION, exact: true, level: 2 })).toBeVisible();
   await mainTab(page, '가이드').click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(PLACE);
   await page.getByLabel('한 줄 요약').fill(SUMMARY);
   await page.getByLabel(REGION, { exact: true }).check();
@@ -174,7 +180,7 @@ test('대표 사진이 있는 장소는 요약·회화·목차 뒤, 본문 앞�
 test('긴 일정의 아래 활동에서 장소를 열고 돌아오면 같은 날짜·위치·포커스다', async ({ page }) => {
   await start(page, 'u9-return');
   const button = placeButton(page, LAST);
-  await button.scrollIntoViewIfNeeded();
+  await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const before = await topOf(button);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await button.click();

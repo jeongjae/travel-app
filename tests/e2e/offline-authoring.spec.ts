@@ -25,6 +25,10 @@ test.afterEach(async ({ page }, info) => {
 async function createTrip(page: Page, name: string, zone = '') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -42,14 +46,16 @@ async function openTab(page: Page, name: string) {
 async function authorRegionAndPlace(page: Page) {
   await openTab(page, '가이드');
   await expect(page.getByText('아직 지역이나 장소가 없습니다.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill('가상 지역');
   await page.getByLabel('지역 설명').fill('가상 지역의 소개 글');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('가상 지역의 소개 글', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('가상 카페');
   await page.getByLabel('한 줄 요약').fill('아침에 좋은 카페');
   await page.getByLabel('가상 지역').check();

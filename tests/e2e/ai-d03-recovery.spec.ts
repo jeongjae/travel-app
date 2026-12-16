@@ -324,6 +324,10 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 격리 여행 B');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');

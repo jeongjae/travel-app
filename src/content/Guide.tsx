@@ -156,17 +156,32 @@ export function GuideMarkdown({
         ?.filter(
           (entry): entry is readonly [string, Extract<ContentRevision, { kind: 'fact' }>] => entry[1]?.kind === 'fact',
         )
-        .map(([token, fact]) =>
-          body.includes(`{{fact:${token}}}`) ? (
-            <small className="fact-status" key={token}>
-              사실 확인 상태:{' '}
-              {{ unverified: '미확인', verified: '확인됨', 'needs-review': '검토 필요' }[fact.payload.appReviewStatus]}{' '}
-              · 원천 신뢰 표기: {fact.payload.sourceConfidence} · 원천 확인일:{' '}
-              {fact.payload.verifiedAt?.date ?? '미확인'}
-              {fact.payload.blockedReason ? ` · ${fact.payload.blockedReason}` : ''}
-            </small>
-          ) : null,
-        )}
+        .map(([token, fact]) => {
+          if (!body.includes(`{{fact:${token}}}`)) {
+            return null;
+          }
+          const reviewLabel = {
+            unverified: '확인 안 됨',
+            verified: '확인됨',
+            'needs-review': '검토 필요',
+          }[fact.payload.appReviewStatus];
+          const verifiedDate = fact.payload.verifiedAt?.date;
+          return (
+            <div className="fact-meta" key={token}>
+              <small className="fact-status">
+                {reviewLabel} · {verifiedDate ? `${verifiedDate} 기준` : '확인일 없음'}
+              </small>
+              <details className="fact-details">
+                <summary>자세히</summary>
+                <small>
+                  원천 신뢰 표기: {fact.payload.sourceConfidence} · 사실 확인 상태: {reviewLabel} · 원천 확인일:{' '}
+                  {verifiedDate ?? '미확인'}
+                  {fact.payload.blockedReason ? ` · ${fact.payload.blockedReason}` : ''}
+                </small>
+              </details>
+            </div>
+          );
+        })}
     </div>
   );
 }
@@ -303,7 +318,7 @@ export function GuideDetail({
         </h2>
         {editActions.length ? <ActionMenu label="편집" actions={editActions} /> : null}
       </div>
-      <p className="muted">{context ? '당시 고정 내용' : '현재 내용'}</p>
+      {context ? <p className="muted">당시 고정 내용</p> : null}
       {owner.kind === 'place' ? (
         <>
           <p>{owner.payload.summary}</p>
