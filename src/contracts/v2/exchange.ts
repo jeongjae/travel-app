@@ -131,6 +131,16 @@ export const commandSchema = z.discriminatedUnion('kind', [
   command('ApplyReimport', packageInput.extend({ reviewDigest: sha256, lineageId: id }), update),
   command('UpdateTripMetadata', z.strictObject({ name: text, startDate: date, endDate: date }), update),
   command('DeactivateContent', z.strictObject({ target: contentBase }), update),
+  // Q1: 장소 사진 넣기·바꾸기·빼기. 새 첨부(원본·썸네일, 바이트는 미리 준비)와 장소의 새 revision을 한 번에 저장한다.
+  command(
+    'SetPlacePhoto',
+    z.strictObject({
+      expectedRevisionId: id,
+      place: contentInputSchema.refine((content) => content.kind === 'place'),
+      assets: z.array(contentInputSchema.refine((content) => content.kind === 'asset')).max(2),
+    }),
+    update,
+  ),
 ]);
 export type Command = z.infer<typeof commandSchema>;
 export function validateCommand(raw: unknown): Command {

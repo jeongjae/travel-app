@@ -331,6 +331,7 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
   await page.getByLabel('여행 이름').fill('가상 격리 여행 B');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 격리 여행 B', exact: true, level: 1 })).toBeVisible();
   await openMore(page, 'AI 도우미');

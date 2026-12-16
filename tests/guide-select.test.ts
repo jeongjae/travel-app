@@ -165,9 +165,9 @@ describe('요청서 결합', () => {
       buildTravelBrief({ destination: '하코다테' }, { guideSection: buildGuideSection(items, { ...selections }) }),
     );
     expect(brief.indexOf('[제외]')).toBeLessThan(brief.indexOf('[부탁할 일]'));
-    expect(brief).toContain('4. 정해지지 않은 것은');
-    expect(brief).toContain('5. [꼭 포함]을 넣기 어렵거나 [제외]를 넣어야 한다면 먼저 나에게 알려 줘.');
-    expect(brief).toContain('6. 내가 "정리해 줘"라고 하면 아래 양식으로 내 줘.');
+    expect(brief).toContain('5. 정해지지 않은 것은');
+    expect(brief).toContain('6. [꼭 포함]을 넣기 어렵거나 [제외]를 넣어야 한다면 먼저 나에게 알려 줘.');
+    expect(brief).toContain('7. 내가 "정리해 줘"라고 하면 아래 양식으로 내 줘.');
   });
 });
 

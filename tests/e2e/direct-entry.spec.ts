@@ -40,6 +40,7 @@ async function newTrip(page: Page) {
   await page.getByLabel('여행 이름').fill('직접 입력 가상 여행');
   await page.getByLabel('시작 날짜').fill('2032-05-01');
   await page.getByLabel('종료 날짜').fill('2032-05-02');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '직접 입력 가상 여행', exact: true, level: 1 })).toBeVisible();
 }

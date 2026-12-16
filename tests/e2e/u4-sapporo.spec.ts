@@ -152,6 +152,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await page.getByLabel('시작 날짜').fill(START);
     await page.getByLabel('종료 날짜').fill(END);
     await page.getByLabel('현지 시간대', { exact: true }).selectOption(ZONE);
+    await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
     await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
     await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
     await openTab(page, '일정');

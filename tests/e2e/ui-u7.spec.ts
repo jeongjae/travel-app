@@ -46,6 +46,7 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
   await page.getByLabel('시작 날짜').fill(first);
   await page.getByLabel('종료 날짜').fill('2032-01-02');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 U7 회고 여행', exact: true })).toBeVisible();
   for (const title of ['가상 미술관', '가상 강변', '가상 재방문']) {

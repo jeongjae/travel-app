@@ -66,6 +66,7 @@ test('U9 GD1·GD2·GD3 가이드 검색·+ 메뉴·방문/일정 부제·현재 
   await page.getByLabel('시작 날짜').fill('2026-10-31');
   await page.getByLabel('종료 날짜').fill('2026-11-02');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
 
   await page

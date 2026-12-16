@@ -27,6 +27,10 @@ import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
 import { TripDeletePanel } from './TripDelete';
+import { RegionAssign } from './RegionAssign';
+import { PlacePhotoSheet } from './PlacePhoto';
+import { THUMBNAIL_PREFIX } from './place-photo';
+import { defaultRegionName, newRegionContent } from './regions';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -162,6 +166,8 @@ export function ContentApp() {
     [notice, setNotice] = useState(''),
     [selected, setSelected] = useState(''),
     [hiddenTrips, setHiddenTrips] = useState<string[]>([]),
+    [regionAssign, setRegionAssign] = useState(false),
+    [photoPlace, setPhotoPlace] = useState<Extract<ContentRevision, { kind: 'place' }> | undefined>(undefined),
     [tab, setTab] = useState<Tab>('일정'),
     [target, setTarget] = useState<Target | null>(null),
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
@@ -314,6 +320,24 @@ export function ContentApp() {
   );
   const catalogRegions: CatalogRegion[] = catalog.flatMap((content) =>
     content.kind === 'region' ? [{ entityId: content.entityId, name: content.payload.name }] : [],
+  );
+  // Q1: 장소 사진의 썸네일(원본 첨부 ID → 썸네일 첨부 ID). 목록·활동 카드는 썸네일을, 장소 본문은 원본을 쓴다.
+  const thumbnails = useLiveQuery(
+    async () => {
+      const map = new Map<string, string>();
+      if (!tripId) {
+        return map;
+      }
+      for (const asset of await repo.catalog(tripId, 'asset')) {
+        const usage = asset.kind === 'asset' ? asset.payload.usage : undefined;
+        if (usage?.startsWith(THUMBNAIL_PREFIX)) {
+          map.set(usage.slice(THUMBNAIL_PREFIX.length), asset.entityId);
+        }
+      }
+      return map;
+    },
+    [tripId],
+    new Map<string, string>(),
   );
   const activePlaces = catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place');
   const guides = useLiveQuery(
@@ -1231,7 +1255,9 @@ export function ContentApp() {
                                         <AssetImage
                                           repo={repo}
                                           tripId={header.tripId}
-                                          assetId={photo.assetId}
+                                          assetId={
+                                            context ? photo.assetId : (thumbnails.get(photo.assetId) ?? photo.assetId)
+                                          }
                                           context={context}
                                           alt={photoLabel}
                                           className="activity-thumb"
@@ -1308,6 +1334,17 @@ export function ContentApp() {
                                               },
                                             }),
                                         },
+                                        ...(placeId && meta?.mode === 'v2'
+                                          ? [
+                                              {
+                                                label: '사진 넣기',
+                                                ariaLabel: `${placeName} 사진 넣기`,
+                                                disabled: historical,
+                                                onSelect: () =>
+                                                  setPhotoPlace(activePlaces.find((p) => p.entityId === placeId)),
+                                              },
+                                            ]
+                                          : []),
                                         {
                                           label: '일정에서 제거',
                                           danger: true,
@@ -1699,6 +1736,7 @@ export function ContentApp() {
                     )}
                     onNavigate={navigate}
                     onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
+                    onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
                   />
                   {backTrail.at(-1)?.tab === '준비' ? (
                     <button className="back-to-more back-link" onClick={goBack}>
@@ -1737,6 +1775,13 @@ export function ContentApp() {
                     search={search}
                     onClearSearch={() => setSearch('')}
                     onOpen={(kind, id) => navigate(kind, id)}
+                    onAssignRegions={historical || meta?.mode !== 'v2' ? undefined : () => setRegionAssign(true)}
+                    thumbnails={context ? undefined : thumbnails}
+                    onAddPhoto={
+                      historical || meta?.mode !== 'v2'
+                        ? undefined
+                        : (placeId) => setPhotoPlace(activePlaces.find((p) => p.entityId === placeId))
+                    }
                   />
                 </section>
               )
@@ -2280,6 +2325,34 @@ export function ContentApp() {
             </button>
           </div>
         </Modal>
+      ) : null}
+      {photoPlace ? (
+        <PlacePhotoSheet
+          key={photoPlace.entityId}
+          repo={repo}
+          place={photoPlace}
+          regionName={photoPlace.payload.regionIds.map(regionName).find(Boolean)}
+          onClose={() => setPhotoPlace(undefined)}
+          onSaved={() => {
+            setPhotoPlace(undefined);
+            setNotice('사진을 넣었습니다.');
+          }}
+        />
+      ) : null}
+      {regionAssign && header ? (
+        <RegionAssign
+          repo={repo}
+          header={header}
+          regions={regionList}
+          places={activePlaces.filter(
+            (place) => !place.payload.regionIds.some((id) => regionList.some((region) => region.entityId === id)),
+          )}
+          onClose={() => setRegionAssign(false)}
+          onSaved={(count) => {
+            setRegionAssign(false);
+            setNotice(`장소 ${count}곳의 지역을 정했습니다.`);
+          }}
+        />
       ) : null}
       {newTrip ? (
         <TripCreator
@@ -2980,8 +3053,11 @@ function TripCreator({
     [start, setStart] = useState(''),
     [end, setEnd] = useState(''),
     [zone, setZone] = useState(''),
+    // 기본 지역(Q3): 직접 고치기 전에는 여행 이름에서 따온다. 비우면 지역 없이 만든다.
+    [region, setRegion] = useState<string | undefined>(undefined),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const regionValue = region ?? (name.trim() ? defaultRegionName(name) : '');
   return (
     <Modal title="새 여행 만들기" onClose={onClose}>
       <form
@@ -2997,6 +3073,16 @@ function TripCreator({
             await repo.execute(
               command(trip.tripId, 'CreateTrip', { header: trip.header, initialPlan: trip.initialPlan }),
             );
+            if (regionValue.trim()) {
+              await repo.execute(
+                command(
+                  trip.tripId,
+                  'CreateContentBatch',
+                  { create: [newRegionContent(trip.tripId, regionValue)], updateOwners: [] },
+                  trip.header.domainRevision,
+                ),
+              );
+            }
             onSaved(trip.tripId);
           } catch (err) {
             setError(errorText(err));
@@ -3017,6 +3103,13 @@ function TripCreator({
           종료 날짜
           <input type="date" required value={end} onChange={(e) => setEnd(e.target.value)} />
         </label>
+        <label>
+          기본 지역
+          <input value={regionValue} placeholder="예: 하코다테" onChange={(e) => setRegion(e.target.value)} />
+        </label>
+        <p className="muted">
+          장소를 넣으면 지역이 하나뿐일 때 이 지역에 들어갑니다. 이름은 가이드에서 고칠 수 있습니다.
+        </p>
         <div className="field-group">
           <label htmlFor="new-trip-zone">현지 시간대</label>
           <select id="new-trip-zone" value={zone} onChange={(e) => setZone(e.target.value)}>
@@ -3032,7 +3125,7 @@ function TripCreator({
           </select>
         </div>
         <p className="muted">시각을 기록할 때 여행 현지 시간대가 자동으로 적용됩니다.</p>
-        <p className="muted">지역·숙박·일정은 만든 뒤 가이드와 오늘 화면에서 추가합니다.</p>
+        <p className="muted">숙박·일정은 만든 뒤 일정 화면에서 추가합니다.</p>
         <ErrorText error={error} />
         <button className="primary" disabled={busy}>
           여행 만들기
