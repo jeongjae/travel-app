@@ -6,7 +6,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { pilotTrip, fixtureAssets } from '../fixtures/pilot';
 import { digestBytes } from '../../src/contracts/v2';
 import { planDayPhotos } from '../../src/content/day-photos';
-import { guideMenu, openMore, selectDayByDate } from './helpers/nav';
+import { ensureDayView, guideMenu, openMore, selectDayByDate } from './helpers/nav';
 
 /**
  * C-15 파리 여행 읽기 화면 정리. 가상 표본만 쓴다. 저장값은 그대로이고 화면 표시만 바뀐다.
@@ -145,11 +145,11 @@ async function syntheticPackage() {
 
 async function importSynthetic(page: Page, name: string) {
   await page.goto(space(name));
-  await expect(page.getByRole('heading', { name: '어느 여행을 열까요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '첫 여행을 만들어 보세요' })).toBeVisible();
   const packaged = await syntheticPackage();
   await page
     .locator('section.empty-start')
-    .getByLabel('원천 패키지 가져오기 (pilot.zip)')
+    .getByLabel('고급: 여행 파일 가져오기')
     .setInputFiles({
       name: 'fiction-c15.zip',
       mimeType: 'application/zip',
@@ -161,6 +161,7 @@ async function importSynthetic(page: Page, name: string) {
 test('Q1 여행 메모 대화상자 제목은 줄인 여행 이름을 쓴다', async ({ page }) => {
   await importSynthetic(page, 'c15-memo');
   await nav(page).getByRole('button', { name: '기록', exact: true }).click();
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('가상 대표 구간 (43일)');
@@ -169,9 +170,9 @@ test('Q1 여행 메모 대화상자 제목은 줄인 여행 이름을 쓴다', a
 
 test('Q2 준비·회화는 여행 전체 절이 먼저, 지역 절은 여행 순서이고 지역 접두가 없다', async ({ page }) => {
   await importSynthetic(page, 'c15-prep');
-  await openMore(page, '준비·회화');
+  await openMore(page, '준비');
   const links = page.getByRole('navigation', { name: '여행 자료' });
-  await expect(links.getByRole('heading', { level: 3 })).toHaveText(['여행 전체', '가상 지역 2']);
+  await expect(links.getByRole('heading', { level: 4 })).toHaveText(['여행 전체', '가상 지역 2']);
   const trip = links.getByRole('region', { name: '여행 전체' });
   await expect(trip.getByRole('button')).toHaveText(['01. 이 가이드북을 사용하는 법', '전체 일정']);
   const region = links.getByRole('region', { name: '가상 지역 2' });
@@ -182,7 +183,7 @@ test('Q2 준비·회화는 여행 전체 절이 먼저, 지역 절은 여행 순
 
 test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 하나, 원천 정보는 맨 아래 접기다', async ({ page }) => {
   await importSynthetic(page, 'c15-detail');
-  await openMore(page, '준비·회화');
+  await openMore(page, '준비');
   await page
     .getByRole('navigation', { name: '여행 자료' })
     .getByRole('region', { name: '가상 지역 2' })
@@ -208,14 +209,15 @@ test('Q2 가이드 상세는 제목·목차·본문 순이고 편집은 메뉴 �
   await source.locator('summary').click();
   await expect(source.getByText('slug: region-2')).toBeVisible();
   // 위·아래에 돌아가기가 있다.
-  await expect(page.getByRole('button', { name: '준비·회화로', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: '‹ 준비', exact: true })).toHaveCount(2);
   await shot(page, 'q2-detail');
-  await page.getByRole('button', { name: '준비·회화로', exact: true }).last().click();
-  await expect(page.getByRole('heading', { name: '준비·회화', level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: '‹ 준비', exact: true }).last().click();
+  await expect(page.getByRole('heading', { name: '준비', level: 2 })).toBeVisible();
 });
 
 test('Q3 날짜 대표 사진과 활동 썸네일이 보이고 사진이 없는 날은 사진 영역이 없다', async ({ page }) => {
   await importSynthetic(page, 'c15-photo');
+  await ensureDayView(page);
   await expect(page.locator('.day-cover')).toContainText('가상 장소 1');
   await expect(page.locator('.day-cover img')).toBeVisible();
   // 대표 사진은 활동 목록 위에 있다.
@@ -244,7 +246,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
   const zip = process.env.C15_REAL_PACKAGE!;
   const dataset = JSON.parse(await readFile(resolve(dirname(zip), 'dataset.json'), 'utf8'));
   await page.goto(space('c15-real'));
-  await page.locator('section.empty-start').getByLabel('원천 패키지 가져오기 (pilot.zip)').setInputFiles(zip);
+  await page.locator('section.empty-start').getByLabel('고급: 여행 파일 가져오기').setInputFiles(zip);
   const add = page.getByRole('button', { name: '여행에 추가', exact: true });
   await expect(add).toBeEnabled({ timeout: 120_000 });
   await add.click();
@@ -255,7 +257,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
   const take = (name: string) => page.screenshot({ path: resolve(directory, `${name}-${project}.png`) });
   const lines: string[] = [];
 
-  await openMore(page, '준비·회화');
+  await openMore(page, '준비');
   const links = page.getByRole('navigation', { name: '여행 자료' });
   await expect(links.getByRole('button').first()).toBeVisible({ timeout: 60_000 });
   const sectionTitles = await links.getByRole('heading', { level: 3 }).allTextContents();
@@ -274,7 +276,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
   await take('q2-detail');
 
   // 지역 가이드 전부: 목차 단추마다 대상 머리말이 있고 글자가 같다.
-  await page.getByRole('button', { name: '준비·회화로', exact: true }).first().click();
+  await page.getByRole('button', { name: '회화로', exact: true }).first().click();
   for (const title of sectionTitles.slice(1)) {
     await links
       .getByRole('region', { name: title, exact: true })
@@ -293,7 +295,7 @@ test('실제 패키지 대조: 준비·회화 묶음, 가이드 상세, 43일 �
       title,
     ).toEqual([]);
     lines.push(`TOC ${title}: ${pairs.length}개 일치`);
-    await page.getByRole('button', { name: '준비·회화로', exact: true }).first().click();
+    await page.getByRole('button', { name: '회화로', exact: true }).first().click();
   }
 
   await nav(page).getByRole('button', { name: '오늘', exact: true }).click();

@@ -121,3 +121,45 @@ export function localClock(iso: string): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+export function isSampleTrip(tripId: string): boolean {
+  return tripId === 'fixture-a' || tripId === 'fixture-b';
+}
+
+const BOOKING_STATUS_LABELS: Record<string, string> = {
+  'needs-review': '확인 필요',
+  confirmed: '확정',
+  booked: '예약 완료',
+  reserved: '예약됨',
+  pending: '대기 중',
+  'not-needed': '예약 불필요',
+  unbooked: '미예약',
+  cancelled: '취소됨',
+};
+
+export function bookingStatusLabel(status: string): string {
+  return BOOKING_STATUS_LABELS[status] ?? status;
+}
+
+const LOCALE_LABELS: Record<string, string> = {
+  'en-GB': '영어(영국)',
+  'en-US': '영어(미국)',
+  'ja-JP': '일본어',
+  ja: '일본어',
+  'fr-FR': '프랑스어',
+  fr: '프랑스어',
+  'ko-KR': '한국어',
+  ko: '한국어',
+};
+
+export function localeDisplayName(locale: string): string {
+  if (LOCALE_LABELS[locale]) {
+    return LOCALE_LABELS[locale];
+  }
+  try {
+    const names = new Intl.DisplayNames(['ko'], { type: 'language' });
+    return names.of(locale) ?? locale;
+  } catch {
+    return locale;
+  }
+}

@@ -63,13 +63,13 @@ test('T-D2 Worker 경로: 패스키·잔여 횟수·사용량·토큰 만료·�
     adapterVersion: '1',
     normalizationVersion: '2',
   });
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await page.getByLabel('여행 파일 가져오기', { exact: false }).setInputFiles({
     name: 'fictional-ai-d02.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),
   });
   await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
-  await openMore(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
 
   // 1. 등록 전: 미리보기는 되지만 동의·전송은 막힌다.
   await expect(page.getByLabel('1회 등록 코드')).toBeVisible();
@@ -106,7 +106,7 @@ test('T-D2 Worker 경로: 패스키·잔여 횟수·사용량·토큰 만료·�
   // 5. 1시간 뒤: 서버가 token_expired로 거절 → 재로그인 안내 → 다시 로그인.
   await advanceWorkerClock(61 * 60 * 1000);
   await page.reload();
-  await openMore(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await expect(page.getByText('토큰 만료 — 다시 로그인하세요.')).toBeVisible();
   await shot(page, 'token-expired');
   await page.getByRole('button', { name: '패스키로 다시 로그인', exact: true }).click();
@@ -126,7 +126,7 @@ test('T-D2 Worker 경로: 패스키·잔여 횟수·사용량·토큰 만료·�
   // 7. 24시간 뒤: 출력이 지워지고 만료로 보인다(다시 로그인 필요).
   await advanceWorkerClock(25 * 60 * 60 * 1000);
   await page.reload();
-  await openMore(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await page.getByRole('button', { name: '패스키로 다시 로그인', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '만료' })).toBeVisible();
   await shot(page, 'expired', page.getByRole('status').filter({ hasText: '만료' }));

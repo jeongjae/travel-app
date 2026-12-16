@@ -4,14 +4,24 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function openTripMenu(page: Page) {
   const panel = page.locator('.journey-library');
   const toggle = page.locator('.trip-switch');
-  // 여행이 없으면 영역이 처음부터 열려 있고, 있으면 이름 단추가 보인다. 저장소를 읽는 동안은 둘 다 없다.
-  await expect(panel.or(toggle).first()).toBeVisible();
-  if (await panel.isVisible()) {
+  const start = page.locator('section.empty-start');
+  // 여행이 없으면 시작 화면에 새 여행 단추가 보이고, 있으면 이름 단추가 보인다. 저장소를 읽는 동안은 셋 다 없다.
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if ((await panel.isVisible()) || (await start.isVisible())) {
     return;
   }
   await toggle.click();
   await expect(panel).toBeVisible();
 }
+
+const ADVANCED_MORE_ITEMS = new Set([
+  '여행 파일 가져오기',
+  '체험용 여행 열기',
+  '메모 속 장소 이름 정리',
+  '가져오기 기록',
+  '계획 버전',
+  'AI 시험 도구',
+]);
 
 /** 하단 탭 `더보기`를 열고 목록에서 항목을 고른다. 어느 화면에서든 같은 두 번의 누름으로 닿는다. */
 export async function openMore(page: Page, name: string) {
@@ -19,14 +29,55 @@ export async function openMore(page: Page, name: string) {
     .getByRole('navigation', { name: '주요 메뉴' })
     .getByRole('button', { name: '더보기', exact: true })
     .click();
-  await page.getByRole('navigation', { name: '더보기 메뉴' }).getByRole('button', { name, exact: true }).click();
+  const menu = page.getByRole('navigation', { name: '더보기 메뉴' });
+  if (ADVANCED_MORE_ITEMS.has(name)) {
+    const advanced = menu.locator('details.more-advanced');
+    if (!(await advanced.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await advanced.locator('summary').click();
+    }
+  }
+  await menu.getByRole('button', { name, exact: true }).click();
+}
+
+/** 여행이 없을 때는 시작 화면, 있을 때는 `더보기 > 고급`의 여행 파일 입력을 연다. */
+export async function importPackageInput(page: Page) {
+  const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
+  const emptyStart = page.locator('section.empty-start');
+  await expect(mainNav.or(emptyStart).first()).toBeVisible();
+  if (await emptyStart.isVisible()) {
+    return emptyStart.getByLabel('고급: 여행 파일 가져오기');
+  }
+  await mainNav.getByRole('button', { name: '더보기', exact: true }).click();
+  const menu = page.getByRole('navigation', { name: '더보기 메뉴' });
+  const advanced = menu.locator('details.more-advanced');
+  if (!(await advanced.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await advanced.locator('summary').click();
+  }
+  return menu.getByLabel('여행 파일 가져오기', { exact: true });
+}
+
+/** 체험용 여행(`가상 산책 여행 A` 또는 `가상 미술 여행 B`)을 시작 화면 또는 `더보기 > 고급`에서 바로 연다. */
+export async function pickSampleTrip(page: Page, short = false) {
+  const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
+  const startButton = page
+    .locator('section.empty-start')
+    .getByRole('button', { name: '체험용 여행 둘러보기', exact: true });
+  await expect(mainNav.or(startButton).first()).toBeVisible();
+  if (await startButton.isVisible()) {
+    await startButton.click();
+  } else {
+    await openMore(page, '체험용 여행 열기');
+  }
+  await page
+    .getByRole('button', { name: short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일', exact: true })
+    .click();
 }
 
 /** 더보기 > 백업·복원. 여행이 없으면 시작 화면의 단추로 연다. */
 export async function openStorage(page: Page) {
   // 여행이 없으면 하단 탭이 없으므로 시작 화면의 단추를 쓴다. 저장소를 읽는 동안은 둘 다 없으므로 하나가 보일 때까지 기다린다.
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
-  const startButton = page.getByRole('button', { name: '백업·복원', exact: true });
+  const startButton = page.getByRole('button', { name: /^(백업·복원|백업 파일로 복원)$/ });
   await expect(mainNav.or(startButton).first()).toBeVisible();
   if (await mainNav.isVisible()) {
     await openMore(page, '백업·복원');
@@ -36,9 +87,35 @@ export async function openStorage(page: Page) {
   await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toBeVisible();
 }
 
-/** 백업·복원 페이지를 나간다. 여행이 있으면 `더보기로` 나간 뒤 `오늘`, 없으면 시작 화면으로 간다. */
+/** 일정 탭에서 날짜 카드를 눌러 일정 탭 안의 하루 화면을 연다. */
+export async function openScheduleDay(page: Page, index = 0) {
+  await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '일정', exact: true }).click();
+  await page.locator('article.journey-card').nth(index).click();
+  await expect(page.locator('.day-page')).toBeVisible();
+}
+
+/** 현재 화면이 하루 화면(.day-page)이 아니면(여행 전/뒤 오늘 화면 또는 다른 탭) 일정 탭의 첫째 날로 들어간다. */
+export async function ensureDayView(page: Page) {
+  if (await page.locator('.day-page:not(.today-phase-page)').isVisible()) {
+    return;
+  }
+  await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '오늘', exact: true }).click();
+  await expect(page.locator('.day-page')).toBeVisible();
+  if (await page.locator('.day-page:not(.today-phase-page)').isVisible()) {
+    return;
+  }
+  const firstDayBtn = page.getByRole('button', { name: '첫째 날 보기', exact: true });
+  if (await firstDayBtn.isVisible()) {
+    await firstDayBtn.click();
+    await expect(page.locator('.day-page:not(.today-phase-page)')).toBeVisible();
+    return;
+  }
+  await openScheduleDay(page, 0);
+}
+
+/** 백업·복원 페이지를 나간다. 여행이 있으면 `‹ 더보기`로 나간 뒤 `오늘`, 없으면 시작 화면으로 간다. */
 export async function leaveStorage(page: Page) {
-  await page.getByRole('button', { name: /^(더보기로|돌아가기)$/ }).click();
+  await page.getByRole('button', { name: /^(‹ 더보기|‹ 돌아가기|더보기로|돌아가기)$/ }).click();
   await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toHaveCount(0);
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
   if (await mainNav.isVisible()) {
@@ -65,7 +142,9 @@ export async function restoreBackupFile(page: Page, path: string, trips: number)
 
 /** 여행이 있는 공간: 복원할 파일을 고를 수 없고, 이유와 새 빈 공간 단추가 보인다. */
 export async function expectRestoreBlocked(page: Page) {
-  await expect(page.getByText('이 기기에는 이미 여행이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.')).toBeVisible();
+  await expect(
+    page.getByText('이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
 }
@@ -78,6 +157,7 @@ export async function openTroubleshooting(page: Page) {
 
 /** 날짜 띠에서 ISO 날짜(YYYY-MM-DD)로 하루를 고른다. */
 export async function selectDayByDate(page: Page, date: string) {
+  await ensureDayView(page);
   const button = page.getByRole('navigation', { name: '날짜별 일정' }).locator(`button[data-date="${date}"]`);
   await expect(button, `날짜 ${date}`).toHaveCount(1);
   await button.click();
@@ -85,27 +165,45 @@ export async function selectDayByDate(page: Page, date: string) {
 
 /** 현재 선택된 하루의 ISO 날짜. */
 export async function currentDate(page: Page) {
+  await ensureDayView(page);
   return page
     .getByRole('navigation', { name: '날짜별 일정' })
     .locator('[aria-current="date"]')
     .getAttribute('data-date');
 }
 
-/** 오늘 화면의 `이 날 ⋯` 메뉴를 열고 항목 단추를 돌려준다(활동 추가·AI에게 요청·날짜 정보 수정·날짜 더하기). */
+/** 하루 화면의 `이 날 메뉴` 또는 `+ 활동` 단추를 돌려준다. */
 export async function openDayMenu(page: Page, item: string) {
+  await ensureDayView(page);
+  if (item === '활동 추가' || item === '+ 활동') {
+    return page.locator('.day-add-actions').getByRole('button', { name: '+ 활동', exact: true });
+  }
   const toolbar = page.locator('.day-toolbar');
   await toolbar.getByRole('button', { name: '이 날 메뉴', exact: true }).click();
   return toolbar.getByRole('button', { name: item, exact: true });
 }
 
-/** `이 날 ⋯` 메뉴에서 항목을 누른다. */
+/** `이 날 메뉴` 또는 `+ 활동`에서 항목을 누른다. */
 export async function dayMenu(page: Page, item: string) {
   await (await openDayMenu(page, item)).click();
 }
 
-/** 계획에 없던 활동의 기록 폼을 연다. 오늘 화면은 `예정 외 기록`, 기록 탭은 `예정 외 활동 기록` 단추다. */
+/** 계획에 없던 활동의 기록 폼을 연다. */
 export async function openUnplannedRecord(page: Page) {
-  await page.getByRole('button', { name: /^예정 외( 활동)? 기록$/ }).click();
+  const inline = page.getByRole('button', { name: '+ 기록', exact: true });
+  if (await inline.isVisible()) {
+    await inline.click();
+    return;
+  }
+  const plusBtn = page.getByRole('button', { name: '기록 추가', exact: true });
+  if (!(await plusBtn.isVisible())) {
+    await page
+      .getByRole('navigation', { name: '주요 메뉴' })
+      .getByRole('button', { name: '기록', exact: true })
+      .click();
+  }
+  await plusBtn.click();
+  await page.getByRole('button', { name: /^(\+ 기록|예정 외( 활동)? 기록)$/ }).click();
 }
 
 /**
@@ -120,6 +218,7 @@ export function legRow(page: Page, from: string, to: string) {
 /** 하루 지역도 숙박 지역도 없는 날: 날짜 머리는 보이고 지역 줄은 없다. */
 export async function expectNoRegionLine(page: Page) {
   await expect(page.locator('.day-intro')).toBeVisible();
+  await expect(page.locator('.day-intro h2')).toHaveText(/일차$/);
   await expect(page.locator('.day-regions')).toHaveCount(0);
 }
 
@@ -168,4 +267,68 @@ export async function skipPlaceStage(page: Page, options: { places: boolean } = 
   await expect(page.getByTestId('new-trip-created')).toBeVisible();
   await page.getByRole('button', { name: '장소 없이 닫기', exact: true }).click();
   await expect(page.getByTestId('new-trip-created')).toBeHidden();
+}
+
+/** AI로 계획 만들기(단계형) 창을 연다. 여행이 없으면 시작 화면에서, 있으면 여행 목록 `+` → `AI로 계획 만들기`로 연다. */
+export async function openAiBrief(page: Page) {
+  const panel = page.locator('.journey-library');
+  const toggle = page.locator('.trip-switch');
+  const start = page.locator('section.empty-start');
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await start.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  } else {
+    await openTripMenu(page);
+    await page.locator('.trip-add-button').click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^AI로 계획 만들기/ })
+      .click();
+  }
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'AI로 계획 만들기', exact: true })).toBeVisible();
+}
+
+/** 새 여행용 `AI 결과 붙여넣기`(3단계)를 연다. */
+export async function openNewAiPaste(page: Page) {
+  const panel = page.locator('.journey-library');
+  const toggle = page.locator('.trip-switch');
+  const start = page.locator('section.empty-start');
+  await expect(panel.or(toggle).or(start).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await start.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  } else {
+    await openTripMenu(page);
+    await page.locator('.trip-add-button').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  }
+  await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
+}
+
+/** 기존 여행 수정용 `더보기 > AI로 일정 고치기 > AI 결과 붙여넣기`를 연다. */
+export async function openUpdateAiPaste(page: Page) {
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
+}
+
+/** 1단계의 접힌 `선택: 목적지 가이드 받기` 패널을 펼친다. */
+export async function openGuideSection(page: Page) {
+  const details = page.getByRole('dialog').locator('details.guide-panel');
+  await expect(details).toBeVisible();
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await details.locator('summary').first().click();
+  }
+}
+
+/** 1단계 `⋯`(요청서 추가 도구) 메뉴에서 항목을 실행한다. */
+export async function openBriefTool(page: Page, name: '양식 안내문만 복사' | '준비 초안 지우기') {
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '요청서 추가 도구', exact: true }).click();
+  await dialog.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
+}
+
+/** 가이드 탭 오른쪽 위 `+`(가이드 추가) 메뉴에서 `지역 작성` 또는 `장소 작성`을 연다. */
+export async function openGuideAdd(page: Page, name: '지역 작성' | '장소 작성') {
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
 }

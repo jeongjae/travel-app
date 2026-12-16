@@ -5,6 +5,7 @@ import type { ContentRepository } from '../repository';
 import { AssetImage } from './Guide';
 import type { ActualRecord } from './field-rules';
 import { RecordBadge } from './TimelineRecords';
+import { formatChipDate, formatLongDate } from './date-format';
 import { clockLabel, legSummary, planTimeLabel } from './today-view';
 
 /** 하단 탭: 사용 단계 순서(지금 → 훑기 → 찾기 → 남기기 → 나머지). 나머지 기능은 모두 더보기 아래에 있다. */
@@ -42,23 +43,12 @@ export function JourneyIcon({ name }: { name: string }) {
 }
 
 export function dateLabel(date: string) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00Z`));
+  return formatChipDate(date);
 }
 
 /** 하루 머리의 날짜는 한 번만 쓴다. 예) 12월 31일 (목) · 1일차 */
 export function dayHeading(date: string, dayNumber: number) {
-  const label = new Intl.DateTimeFormat('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00Z`));
-  return `${label} · ${dayNumber}일차`;
+  return `${formatLongDate(date)} · ${dayNumber}일차`;
 }
 
 export function MapLink({ target }: { target?: ContentRevision }) {
@@ -96,25 +86,30 @@ export function DayLead({
   items,
   legs,
   catalog,
-  regionText,
+  headingRegion,
+  overnightRegion,
   stays,
   recordOf,
   busy,
   onVisit,
   onNavigate,
+  onAddActivity,
 }: {
   day: PlanVersion['days'][number];
   dayNumber: number;
   items: PlanVersion['items'];
   legs: PlanVersion['legs'];
   catalog: ContentRevision[];
-  /** 빈 문자열이면 지역 줄을 그리지 않는다. */
-  regionText: string;
+  /** 제목 한 줄 끝에 ` · {지역}`으로 붙일 이름. 없으면 붙이지 않는다. */
+  headingRegion?: string;
+  /** 하루 지역과 다른 숙박 지역이 있을 때만 보조 줄에 보인다. */
+  overnightRegion?: string;
   stays: ReactNode;
   recordOf: (activityId: string) => ActualRecord | undefined;
   busy: boolean;
   onVisit: (item: PlanVersion['items'][number]) => void;
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
+  onAddActivity?: () => void;
 }) {
   const [now, setNow] = useState(() => Temporal.Now.instant());
   useEffect(() => {
@@ -148,25 +143,26 @@ export function DayLead({
   const nextRecord = next ? recordOf(next.activityId) : undefined;
   const inboundLeg = next ? legs.find((leg) => leg.toActivityId === next.activityId) : undefined;
   const nextSummary = next?.summary?.trim().split('\n')[0];
-  const city = day.cityText && day.cityText !== day.title ? day.cityText : '';
-  const title = day.title && day.title !== day.date ? day.title : '';
+  const title = day.title && day.title !== day.date && day.title !== headingRegion ? day.title : '';
   const detail = [
     day.dayType ? (dayTypeLabels[day.dayType] ?? day.dayType) : '',
     day.durationText,
     day.distanceText,
     day.fatigueText ? `피로도 ${day.fatigueText}` : '',
+    overnightRegion ? `숙박 지역 ${overnightRegion}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
   return (
     <>
       <header className="day-intro">
-        <h2>{dayHeading(day.date, dayNumber)}</h2>
-        {city ? <p className="day-city">{city}</p> : null}
+        <h2>
+          {dayHeading(day.date, dayNumber)}
+          {headingRegion ? ` · ${headingRegion}` : ''}
+        </h2>
+        {stays}
         {title ? <p className="day-summary">{title}</p> : null}
         {detail ? <p className="muted">{detail}</p> : null}
-        {regionText ? <p className="day-regions muted">{regionText}</p> : null}
-        {stays}
       </header>
       {next ? (
         <section className="next-action" aria-label="지금·다음 일정">
@@ -204,16 +200,27 @@ export function DayLead({
         <p className="notice">오늘 계획된 시간표의 마지막 시각이 지났습니다. 아래에서 전체 일정을 확인하세요.</p>
       ) : null}
       {items.length === 0 ? (
-        <p className="notice">
-          이 날에는 아직 일정이 없습니다. '이 날 ⋯' 메뉴의 '활동 추가'로 장소나 활동을 넣어 보세요.
-        </p>
+        <div className="empty-day-card">
+          <p className="muted">이 날에는 아직 일정이 없습니다.</p>
+          {onAddActivity ? (
+            <button type="button" className="primary" onClick={onAddActivity}>
+              첫 활동 추가
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <h3 className="sr-only">하루 일정</h3>
     </>
   );
 }
 
-export function DayBookings({ items }: { items: PlanVersion['items'] }) {
+export function DayBookings({
+  items,
+  onSelectBooking,
+}: {
+  items: PlanVersion['items'];
+  onSelectBooking?: (bookingId: string) => void;
+}) {
   const reservations = items.filter((item) => item.reservationText || item.bookingIds.length);
   if (!reservations.length) {
     return null;
@@ -223,11 +230,16 @@ export function DayBookings({ items }: { items: PlanVersion['items'] }) {
       <h3>오늘 예약</h3>
       {reservations.map((item) => (
         <p key={item.activityId}>
-          <strong>
-            {clockLabel(item.time.start)} · {item.title}
-          </strong>
-          <br />
-          {item.reservationText || '예약·할 일에서 상세 내용을 확인하세요.'}
+          <button
+            type="button"
+            className="day-booking-link"
+            onClick={() => onSelectBooking?.(item.bookingIds[0] ?? '')}
+          >
+            <strong>
+              {clockLabel(item.time.start)} · {item.title}
+            </strong>
+            <span>{item.reservationText || '예약 상세 내용을 확인하세요.'}</span>
+          </button>
         </p>
       ))}
     </section>
@@ -283,12 +295,17 @@ export function ScheduleOverview({
         {plan.days
           .toSorted((a, b) => a.ordinal - b.ordinal)
           .map((day) => (
-            <article className="journey-card" key={day.dayId}>
+            <article className="journey-card journey-card-clickable" key={day.dayId}>
               <div className="day-meta">
-                <span>{dateLabel(day.date)}</span>
+                <span>{formatLongDate(day.date)}</span>
+                <span className="card-chevron" aria-hidden="true">
+                  ›
+                </span>
               </div>
               <h3>
-                <button onClick={() => onSelect(day.dayId)}>{day.cityText || day.title}</button>
+                <button type="button" className="journey-card-trigger" onClick={() => onSelect(day.dayId)}>
+                  {day.cityText || day.title}
+                </button>
               </h3>
               <p>{day.title}</p>
               {regionName && (day.regionIds.length || plan.legs.some((leg) => leg.dayId === day.dayId)) ? (

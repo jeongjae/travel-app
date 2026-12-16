@@ -9,6 +9,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -49,6 +50,10 @@ async function openExtra(page: Page, name: string) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -57,12 +62,14 @@ async function createTrip(page: Page, name: string) {
 }
 async function addRegionAndPlace(page: Page, placeName: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill('가상 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(placeName);
   await page.getByLabel('한 줄 요약').fill('처음 요약');
   await page.getByLabel('가상 지역').check();
@@ -95,13 +102,13 @@ async function recordUnplanned(page: Page, title: string, options: { place?: str
   if (options.note) {
     await page.getByLabel('기록 메모').fill(options.note);
   }
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function correctLatest(page: Page, title: string, edit: { date?: string; note?: string }) {
   await page
     .locator('article.content-row', { hasText: title })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   if (edit.date) {
     await page.getByLabel('날짜', { exact: true }).fill(edit.date);
@@ -109,7 +116,7 @@ async function correctLatest(page: Page, title: string, edit: { date?: string; n
   if (edit.note) {
     await page.getByLabel('기록 메모').fill(edit.note);
   }
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 const revisionText = async (page: Page) => {
@@ -123,20 +130,21 @@ const revisionText = async (page: Page) => {
 async function buildScenario(page: Page) {
   await createTrip(page, '가상 회고 여행');
   await addRegionAndPlace(page, '가상 카페');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await addActivity(page, '가상 산책');
   await addActivity(page, '가상 식사');
   await menuAction(page, '건너뜀 기록');
   // 새 기록 폼은 보고 있는 날짜를 기본으로 채운다. 이 시나리오는 날짜를 모르는 기록을 만들어야 하므로 비운다.
   await clearDate(page);
   await page.getByLabel('기록 메모').fill('비가 와서 건너뜀');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await removeActivity(page, page);
   await expect(page.getByRole('heading', { name: '가상 산책', exact: true })).toHaveCount(0);
-  await openExtra(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
   await page.getByRole('button', { name: '확인 후 적용', exact: true }).click();
   await expect(page.getByText('적용됨', { exact: false }).first()).toBeVisible();
   await openExtra(page, '실제 기록');
@@ -155,7 +163,7 @@ async function buildScenario(page: Page) {
 }
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
 }
 async function expectRetroContent(page: Page) {
@@ -219,8 +227,10 @@ test('날짜별 회고에서 당시 계획·정정 원문·변경 이유·당시
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('처음 요약', { exact: true })).toBeVisible();
   await expect(page.getByText('바뀐 요약', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(?!AI로 수정하기).*(수정|본문 저장|정정)/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '실제 기록으로 돌아가기', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^(?!AI로 일정 고치기).*(수정|본문 저장|고치기|정정)/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
   await expect(page.getByRole('region', { name: '날짜별 회고' }).getByLabel('회고 날짜')).toHaveValue('2032-06-02');
 
   // 조회만으로 저장소 revision이 바뀌지 않는다.
@@ -250,9 +260,8 @@ test('통신이 끊긴 상태에서도 재실행 뒤 날짜별 회고를 읽는�
   await retro.getByLabel('회고 날짜').selectOption('2032-06-01');
   await expect(retro.getByRole('heading', { name: '오프라인 활동', level: 4 })).toBeVisible();
   await expect(retro.getByText('계획 연결 없음', { exact: false })).toBeVisible();
-  await expect(
-    retro.getByRole('article', { name: '계획 1 변경 이유' }).getByText('변경안 없음', { exact: false }),
-  ).toBeVisible();
+  await expect(retro.getByLabel('회고 요약')).toContainText('방문 0 · 건너뜀 0 · 예정 외 1');
+  await expect(retro.getByRole('article', { name: '계획 1 변경 이유' })).toHaveCount(0);
 });
 
 test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회고를 읽고 여행 간 섞이지 않는다', async ({
@@ -279,7 +288,7 @@ test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 회고 여행' })
+      .locator('button.trip-item', { hasText: '가상 회고 여행' })
       .click();
     await openRetro(restored);
     await expectRetroContent(restored);
@@ -287,7 +296,7 @@ test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openRetro(restored);
     const retro = restored.getByRole('region', { name: '날짜별 회고' });

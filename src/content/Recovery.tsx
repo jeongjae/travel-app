@@ -115,6 +115,9 @@ export default function Recovery({
     if (/quota/i.test(`${failure instanceof Error ? failure.name : ''} ${message}`)) {
       return '저장 공간이 부족해 완료하지 못했습니다. 기존 여행은 보존됩니다. 문제 해결에서 중단된 작업을 정리하거나 공간을 확보한 뒤 다시 시도하세요.';
     }
+    if (failedPlace === 'restore' && message.includes('원천 패키지입니다.')) {
+      return '전체 백업 파일이 아닙니다. 여행 파일은 `더보기 → 고급 → 여행 파일 가져오기`에서 여세요.';
+    }
     if (failedPlace === 'restore' && /not recognized/i.test(message)) {
       return NOT_BACKUP_MESSAGE;
     }
@@ -247,7 +250,7 @@ export default function Recovery({
           <div className="notice">
             <p>
               {headers.length > 0
-                ? '이 기기에는 이미 여행이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.'
+                ? '이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).'
                 : `이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어, 복원은 새 빈 공간(새 탭)에서 합니다. 보관함 자료는 여기 그대로 남습니다.`}
             </p>
             <button className="primary" onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>

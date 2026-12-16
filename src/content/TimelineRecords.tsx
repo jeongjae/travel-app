@@ -53,7 +53,7 @@ export function TimelineRecordCard({
       {latest.payload.note ? <p className="timeline-record-note">{latest.payload.note}</p> : null}
       <div className="button-row">
         <button type="button" onClick={() => onCorrect(latest)}>
-          정정
+          고치기
         </button>
         <button type="button" onClick={onShow}>
           기록 탭에서 보기

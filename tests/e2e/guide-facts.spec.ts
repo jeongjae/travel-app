@@ -5,7 +5,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { digestBytes, type TripDataset } from '../../src/contracts/v2';
 import { fixtureAssets, pilotTrip } from '../fixtures/pilot';
 import { factIsolation, factIsolationTrip, factIsolationUpdatedTrip } from '../fixtures/guide-fact-isolation';
-import { openTripMenu, planVersionSelect } from './helpers/nav';
+import { importPackageInput, openTripMenu, planVersionSelect } from './helpers/nav';
 
 // 가상 전용 검토 공간. 기존 사용자 DB(travel-app)와 다른 이름이며 테스트마다 빈 브라우저 컨텍스트에서 시작한다.
 const reviewUrl = '/?workspace=content&review=fiction-fact-isolation';
@@ -52,14 +52,17 @@ async function packageFile(dataset: TripDataset, lineageId: string, sourceCommit
 
 async function addPackage(page: Page, file: Awaited<ReturnType<typeof packageFile>>) {
   await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles(file);
+  await (await importPackageInput(page)).setInputFiles(file);
   await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '여행 선택' })
+    .getByRole('button', { name: new RegExp(`^${name} \\d`) })
+    .click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 
@@ -120,7 +123,7 @@ test('A의 Fact만 새 revision이 되면 A만 갱신되고 A→B→A·재로드
   // 기존 재가져오기 명령(ApplyReimport)으로 A 여행의 Fact만 새 원천 값으로 반영한다.
   await selectTrip(page, factIsolation.tripName);
   await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles(await updatedFactPackage());
+  await (await importPackageInput(page)).setInputFiles(await updatedFactPackage());
   await page.getByRole('button', { name: '재가져오기 차이 검토', exact: true }).click();
   await expect(page.getByRole('heading', { name: '재가져오기 차이 검토', exact: true })).toBeVisible();
   await shoot(page, 'reimport-review');
@@ -155,7 +158,8 @@ test('A의 Fact만 새 revision이 되면 A만 갱신되고 A→B→A·재로드
   await (await planVersionSelect(page)).selectOption('');
   await page.getByRole('button', { name: '가이드', exact: true }).click();
   await page.getByRole('button', { name: factIsolation.guideA.placeName, exact: true }).click();
-  await expect(page.getByText('현재 내용', { exact: false })).toBeVisible();
+  await expect(page.getByText('당시 고정 내용', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('현재 내용', { exact: false })).toHaveCount(0);
   await expectFact(page, factIsolation.valueAUpdated, factIsolation.statusAUpdated, [factIsolation.valueA]);
 
   // 다른 여행은 같은 ID·r1·토큰을 써도 자기 값을 유지한다.

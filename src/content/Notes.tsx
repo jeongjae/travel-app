@@ -1,4 +1,5 @@
 import type { FieldRecord } from '../contracts/v2';
+import { formatDateTime24 } from './date-format';
 
 export type NoteRecord = Extract<FieldRecord, { kind: 'note' }>;
 type NoteTarget = Pick<NoteRecord['payload']['targetRef'], 'tripId' | 'targetKind' | 'entityId'>;
@@ -34,7 +35,7 @@ export function SavedNotes({ notes, emptyText }: { notes: NoteRecord[]; emptyTex
         <article className="saved-note" key={note.recordId}>
           <p className="saved-note-body">{note.payload.body}</p>
           <p className="muted">
-            저장 시각 <time dateTime={note.recordedAt}>{new Date(note.recordedAt).toLocaleString('ko-KR')}</time>
+            저장 시각 <time dateTime={note.recordedAt}>{formatDateTime24(note.recordedAt)}</time>
           </p>
         </article>
       ))}

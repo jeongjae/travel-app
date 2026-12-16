@@ -1,4 +1,4 @@
-import type { ContentRevision, RevisionRef } from '../contracts/v2';
+import type { ContentRevision, FieldRecord, PlanVersion, RevisionRef } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
 import { AssetImage } from './Guide';
 import { groupGuideCatalog } from './guide-rules';
@@ -9,6 +9,44 @@ type Region = Extract<ContentRevision, { kind: 'region' }>;
 
 /** 지역 머리의 설명 한 줄: 한 줄 소개가 없으면 지역 설명의 첫 줄. */
 const oneLine = (region: Region) => region.payload.tagline || region.payload.introduction?.split('\n')[0] || '';
+const firstSummaryLine = (text: string) => text.split('\n')[0]?.trim() ?? '';
+
+/** 장소별 방문/일정 배지: 실제 방문 기록이 있으면 '방문함', 아니면 일정 첫 등장 '일정 N일차'. */
+function buildPlaceStatusMap(plan: PlanVersion | undefined, records: readonly FieldRecord[] = []) {
+  const statusByPlaceId = new Map<string, string>();
+  const activityPlaceIds = new Map<string, string[]>();
+  const dayNumberById = new Map<string, number>(
+    (plan?.days ?? []).toSorted((a, b) => a.ordinal - b.ordinal).map((day, index) => [day.dayId, index + 1]),
+  );
+  for (const item of plan?.items ?? []) {
+    const placeIds = item.placeLinks.map((link) => link.placeId);
+    activityPlaceIds.set(item.activityId, placeIds);
+    const dayNo = dayNumberById.get(item.dayId);
+    if (!dayNo) {
+      continue;
+    }
+    for (const placeId of placeIds) {
+      if (!statusByPlaceId.has(placeId)) {
+        statusByPlaceId.set(placeId, `일정 ${dayNo}일차`);
+      }
+    }
+  }
+  const superseded = new Set(records.flatMap((record) => (record.supersedes ? [record.supersedes] : [])));
+  for (const record of records) {
+    if (record.kind !== 'actual' || superseded.has(record.recordId) || record.payload.outcome !== 'visited') {
+      continue;
+    }
+    if (record.payload.placeRef?.entityId) {
+      statusByPlaceId.set(record.payload.placeRef.entityId, '방문함');
+    }
+    if (record.payload.activityId) {
+      for (const placeId of activityPlaceIds.get(record.payload.activityId) ?? []) {
+        statusByPlaceId.set(placeId, '방문함');
+      }
+    }
+  }
+  return statusByPlaceId;
+}
 
 /**
  * 가이드 첫 화면: 지역 머리(이름·설명·지역 가이드 수) 아래에 소속 장소를 늘어놓고, 지역 없는 장소를 맨 아래에 둔다.
@@ -18,6 +56,8 @@ export function GuideList({
   repo,
   context,
   catalog,
+  plan,
+  records,
   search,
   onClearSearch,
   onOpen,
@@ -25,11 +65,14 @@ export function GuideList({
   repo: ContentRepository;
   context?: RevisionRef[];
   catalog: ContentRevision[];
+  plan?: PlanVersion;
+  records?: readonly FieldRecord[];
   search: string;
   onClearSearch: () => void;
   onOpen: (kind: 'place' | 'region', id: string) => void;
 }) {
   const grouping = groupGuideCatalog(catalog, search);
+  const placeStatusMap = buildPlaceStatusMap(plan, records);
   if (!grouping.matchCount) {
     return (
       <p className="notice guide-empty">
@@ -58,7 +101,20 @@ export function GuideList({
         <button type="button" onClick={() => onOpen('place', place.entityId)}>
           {place.payload.name}
         </button>
-        <span className="muted">{place.payload.summary}</span>
+        {(() => {
+          const visitStatus = placeStatusMap.get(place.entityId);
+          const summaryLine = firstSummaryLine(place.payload.summary);
+          if (!visitStatus && !summaryLine) {
+            return null;
+          }
+          return (
+            <span className="muted guide-place-sub">
+              {visitStatus ? <strong className="guide-place-status">{visitStatus}</strong> : null}
+              {visitStatus && summaryLine ? ' · ' : null}
+              {summaryLine}
+            </span>
+          );
+        })()}
         {place.payload.gradeLabel ? <span className="journey-label">{place.payload.gradeLabel}</span> : null}
       </li>
     );

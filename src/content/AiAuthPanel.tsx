@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatTime24 } from './date-format';
 import {
   AiApiError,
   loadToken,
@@ -103,9 +104,7 @@ export default function AiAuthPanel({ state, onChange }: { state: AuthState; onC
         <div className="button-row">
           <p className="muted">
             패스키 로그인됨
-            {expiresAt
-              ? ` · ${new Date(expiresAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}까지`
-              : ''}
+            {expiresAt ? ` · ${formatTime24(expiresAt)}까지` : ''}
           </p>
           <button disabled={busy} onClick={() => void run(logout, 'logged-out')}>
             로그아웃

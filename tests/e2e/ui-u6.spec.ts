@@ -42,10 +42,14 @@ type Activity = { title: string; start: string; end?: string; summary?: string; 
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill(FIRST);
   await page.getByLabel('종료 날짜').fill(THIRD);
-  await page.getByLabel('시간대', { exact: false }).fill('Europe/Paris');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Europe/Paris');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -67,7 +71,7 @@ async function addActivity(page: Page, activity: Activity) {
 }
 
 async function addLeg(page: Page, from: string, to: string, mode: string, duration: string) {
-  await page.getByRole('button', { name: '이동 추가', exact: true }).click();
+  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('출발 활동').selectOption({ label: from });
   await dialog.getByLabel('도착 활동').selectOption({ label: to });
@@ -123,10 +127,10 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await mainNav.getByRole('button', { name: '기록', exact: true }).click();
   await page
     .locator('article.content-row', { hasText: '가상 미술관' })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   await page.getByLabel('종료 시각 (선택)').fill('11:20');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await mainNav.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(card.locator('.record-badge-pill')).toHaveText('방문 10:00~11:20');
@@ -134,7 +138,7 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await page.getByLabel('활동 이름').fill('가상 카페');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('11:30');
   await page.getByLabel('종료 시각 (선택)').fill('11:50');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.locator('article.timeline-record .timeline-time')).toHaveText('예정 외 11:30~11:50');
 });
 
@@ -167,6 +171,8 @@ test('고른 날짜와 켜 둔 화면은 바뀌지 않고, 과거 계획과 여�
 
   await page.clock.setFixedTime(new Date('2032-05-20T08:00:00Z'));
   await page.reload();
+  await expect(page.getByText('D-12', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '첫째 날 보기', exact: true }).click();
   await expect.poll(() => currentDate(page)).toBe(FIRST);
   await expect(nextCard(page)).toHaveCount(0);
 });

@@ -1,5 +1,15 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { currentDate, openTripMenu, planVersionSelect, dayMenu, openDayMenu } from './helpers/nav';
+import {
+  currentDate,
+  dayMenu,
+  ensureDayView,
+  openAiBrief,
+  openBriefTool,
+  openDayMenu,
+  openMore,
+  openTripMenu,
+  planVersionSelect,
+} from './helpers/nav';
 
 /** T-E3-1: 날짜 화면의 "AI에게 요청"(A), 요청 종류(B), 스타일 프리셋(C), 지난번 답(D). 가상 값만 쓴다. */
 const CAPTURE_DIR = process.env.E3_CAPTURE_DIR;
@@ -27,18 +37,21 @@ const TRIP = '가상 요청 도우미 여행';
 async function createTrip(page: Page) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
+  await ensureDayView(page);
 }
 
 async function openBrief(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'AI로 계획 만들기' })).toBeVisible();
+  await openAiBrief(page);
 }
 
 function chip(group: Locator, name: string) {
@@ -50,7 +63,7 @@ test('A: 날짜 화면에서 "AI에게 요청"을 누르면 그 날짜만 담아
   await createTrip(page);
   const date = await currentDate(page);
   expect(date).toMatch(/^2032-06-0[1-3]$/);
-  const ask = await openDayMenu(page, 'AI에게 요청');
+  const ask = await openDayMenu(page, 'AI로 일정 고치기');
   await expect(ask).toBeEnabled();
   if (CAPTURE_DIR) {
     await page.screenshot({ path: `${CAPTURE_DIR}/day-toolbar-${test.info().project.name}.png` });
@@ -67,9 +80,9 @@ test('A: 날짜 화면에서 "AI에게 요청"을 누르면 그 날짜만 담아
   await dialog.getByRole('radio', { name: '전체' }).check();
   await expect(text).not.toHaveValue(/- 범위:/);
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
-  // 여행 메뉴의 "AI로 수정하기"는 전체로 열린다.
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  // 더보기 > 계획 > AI로 일정 고치기 > 요청서 만들기는 전체로 열린다.
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('radio', { name: '전체' })).toBeChecked();
 });
 
@@ -86,15 +99,15 @@ test('A: 과거 계획 버전을 보는 중에는 "AI에게 요청"이 꺼져 �
     .evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value).filter((value) => value !== ''));
   expect(values.length).toBeGreaterThan(0);
   await versions.selectOption(values[values.length - 1]);
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
-  await expect(await openDayMenu(page, 'AI에게 요청')).toBeDisabled();
+  await ensureDayView(page);
+  await expect(await openDayMenu(page, 'AI로 일정 고치기')).toBeDisabled();
 });
 
 test('B: 요청 종류를 바꾸면 [요청] 줄이 바뀌고, 사용자가 고친 글도 반영된다', async ({ page }) => {
   await page.goto(space('e3-b'));
   await createTrip(page);
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('export-counts')).toBeVisible();
   const text = dialog.getByLabel('나가는 글');
@@ -166,8 +179,9 @@ test('D: 요청서를 복사하면 지난번 답이 남고, 초안을 지운 뒤
   await chip(dialog.getByRole('group', { name: '숙소에서 중요한 것' }), '교통').click();
   await dialog.getByLabel('꼭 고려할 것', { exact: false }).fill('가상 메모');
   await dialog.getByRole('button', { name: '요청서 복사', exact: true }).click();
+  await dialog.getByRole('button', { name: /1\s*요청서/ }).click();
   await expect(load(dialog)).toBeVisible();
-  await dialog.getByRole('button', { name: '준비 초안 지우기', exact: true }).click();
+  await openBriefTool(page, '준비 초안 지우기');
   await expect(dialog.getByText('준비 초안을 지웠습니다.')).toBeVisible();
   await expect(dialog.getByLabel('여행지', { exact: false })).toHaveValue('');
   // 준비 초안을 지워도 지난번 답은 남는다. 닫았다 다시 열어도 같다.

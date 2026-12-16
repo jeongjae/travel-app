@@ -2,10 +2,12 @@ import { test, expect, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import {
   expectRestoreBlocked,
+  importPackageInput,
   leaveStorage,
   openStorage,
   openTripMenu,
   openTroubleshooting,
+  pickSampleTrip,
   restoreBackupFile,
   saveBackupFile,
 } from './helpers/nav';
@@ -20,10 +22,14 @@ const space = (name: string) => `/?workspace=content&review=${name}-${test.info(
 async function createTrip(page: Page, name: string, year = '2032') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill(`${year}-06-01`);
   await page.getByLabel('종료 날짜').fill(`${year}-06-03`);
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -74,8 +80,7 @@ test('백업 ZIP을 원천 패키지 입력에, 원천 패키지를 백업 복�
   const backupPath = await saveBackup(page);
   await leaveStorage(page);
 
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles(backupPath);
+  await (await importPackageInput(page)).setInputFiles(backupPath);
   const wrongInput = page.getByRole('alert');
   await expect(wrongInput).toContainText('전체 백업 파일입니다.');
   await expect(wrongInput).toContainText('백업·복원 → 복원하기');
@@ -86,8 +91,8 @@ test('백업 ZIP을 원천 패키지 입력에, 원천 패키지를 백업 복�
   await page.goto(space('c11-c'));
   await openStorage(page);
   await page.getByLabel('백업 파일 고르기').setInputFiles(resolve('public/pilot/fixture-a.zip'));
-  await expect(page.getByRole('alert')).toContainText('원천 패키지입니다.');
-  await expect(page.getByRole('alert')).toContainText('원천 패키지 가져오기');
+  await expect(page.getByRole('alert')).toContainText('여행 파일은');
+  await expect(page.getByRole('alert')).toContainText('여행 파일 가져오기');
   await page.screenshot({ path: test.info().outputPath('c11-wrong-file-restore-input.png') });
 });
 
@@ -99,11 +104,8 @@ test('사진 복구는 여행 수를 바꾸지 않는다', async ({ page }) => {
   const backupPath = await saveBackup(page);
 
   await page.goto(space('c11-d-photos'));
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await pickSampleTrip(page);
+  await expect(page.getByRole('heading', { name: '가상 산책 여행 A', exact: true, level: 1 })).toBeVisible();
   await removeOneStoredPhoto(page, `c11-d-photos-${test.info().project.name}`);
   await page.reload();
   await openStorage(page);
@@ -114,17 +116,18 @@ test('사진 복구는 여행 수를 바꾸지 않는다', async ({ page }) => {
   await expect(page.getByText('사진 2개 중 2개 준비됨', { exact: false })).toBeVisible();
   await leaveStorage(page);
   await openTripMenu(page);
-  await expect(page.getByRole('navigation', { name: '여행 선택' }).getByRole('button')).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item')).toHaveCount(1);
 });
 
-test('종료된 여행의 오늘 화면에서 회고 보기로 들어가고 기록 탭에서도 회고 버튼이 기본 버튼이다', async ({ page }) => {
+test('종료된 여행의 오늘 화면에서 회고 보기로 들어가고 기록 탭에서도 회고 탭이 열린다', async ({ page }) => {
   await page.goto(space('c11-e'));
   await createTrip(page, '가상 종료 여행', '2020');
-  // 종료일(2020-06-03)이 지난 여행이다. 아직 오지 않은 날짜의 여행에는 링크가 없다.
-  await page.getByRole('button', { name: '회고 보기', exact: true }).click();
+  // 종료일(2020-06-03)이 지난 여행이다.
+  await page.getByRole('button', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: '주요 메뉴' });
   await nav.getByRole('button', { name: '오늘', exact: true }).click();
   await nav.getByRole('button', { name: '기록', exact: true }).click();
-  await expect(page.getByRole('button', { name: '날짜별 회고 보기', exact: true })).toHaveClass(/primary/);
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
+  await expect(page.getByRole('tab', { name: '회고', exact: true })).toHaveAttribute('aria-selected', 'true');
 });

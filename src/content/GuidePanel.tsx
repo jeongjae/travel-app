@@ -21,7 +21,9 @@ type Props = {
   repo: ContentRepository;
   prep: PrepState;
   onChange: (next: PrepState) => void;
-  copy: (text: string, doneMessage: string) => Promise<void>;
+  copy: (text: string, doneMessage: string) => Promise<unknown>;
+  collapsedByDefault?: boolean;
+  summaryLabel?: string;
 };
 
 const RETRY_GUIDE_HINT = '챗봇에게 "가이드 양식의 코드 블록 하나로 다시 정리해 줘"라고 요청하세요.';
@@ -347,7 +349,7 @@ function GuideBrowser({ prep, onChange }: BrowserProps) {
   );
 }
 
-export function GuidePanel({ repo, prep, onChange, copy }: Props) {
+export function GuidePanel({ repo, prep, onChange, copy, collapsedByDefault = false, summaryLabel }: Props) {
   const [text, setText] = useState('');
   const [result, setResult] = useState<GuideResult | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -357,7 +359,7 @@ export function GuidePanel({ repo, prep, onChange, copy }: Props) {
   const [hint, setHint] = useState('');
   const [replacing, setReplacing] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [skipped, setSkipped] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(!collapsedByDefault);
   const { guide, answers } = prep;
   const hasSelections = Object.keys(prep.selections).length > 0;
   const destinationMissing = (answers.destination ?? '').trim() === '';
@@ -537,8 +539,8 @@ export function GuidePanel({ repo, prep, onChange, copy }: Props) {
   );
 
   return (
-    <details open={!skipped} className="guide-panel">
-      <summary>목적지 가이드 (선택)</summary>
+    <details open={panelOpen} onToggle={(event) => setPanelOpen(event.currentTarget.open)} className="guide-panel">
+      <summary>{summaryLabel ?? '목적지 가이드 (선택)'}</summary>
       <p className="notice">AI가 만든 가이드 · 내용은 확인되지 않았습니다</p>
       {guide ? (
         <>
@@ -593,7 +595,7 @@ export function GuidePanel({ repo, prep, onChange, copy }: Props) {
             >
               가이드 요청문 복사
             </button>
-            <button type="button" onClick={() => setSkipped(true)}>
+            <button type="button" onClick={() => setPanelOpen(false)}>
               가이드 없이 계속
             </button>
           </div>

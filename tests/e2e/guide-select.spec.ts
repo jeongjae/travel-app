@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, skipPlaceStage } from './helpers/nav';
+import { openAiBrief, openBriefTool, openGuideSection, openNewAiPaste, skipPlaceStage } from './helpers/nav';
 
 /** T-P1 C2~C4: 가이드 붙여넣기 → 카드 고르기 → 요청서 결합 → 초안 복원 → AI 결과 옆 목록. 가상 고정 자료만 쓴다. */
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
@@ -27,9 +27,8 @@ test.afterEach(async ({ page }, info) => {
 
 async function openBrief(page: Page) {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await openAiBrief(page);
+  await openGuideSection(page);
 }
 
 async function pasteGuide(page: Page, text = GUIDE) {
@@ -108,7 +107,9 @@ test('① 가이드 붙여넣기 → 카드 34개 → 3·1·3 고르기 → 요�
   expect(copied).not.toContain('고료카쿠 타워');
 
   await page.reload();
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
+  await page.getByRole('button', { name: /1\s*요청서/ }).click();
+  await openGuideSection(page);
   await expect(page.locator('.guide-card')).toHaveCount(34);
   await expect(page.getByTestId('guide-total')).toContainText('꼭 포함 3 · 관심 1 · 제외 3');
   await expect(page.getByLabel('여행지 (여러 곳은 쉼표로)')).toHaveValue('하코다테');
@@ -189,9 +190,9 @@ test('가이드 오류 화면은 머리 줄·줄 번호를 보여 주고 계획 
 
 test('준비 초안 지우기, 안내 문구', async ({ page }) => {
   await openBrief(page);
-  await expect(page.getByTestId('draft-notice')).toContainText('이 기기에만 저장됩니다');
+  await expect(page.getByTestId('draft-notice')).toContainText('요청서는 복사만 합니다');
   await page.getByLabel('여행지 (여러 곳은 쉼표로)').fill('교토');
-  await page.getByRole('button', { name: '준비 초안 지우기', exact: true }).click();
+  await openBriefTool(page, '준비 초안 지우기');
   await expect(page.getByLabel('여행지 (여러 곳은 쉼표로)')).toHaveValue('');
   expect(await page.evaluate(() => localStorage.getItem('travel-app.prep-draft.v1'))).toBeNull();
 });
@@ -199,26 +200,25 @@ test('준비 초안 지우기, 안내 문구', async ({ page }) => {
 test('깨진 초안은 버리고 알린다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await page.evaluate(() => localStorage.setItem('travel-app.prep-draft.v1', '{깨짐'));
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
   await expect(page.getByText('저장된 준비 초안의 형식이 달라 버렸습니다.')).toBeVisible();
 });
 
 test('⑥ AI 결과 붙여넣기 미리보기 옆에 고른 목록이 보이고, 고른 게 없으면 보이지 않는다', async ({ page }) => {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await expect(page.getByRole('region', { name: '내가 고른 것' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
+  await openGuideSection(page);
   await pasteGuide(page);
   await choose(page, '유노카와 온천 입욕', '꼭 포함');
   await choose(page, '구 영국영사관', '제외');
   await choose(page, '하코다테 아침시장', '관심');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   const chosen = page.getByRole('region', { name: '내가 고른 것' });
   await expect(chosen).toContainText('내가 고른 것 — 계획에 반영됐는지 확인하세요');
   await expect(chosen).toContainText('꼭 포함 1개');
@@ -246,7 +246,7 @@ test('새 여행을 저장해도 초안은 자동으로 지워지지 않고, 지
   await openBrief(page);
   await page.getByLabel('여행지 (여러 곳은 쉼표로)').fill('후쿠오카');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(plan);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();

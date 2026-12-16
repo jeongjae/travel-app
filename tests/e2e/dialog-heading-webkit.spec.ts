@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openAiBrief, openGuideSection } from './helpers/nav';
 
 /** T-E2 R3: iPhone(WebKit)에서도 창 제목 줄과 고르기 요약 줄이 겹치지 않는다. */
 const GUIDE = readFileSync('tests/fixtures/guide-format/hakodate.md', 'utf8');
@@ -35,8 +35,8 @@ test('가이드 고르기: 끝까지 스크롤해도 제목·닫기가 보이고
   page,
 }) => {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
+  await openAiBrief(page);
+  await openGuideSection(page);
   const dialog = page.getByRole('dialog');
   await page.getByLabel('붙여 넣은 가이드').fill(GUIDE);
   await page.getByRole('button', { name: '가이드 읽기', exact: true }).click();

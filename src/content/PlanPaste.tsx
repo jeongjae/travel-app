@@ -4,6 +4,7 @@ import type { TripDataset } from '../contracts/v2';
 import type { CheckedPlanFile } from '../plan-import';
 import type { ContentRepository } from '../repository';
 import { buildPlanPreview, canSavePreview, type ExistingTrip, type PlanPreview } from '../plan-import/preview';
+export type { ExistingTrip };
 import { ChosenList } from './ChosenList';
 import { readPrepDraft } from './prep-state';
 import { hasDraftContent, prepRecordInput } from './prep-store';
@@ -12,12 +13,16 @@ import { PlaceEditStage, PlaceFlow, PlaceStage, type EditDone, type StageDone } 
 import { UpdatePreview } from './UpdatePreview';
 import { command, errorText, ErrorText, Modal } from './ui';
 
-type Props = {
+export type CreatedTripStage = {
+  tripId: string;
+  resultText: string;
+  file: CheckedPlanFile;
+};
+
+export type PlanPastePanelProps = {
   repo: ContentRepository;
   existing: ExistingTrip[];
-  onClose: () => void;
   onSaved: (tripId: string, resultText: string) => void;
-  /** 지금 열려 있는 여행. 있으면 수정 글(`update`)을 이 여행과 비교해 적용할 수 있다. */
   current?: {
     header: TripDataset['header'];
     places: CatalogPlace[];
@@ -25,6 +30,12 @@ type Props = {
     trips: { tripId: string; name: string }[];
   };
   onUpdated?: (resultText: string) => void;
+  onStepChange?: (step: 3 | 4) => void;
+  onCreatedChange?: (created: CreatedTripStage | null) => void;
+};
+
+type Props = Omit<PlanPastePanelProps, 'onStepChange' | 'onCreatedChange'> & {
+  onClose: () => void;
 };
 
 function Problems({ title, problems }: { title: string; problems: PlanPreview['errors'] }) {
@@ -137,7 +148,15 @@ function DroppedList({ preview }: { preview: PlanPreview }) {
   );
 }
 
-export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onUpdated }: Props) {
+export function PlanPastePanel({
+  repo,
+  existing,
+  onSaved,
+  current,
+  onUpdated,
+  onStepChange,
+  onCreatedChange,
+}: PlanPastePanelProps) {
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<PlanPreview | null>(null);
   const [confirmedDropped, setConfirmedDropped] = useState(false);
@@ -147,7 +166,7 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
   const [hint, setHint] = useState('');
   const [stage, setStage] = useState<StageDone | null>(null);
   const [edited, setEdited] = useState<EditDone | null>(null);
-  const [created, setCreated] = useState<{ tripId: string; resultText: string; file: CheckedPlanFile } | null>(null);
+  const [created, setCreated] = useState<CreatedTripStage | null>(null);
   const savingRef = useRef(false);
   const [draft] = useState(readPrepDraft);
   /** 지금 준비 자료를 새 여행에 함께 남길지(초안이 있을 때만 보인다, 기본 켬). */
@@ -186,6 +205,7 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
     setConfirmedDropped(false);
     setConfirmedDuplicate(false);
     setError('');
+    onStepChange?.(4);
   }
 
   /** 원문을 고치면 이전 미리보기와 확인란은 무효다. */
@@ -197,6 +217,7 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
     setConfirmedDropped(false);
     setConfirmedDuplicate(false);
     setError('');
+    onStepChange?.(3);
   }
 
   async function readClipboard() {
@@ -244,7 +265,9 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
       const resultText = `활동 ${preview.activityCount}개 · 숙소 ${preview.stayCount}곳`;
       const hasPlaces = collectPlaceCandidates(preview.file, { places: [], regions: [] }).candidates.length > 0;
       if (hasPlaces) {
-        setCreated({ tripId: trip.header.tripId, resultText, file: preview.file });
+        const nextCreated = { tripId: trip.header.tripId, resultText, file: preview.file };
+        setCreated(nextCreated);
+        onCreatedChange?.(nextCreated);
       } else {
         onSaved(trip.header.tripId, resultText);
       }
@@ -259,7 +282,7 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
   const saveable = preview ? canSavePreview(preview, confirmedDropped, confirmedDuplicate) : false;
   if (created) {
     return (
-      <Modal title="장소 단계" onClose={() => onSaved(created.tripId, created.resultText)}>
+      <>
         <p role="status" data-testid="new-trip-created">
           여행을 만들었습니다. 장소 이름은 지금 활동 메모의 [장소: 이름]에 남아 있습니다. 아래에서 장소를 만들고 연결할
           수 있고, 건너뛰면 메모에 그대로 남습니다.
@@ -276,11 +299,11 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
             장소 없이 닫기
           </button>
         </div>
-      </Modal>
+      </>
     );
   }
   return (
-    <Modal title="AI 결과 붙여넣기" onClose={onClose}>
+    <>
       <p className="muted">
         챗봇이 정리해 준 여행 계획의 코드 블록을 복사해 붙여 넣으세요. 이 화면은 서버에 아무것도 보내지 않습니다.
       </p>
@@ -428,6 +451,25 @@ export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onU
         {draft?.guide ? <ChosenList guide={draft.guide} selections={draft.selections} /> : null}
       </div>
       <ErrorText error={error} />
+    </>
+  );
+}
+
+export function PlanPasteDialog({ repo, existing, onClose, onSaved, current, onUpdated }: Props) {
+  const [created, setCreated] = useState<CreatedTripStage | null>(null);
+  return (
+    <Modal
+      title={created ? '장소 단계' : 'AI 결과 붙여넣기'}
+      onClose={() => (created ? onSaved(created.tripId, created.resultText) : onClose())}
+    >
+      <PlanPastePanel
+        repo={repo}
+        existing={existing}
+        onSaved={onSaved}
+        current={current}
+        onUpdated={onUpdated}
+        onCreatedChange={setCreated}
+      />
     </Modal>
   );
 }

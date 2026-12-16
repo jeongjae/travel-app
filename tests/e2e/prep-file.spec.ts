@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openAiBrief, openGuideSection, openNewAiPaste } from './helpers/nav';
 
 /** T-P2-1: 준비 자료 파일(가이드 + 고른 것 + 취향 답) 저장 → 불러오기. 가상 고정 자료만 쓴다. */
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
@@ -32,9 +32,8 @@ async function choose(page: Page, name: string, label: '꼭 포함' | '관심' |
 
 async function openBrief(page: Page) {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await openAiBrief(page);
+  await openGuideSection(page);
 }
 
 /** 가이드를 넣고 두 건을 고른 뒤 준비 자료 글을 저장해 돌려준다. 예산은 "100만원"으로 둔다. */
@@ -135,8 +134,7 @@ test('깨진 준비 자료는 한글 이유로 거절하고 초안은 그대로,
   await expect(page.getByTestId('guide-total')).toContainText('꼭 포함 1 · 관심 0 · 제외 1');
 
   await page.reload();
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(saved);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await expect(page.getByText("준비 자료입니다. 'AI로 계획 만들기'의 가이드 칸에 넣어 주세요.")).toBeVisible();

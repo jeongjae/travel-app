@@ -1,32 +1,15 @@
 /* SP-FR shell.py / style.css의 탐색 계층과 읽기 토큰을 공통 DB 화면에 적용한다. */
 .content-app {
-  /* 디자인 명세(docs/design/spec.md)의 녹색 강조 계열. 버튼 3종(기본·보조·위험)은 아래 한 곳에서 정의한다. */
-  --canvas: #f6f9f7;
-  --surface: #fff;
-  --text: #20332d;
-  --muted: #5a6b66;
-  --green: #2d6553;
-  --green-strong: #24513f;
-  --soft: #edf4ef;
-  --line: #e4e9e6;
-  --line-strong: #c5d2cc;
-  --danger: #a13b36;
-  --focus: #83bba5;
   background: var(--canvas);
   color: var(--text);
   font-family:
-    'Malgun Gothic',
-    '맑은 고딕',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Apple SD Gothic Neo',
-    system-ui,
-    sans-serif;
-  font-size: 17px;
+    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
+  font-size: 1.0625rem;
   line-height: 1.7;
 }
 .journey-layout {
-  min-height: 100dvh;
+  min-height: 100svh;
+  overflow-x: clip;
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 .content-app button,
@@ -34,7 +17,19 @@
 .content-app select,
 .content-app textarea {
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
+}
+.content-app input,
+.content-app select,
+.content-app textarea {
+  font-size: max(16px, 1rem);
+}
+.content-app p,
+.content-app h1,
+.content-app h2,
+.content-app h3,
+.content-app h4 {
+  overflow-wrap: anywhere;
 }
 .content-app button {
   border-color: var(--line-strong);
@@ -61,7 +56,7 @@
 }
 .journey-topbar .brand {
   color: var(--green);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -72,7 +67,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-align: center;
   margin: 0;
   font-weight: 700;
@@ -85,7 +80,7 @@
   border-color: transparent;
   background: var(--soft);
   color: var(--text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -101,7 +96,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -112,7 +107,7 @@
   padding: 8px max(16px, calc((100vw - 1088px) / 2)) 12px;
   border-bottom: 1px solid var(--line);
   background: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .content-app summary {
   min-height: 44px;
@@ -123,6 +118,7 @@
 .content-app .trip-list {
   flex-direction: row;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin: 8px 0;
 }
 .content-app .trip-item {
@@ -147,7 +143,7 @@
 }
 .content-app .journey-library .menu-group-title {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -181,7 +177,7 @@
 .content-app .main > .notice {
   margin: 0 0 8px;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 .content-app .trip-header {
   align-items: center;
@@ -189,12 +185,12 @@
   margin-bottom: 8px;
 }
 .content-app .trip-header h1 {
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: 0;
   margin: 0;
 }
 .content-app .trip-header p {
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 .content-app .save-state {
   padding: 0;
@@ -214,6 +210,7 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-block: 1px solid var(--line);
   padding: 6px 0;
   margin-bottom: 4px;
@@ -227,15 +224,15 @@
   padding: 6px 14px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .day-strip small {
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: inherit;
 }
 .day-strip button[aria-current='date'] {
-  background: var(--green);
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--on-primary);
 }
 /* 한 줄 도구: 예정 외 기록 + 이 날 ⋯. v1 styles.css의 좁은 화면 규칙(세로 쌓기)을 덮는다. */
 .content-app .day-toolbar {
@@ -249,7 +246,7 @@
 .content-app .day-toolbar button {
   min-height: 44px;
   padding: 4px 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -257,7 +254,7 @@
   margin: 8px 0;
 }
 .day-intro h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.3;
   margin: 0 0 2px;
   letter-spacing: -0.2px;
@@ -265,20 +262,20 @@
 .day-city {
   margin: 0;
   color: var(--green);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.4;
 }
 .day-summary {
   margin: 0;
   color: var(--text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.45;
   word-break: keep-all;
 }
 .day-intro .muted {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .day-stay {
@@ -287,14 +284,14 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .content-app .day-stay .text-button {
   min-height: 36px;
   padding: 2px 8px;
   border-color: transparent;
   background: transparent;
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: underline;
 }
 .next-action {
@@ -306,7 +303,7 @@
   margin: 0 0 12px;
 }
 .journey-label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--green);
   letter-spacing: 0.06em;
@@ -320,14 +317,14 @@
 }
 .action-time {
   white-space: nowrap;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 750;
   line-height: 1.2;
 }
 .next-action .action-detail {
   margin: 2px 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -336,7 +333,7 @@
   margin-top: 8px;
 }
 .next-action .action-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -348,7 +345,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   background: var(--surface);
 }
@@ -381,7 +378,7 @@
   background: var(--green);
 }
 .timeline-time {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--green);
 }
@@ -390,7 +387,7 @@
   margin-top: 24px;
   padding: 12px 16px;
   background: var(--soft);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .journey-grid {
   display: grid;
@@ -410,11 +407,13 @@
   background: transparent;
   text-align: left;
   padding: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .journey-card p {
   color: var(--text);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .guide-hero {
   margin: 24px 0;
@@ -427,7 +426,7 @@
   border-radius: 12px;
 }
 .guide-hero figcaption {
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .guide-toc {
@@ -467,7 +466,7 @@
   padding: 4px 0;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .journey-bottomnav button[aria-current='page'] {
@@ -475,7 +474,7 @@
   box-shadow: inset 0 3px var(--green);
 }
 .content-app .muted {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 body:has(.journey-bottomnav) .update-bar {
   bottom: calc(82px + env(safe-area-inset-bottom));
@@ -492,7 +491,7 @@ body:has(.journey-bottomnav) .update-bar {
     display: none;
   }
   .content-app .main > .notice {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
   .next-action {
     padding: 10px 12px;
@@ -507,7 +506,7 @@ body:has(.journey-bottomnav) .update-bar {
   flex-wrap: wrap;
   gap: 14px;
   color: var(--green);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   margin-bottom: 4px;
 }
@@ -530,18 +529,18 @@ body:has(.journey-bottomnav) .update-bar {
   color: var(--green);
 }
 .content-app button.primary {
-  border-color: var(--green);
-  background: var(--green);
-  color: #fff;
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--on-primary);
 }
 .content-app button.primary:hover:not(:disabled) {
-  background: var(--green-strong);
+  background: var(--primary-hover);
 }
 .content-app button.danger {
   color: var(--danger);
 }
 .content-app button.danger:hover:not(:disabled) {
-  background: #fbefee;
+  background: var(--danger-soft);
 }
 .content-app button:focus-visible,
 .content-app a:focus-visible,
@@ -561,25 +560,25 @@ body:has(.journey-bottomnav) .update-bar {
   top: 12px;
 }
 .timeline-stop h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.35;
   margin: 0 0 2px;
 }
 .timeline-stop p {
   margin: 2px 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 .timeline-stop .timeline-time {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .content-row .button-row.activity-actions {
   align-items: center;
   margin-top: 8px;
 }
 .content-row .button-row.activity-actions button {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .activity-actions > .action-menu {
   margin-inline: auto 8px;
@@ -609,7 +608,7 @@ dialog .dialog-footer .footer-actions {
 .timeline-leg .journey-map-link {
   flex: none;
   padding: 2px 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .content-app .timeline-leg .menu-toggle {
   border-color: transparent;
@@ -627,7 +626,7 @@ dialog .dialog-footer .footer-actions {
 .action-menu .menu-toggle {
   min-width: 44px;
   padding: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1;
 }
 .action-menu-panel {
@@ -643,7 +642,7 @@ dialog .dialog-footer .footer-actions {
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 8px 28px #122b2033;
+  box-shadow: var(--shadow);
   scroll-margin-bottom: 96px;
 }
 /* 아래 공간이 모자라면 단추 위로 연다(ActionMenu가 열 때 잰다). */
@@ -679,7 +678,7 @@ dialog .dialog-footer .footer-actions {
   justify-content: flex-start;
   min-height: 52px;
   padding-inline: 16px;
-  font-size: 16px;
+  font-size: 1rem;
   text-align: left;
 }
 .more-groups {
@@ -688,13 +687,13 @@ dialog .dialog-footer .footer-actions {
 }
 .more-list h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .more-list p {
   margin: 0;
   padding-inline: 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .content-app .back-to-more {
   margin-bottom: 8px;
@@ -708,21 +707,21 @@ dialog .dialog-footer .footer-actions {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .backup-card h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .backup-card p {
   margin: 8px 0;
 }
 .backup-card > summary {
-  font-size: 16px;
+  font-size: 1rem;
 }
 details.backup-card h3 {
   margin-top: 20px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .backup-progress {
   display: flex;
@@ -746,7 +745,7 @@ dialog .dialog-heading {
   height: var(--dialog-heading-h);
   margin: -28px -28px 20px;
   padding: 10px 28px 6px;
-  background: Canvas;
+  background: var(--surface);
 }
 dialog form .form-actions {
   position: sticky;
@@ -754,7 +753,7 @@ dialog form .form-actions {
   z-index: 2;
   margin: 16px -28px -28px;
   padding: 12px 28px 16px;
-  background: Canvas;
+  background: var(--surface);
   border-top: 1px solid var(--line);
 }
 /* U8: 짧은 고지 + 자세히 접기, 빠른 설정·지난번 답을 여행지 아래 한 줄로 둔다. */
@@ -767,7 +766,7 @@ dialog form .form-actions {
 }
 .brief-notice > p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .brief-notice .help-note {
   margin-inline-start: 0;
@@ -777,30 +776,28 @@ dialog form .form-actions {
 }
 .preset-strip {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
   margin: 4px 0 12px;
   padding-bottom: 2px;
 }
 .preset-strip .preset-row {
   display: inline-flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
   margin: 0;
 }
 .preset-strip .muted {
-  font-size: 12px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 .content-app .preset-strip button {
   flex: 0 0 auto;
   min-height: 36px;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 /* U8: 주 복사 단추는 창 바닥에 고정한다. 그 높이만큼 스크롤 여유를 두어 포커스한 입력이 가려지지 않게 한다. */
@@ -817,7 +814,7 @@ dialog .dialog-footer {
   z-index: 2;
   margin: 16px -28px -28px;
   padding: 12px 28px calc(16px + env(safe-area-inset-bottom));
-  background: Canvas;
+  background: var(--surface);
   border-top: 1px solid var(--line);
 }
 dialog .dialog-footer p {
@@ -827,7 +824,7 @@ dialog .dialog-footer textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  max-height: 24dvh;
+  max-height: 24svh;
   margin-bottom: 8px;
 }
 .content-app dialog .dialog-footer .primary {
@@ -874,7 +871,7 @@ dialog form details summary {
   padding: 1px 10px;
   border-radius: 999px;
   border: 1px solid var(--line-strong, var(--line));
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -893,15 +890,15 @@ dialog form details summary {
 }
 .timeline-record h3 {
   margin: 2px 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .timeline-record .timeline-time {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .timeline-record-note {
   margin: 2px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -909,4 +906,459 @@ dialog form details summary {
 }
 .timeline-record .button-row {
   margin-top: 4px;
+}
+
+/* U12: 3.5초 뒤 사라지는 토스트 알림, 단추형 파일 고르기, 고급 메뉴, 상태 배지 */
+.toast-notice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: min(calc(100% - 32px), 520px);
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--canvas);
+  font-size: 0.875rem;
+  box-shadow: var(--shadow-toast);
+  pointer-events: none;
+}
+.content-app .button-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--green);
+  font-size: 0.9375rem;
+  font-weight: 550;
+  overflow: hidden;
+  cursor: pointer;
+}
+.content-app .more-list .button-picker {
+  justify-content: flex-start;
+  min-height: 52px;
+  padding-inline: 16px;
+  font-size: 1rem;
+}
+.content-app .button-picker.text-button-picker {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+.content-app .button-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.content-app .button-picker:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.start-advanced {
+  margin-top: 20px;
+}
+.more-advanced > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line-strong);
+  color: var(--green);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.journey-card-clickable {
+  position: relative;
+}
+.journey-card-clickable .day-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-chevron {
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+.content-app .journey-card-trigger {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.content-app .journey-card-trigger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.trip-library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.trip-library-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.content-app .trip-add-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.trip-list-groups {
+  display: grid;
+  gap: 12px;
+}
+.trip-group {
+  display: grid;
+  gap: 6px;
+}
+.trip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.content-app .trip-row .trip-item {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.trip-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-item-dates {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.content-app .trip-info-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.section-head-row h2 {
+  margin: 0;
+}
+.section-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.segment-control {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+.content-app .segment-control button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.content-app .segment-control button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.drag-order-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.drag-order-item.dragging {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.content-app .drag-handle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  font-size: 1.25rem;
+}
+.drag-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drag-step-buttons {
+  display: flex;
+  gap: 4px;
+}
+.content-app .drag-step-buttons button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+.today-phase-page {
+  display: grid;
+  gap: 16px;
+}
+.today-summary-card,
+.today-preview,
+.empty-day-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+.today-summary-card h2,
+.today-preview h3 {
+  margin: 0;
+}
+.today-preview-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.content-app .day-booking-link {
+  width: 100%;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 12px;
+}
+.booking-highlighted {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.content-app .back-link {
+  padding-inline: 4px;
+  font-weight: 600;
+  color: var(--green);
+}
+.single-line-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field-group {
+  display: grid;
+  gap: 6px;
+}
+.field-group label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.prep-page {
+  display: grid;
+  gap: 24px;
+}
+.prep-section-block {
+  display: grid;
+  gap: 10px;
+}
+.prep-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prep-group-heading {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.task-check-list {
+  display: grid;
+  gap: 8px;
+}
+.content-app .task-check-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.task-checkbox-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--green);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--green);
+}
+.content-app .task-check-btn.completed .task-checkbox-box {
+  background: var(--primary-bg);
+  border-color: var(--primary-bg);
+  color: var(--on-primary);
+}
+.content-app .task-check-btn.completed strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-check-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ai-step-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.content-app .ai-step-nav button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+.content-app .ai-step-nav button[aria-current='step'] {
+  border-color: var(--green);
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+}
+.content-app .ai-step-nav button:disabled {
+  opacity: 0.45;
+}
+.brief-notice-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.brief-notice-row .brief-notice {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.brief-notice-row .action-menu {
+  flex: none;
+}
+.ai-chatbot-step {
+  display: grid;
+  gap: 10px;
+  padding: 8px 0;
+}
+.start-choice-list {
+  display: grid;
+  gap: 10px;
+}
+.content-app .start-choice-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  white-space: normal;
+}
+.start-choice-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.guide-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.guide-list-head h2 {
+  margin: 0;
+}
+.guide-search {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.guide-place-status {
+  color: var(--green);
+  font-weight: 600;
+}
+.fact-meta {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.fact-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.fact-details small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
 }

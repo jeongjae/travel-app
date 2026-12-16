@@ -51,7 +51,9 @@ export function Retrospective({
   return (
     <section aria-label="날짜별 회고" className="retro">
       <h2>날짜별 회고</h2>
-      <p className="muted">읽기 전용 · 바꿔도 저장되지 않습니다</p>
+      <p>
+        <span className="review-badge">보기 전용</span>
+      </p>
       <div className="version-controls">
         <label>
           회고 날짜
@@ -64,7 +66,7 @@ export function Retrospective({
             {hasUnknown || date === UNKNOWN_DATE ? <option value={UNKNOWN_DATE}>날짜 미상 기록</option> : null}
           </select>
         </label>
-        {view.unknownDate ? null : (
+        {!view.unknownDate && trip.plans.length > 1 ? (
           <label>
             비교할 계획 버전
             <select
@@ -88,7 +90,7 @@ export function Retrospective({
                 ))}
             </select>
           </label>
-        )}
+        ) : null}
       </div>
       <p className="retro-summary" aria-label="회고 요약">
         방문 {view.summary.visited} · 건너뜀 {view.summary.skipped} · 예정 외 {view.summary.unplanned} · 기록 없음{' '}
@@ -149,7 +151,9 @@ export function Retrospective({
           </div>
         </details>
       )}
-      {view.unknownDate ? null : (
+      {!view.unknownDate &&
+      (trip.plans.length > 1 ||
+        view.reasons.some((r) => r.source !== 'stored-reason-only' || r.parent || r.dayChange !== 'initial')) ? (
         <ReasonSection
           repo={repo}
           tripId={trip.header.tripId}
@@ -157,7 +161,7 @@ export function Retrospective({
           selectedNumber={selected?.number}
           onOpenEvidence={onOpenEvidence}
         />
-      )}
+      ) : null}
     </section>
   );
 }

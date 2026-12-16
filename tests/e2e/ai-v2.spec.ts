@@ -4,7 +4,7 @@ import { digestBytes } from '../../src/contracts/v2';
 import { fixtureAssets } from '../fixtures/pilot';
 import { aiV2Fixture } from '../fixtures/ai-v2';
 import type { AiV2Output, AiV2Request } from '../../src/ai-v2-contract';
-import { openMore, openUnplannedRecord } from './helpers/nav';
+import { ensureDayView, openMore, openUnplannedRecord } from './helpers/nav';
 import {
   addVirtualAuthenticator,
   configureFakeOpenAi,
@@ -17,7 +17,7 @@ import {
 test.use({ baseURL: e2eWorker.appOrigin });
 
 async function openProposals(page: Page) {
-  await openMore(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
 }
 
 const shotsDirectory = process.env.UI_D01_SHOTS;
@@ -48,7 +48,7 @@ async function importFixtureTrip(page: Page, dataset: Awaited<ReturnType<typeof 
     adapterVersion: '1',
     normalizationVersion: '2',
   });
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles({
+  await page.getByLabel('여행 파일 가져오기', { exact: false }).setInputFiles({
     name: 'fictional-ai-v2.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),
@@ -119,6 +119,7 @@ test('v2 모의 결과의 초안 저장·재진입은 한 요청으로 수행하
   const fixture = await setup(page);
   await expect(page.getByText('변경안에 저장됨', { exact: false })).toBeVisible({ timeout: 20_000 });
   await page.reload();
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '가상 활동 1', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: fixture.output.operations[0].title, exact: true })).toHaveCount(0);
   await openProposals(page);
@@ -131,7 +132,7 @@ test('v2 모의 결과의 초안 저장·재진입은 한 요청으로 수행하
   // CL-39: AI 변경안은 적용이 막혀 있다. 확인·거절은 가능하다.
   await expect(proposal.getByRole('button', { name: '확인 후 적용', exact: true })).toBeDisabled();
   await expect(proposal.getByText('AI 변경안 적용은 개편 중이라 막아 두었습니다', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '가상 활동 1', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: fixture.output.operations[0].title, exact: true })).toHaveCount(0);
   await openProposals(page);
@@ -152,13 +153,13 @@ test('v2 조사 중 현장 기록이 추가되면 오래된 결과 자동 저장
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('AI 조사 중 가상 현장 기록');
   await page.getByLabel('기록 메모').fill('오래된 초안 차단 검증용');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await fixture.finish();
   await openProposals(page);
   await expect(page.getByRole('alert').filter({ hasText: 'CONFLICT' })).toBeVisible();
   await expect(page.getByRole('heading', { name: fixture.output.reason, exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '가상 활동 1', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: '기록', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'AI 조사 중 가상 현장 기록', exact: true })).toBeVisible();
@@ -279,9 +280,9 @@ test('요약 카드를 보이고 확인 필요 항목은 일괄 적용에서 빠
   // CL-39: 일부 항목만 적용하는 경로(확인 필요 1건 제외)도 막혀 있다. 변경안 새 revision이 저장되지 않는다.
   await expect(proposal.getByRole('button', { name: '확인 후 적용', exact: true })).toBeDisabled();
   await expect(proposal.getByText('AI 변경안 적용은 개편 중이라 막아 두었습니다', { exact: false })).toBeVisible();
-  await proposal.getByText('변경안 이력', { exact: true }).click();
-  await expect(proposal.locator('details', { hasText: '변경안 이력' }).locator('p')).toHaveCount(1);
-  await page.getByRole('button', { name: '오늘', exact: true }).click();
+  await proposal.getByText('자세히', { exact: true }).click();
+  await expect(proposal.locator('details', { hasText: '자세히' }).locator('p')).toHaveCount(1);
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '가상 활동 1', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: '예약 활동 시각 변경', exact: true })).toHaveCount(0);
   expect(fixture.calls()).toBe(1);

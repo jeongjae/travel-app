@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { leaveStorage, openMore, openStorage, openTripMenu, dayMenu } from './helpers/nav';
+import {
+  dayMenu,
+  ensureDayView,
+  importPackageInput,
+  leaveStorage,
+  openMore,
+  openStorage,
+  openTripMenu,
+} from './helpers/nav';
 
 /**
  * C-08〔U1〕 탐색 구조·오늘 화면 정리. 가상 여행만 쓴다. 저장 명령·데이터 의미는 바꾸지 않으므로
@@ -28,10 +36,14 @@ const nav = (page: Page) => page.getByRole('navigation', { name: '주요 메뉴'
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -55,10 +67,10 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
   await expect(page.getByRole('navigation', { name: '저장소 도구' })).toHaveCount(0);
 
   const direct: [string, string][] = [
-    ['오늘', '1일차'],
-    ['일정', '일정'],
+    ['오늘', 'D-'],
+    ['일정', '전체 일정'],
     ['가이드', '가이드'],
-    ['기록', '실제 기록'],
+    ['기록', '기록'],
   ];
   for (const [tab, heading] of direct) {
     await nav(page).getByRole('button', { name: tab, exact: true }).click();
@@ -68,9 +80,8 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
 
   // 더보기 아래 기능: 두 번 눌러 닿고, 그동안 `더보기` 탭이 선택 상태다.
   const more: [string, string][] = [
-    ['준비·회화', '준비·회화'],
-    ['예약·할 일', '예약·할 일'],
-    ['변경안', '변경안'],
+    ['준비', '준비'],
+    ['AI로 일정 고치기', 'AI로 일정 고치기'],
     ['지도', '지도·동선'],
     ['계획 버전', '계획 버전'],
     ['가져오기 기록', '가져오기 기록'],
@@ -87,16 +98,14 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
   await expect(nav(page).getByRole('button', { name: '더보기', exact: true })).toHaveAttribute('aria-current', 'page');
   await leaveStorage(page);
 
-  // 여행 전환·새 여행·가져오기는 헤더의 여행 이름에서 연다.
+  // 여행 전환·새 여행은 헤더의 여행 이름에서 열고, 여행 파일 가져오기·체험용 여행 열기는 더보기 > 고급에 있다.
   await openTripMenu(page);
-  for (const name of ['새 여행', '가상 여행 둘러보기']) {
-    await expect(page.locator('.journey-library').getByRole('button', { name, exact: true })).toBeVisible();
-  }
-  await expect(page.getByLabel('원천 패키지 가져오기')).toBeVisible();
+  await expect(page.locator('.journey-library').getByRole('button', { name: '새 여행', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '기존 일정 열기', exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name: '가상 탐색 여행', exact: true }),
+    page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item', { hasText: '가상 탐색 여행' }),
   ).toBeVisible();
+  await expect(await importPackageInput(page)).toBeAttached();
 });
 
 test('활동 카드는 방문 기록·장소·⋯만 보이고 나머지는 ⋯ 메뉴에서 쓴다. 제거는 확인을 거친다', async ({ page }) => {
@@ -153,6 +162,7 @@ test('하루 머리는 날짜를 한 번만 쓰고 지역·숙박·이동은 한
   await addActivity(page, '가상 산책');
   await addActivity(page, '가상 식사');
 
+  await ensureDayView(page);
   const dayPage = page.locator('.day-page');
   await expect(dayPage.getByRole('heading', { level: 2 })).toHaveText('6월 1일 (화) · 1일차');
   // ISO 날짜·`FIRST`·영문 라벨·첫 일정 카드·날짜 선택 상자가 없다.
@@ -167,8 +177,8 @@ test('하루 머리는 날짜를 한 번만 쓰고 지역·숙박·이동은 한
   // 지역이 정해지지 않은 날에는 날짜 머리에 지역 줄이 없고, 아래쪽 `지역·숙박·이동` 섹션은 없다(추가 단추만 남는다).
   await expect(page.locator('.day-regions')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '지역·숙박·이동' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '숙박 추가', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '이동 추가', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ 숙박', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ 이동', exact: true })).toBeVisible();
   // 헤더의 검토 공간 표시는 배지이고 `검증용 저장소` 배너는 없다.
   await expect(page.locator('.review-badge')).toHaveText('검토 공간');
   await expect(page.getByText('검증용 저장소', { exact: false })).toHaveCount(0);
@@ -182,6 +192,7 @@ test('모바일 첫 화면에서 스크롤 없이 첫 활동 2개 이상이 보�
     await addActivity(page, title);
   }
   await page.reload();
+  await ensureDayView(page);
   await expect(page.locator('article.timeline-stop')).toHaveCount(3);
   expect(page.viewportSize()).toEqual({ width: 390, height: 844 });
   expect(await page.evaluate(() => scrollY)).toBe(0);

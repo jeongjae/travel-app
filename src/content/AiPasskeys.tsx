@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { addPasskey, apiErrorDetail, deletePasskey, listPasskeys, type PasskeyList } from './ai-client.ts';
 import { ErrorText, errorText } from './ui';
+import { formatDateTime24 } from './date-format';
 
 function when(value: string | null) {
   if (!value) {
     return '없음';
   }
-  return new Date(value).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' });
+  return formatDateTime24(value);
 }
 
 /**

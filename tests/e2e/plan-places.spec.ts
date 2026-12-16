@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { ensureDayView, openMore, openNewAiPaste, openUpdateAiPaste } from './helpers/nav';
 
 /** T-E2 E2-B: 장소 단계(새 여행·수정)와 메모의 `[장소: 이름]` 정리. 가상 자료만 쓴다. */
 const NAME = '장소 시험 여행';
@@ -46,16 +46,19 @@ test.afterEach(async ({ page }, info) => {
   }
 });
 
-async function pastePlan(page: Page, text: string) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+async function pastePlan(page: Page, text: string, mode: 'new' | 'update' = 'new') {
+  if (mode === 'update') {
+    await openUpdateAiPaste(page);
+  } else {
+    await openNewAiPaste(page);
+  }
   await page.getByLabel('붙여 넣은 글').fill(text);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
 }
 
 async function exportedText(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 수정하기', exact: true }).click();
+  await openMore(page, 'AI로 일정 고치기');
+  await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByTestId('export-counts')).toBeVisible();
   const full = await dialog.getByLabel('나가는 글').inputValue();
@@ -86,7 +89,7 @@ test('새 여행: 여행 저장 → 장소 단계 승인 → 연결 승인 → �
   expect(text).toContain('## 장소');
   expect(text).toMatch(/\| 가상 라멘집 \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \| https:\/\/example.com\/ramen \|/);
   expect(text).not.toContain('[영업시간(미확인)');
-  await pastePlan(page, text);
+  await pastePlan(page, text, 'update');
   await expect(page.getByTestId('update-counts')).toContainText('추가 0 · 수정 0 · 삭제 0');
   await expect(page.getByRole('region', { name: '장소 단계' })).toHaveCount(0);
 });
@@ -97,9 +100,9 @@ test('새 여행: 장소 없이 닫으면 이름이 메모에 남고, 메모 정
   await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
   await page.getByRole('button', { name: '장소 없이 닫기', exact: true }).click();
   await expect(page.getByRole('heading', { name: NAME, exact: true, level: 1 })).toBeVisible();
+  await ensureDayView(page);
   await expect(page.getByText('[장소: 가상 공원]').first()).toBeVisible();
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '메모의 장소 표시 정리', exact: true }).click();
+  await openMore(page, '메모 속 장소 이름 정리');
   const stage = page.getByRole('region', { name: '장소 단계' });
   await expect(stage).toContainText('후보 3개');
   await stage.getByLabel('가상 공항 처리').selectOption('skip');
@@ -107,6 +110,7 @@ test('새 여행: 장소 없이 닫으면 이름이 메모에 남고, 메모 정
   await expect(page.getByRole('region', { name: '장소 연결' })).toContainText('가상 공원');
   await page.getByRole('button', { name: /^활동 3개에 연결/ }).click();
   await expect(page.getByText('장소를 정리했습니다')).toBeVisible();
+  await ensureDayView(page);
   await expect(page.getByText('[장소: 가상 공원]')).toHaveCount(0);
   await expect(page.getByText('[장소: 가상 공항]').first()).toBeVisible();
 });
@@ -122,7 +126,7 @@ test('수정 글: 장소 칸에 새 이름 → 장소 단계 승인 → 미리�
   const text = await exportedText(page);
   const edited = text.replace(/^(\| [0-9a-f-]{36} \| 15:00 \| 산책 \| 관광 \| )가상 공원/m, '$1가상 호수');
   expect(edited).not.toBe(text);
-  await pastePlan(page, edited);
+  await pastePlan(page, edited, 'update');
   const stage = page.getByRole('region', { name: '장소 단계' });
   await expect(stage).toContainText('후보 1개');
   await expect(page.getByRole('region', { name: '수정 미리보기' })).toContainText('수정');
@@ -154,7 +158,7 @@ test('수정 글: 기존 장소의 설명을 고쳐 고르면 장소 화면에 �
   const text = await tripWithPlaces(page);
   expect(text).toMatch(RAMEN_ROW);
   const edited = text.replace(RAMEN_ROW, '$1줄이 긴 가게$2').replace('| 줄 서기 |', '| 줄 서기 30분 |');
-  await pastePlan(page, edited);
+  await pastePlan(page, edited, 'update');
   const editStage = page.getByRole('region', { name: '기존 장소 수정' });
   await expect(editStage).toContainText('기존 장소 수정 1건');
   await expect(editStage).toContainText('설명: 작은 가게 → 줄이 긴 가게');
@@ -169,14 +173,18 @@ test('수정 글: 기존 장소의 설명을 고쳐 고르면 장소 화면에 �
   const after = await exportedText(page);
   expect(after).toMatch(/\| 가상 라멘집 \| 가상 구역 \| 줄이 긴 가게 \| 11:00-20:00 \|/);
   expect(after).toContain('줄 서기 30분');
-  await pastePlan(page, after);
+  await pastePlan(page, after, 'update');
   await expect(page.getByTestId('update-counts')).toContainText('추가 0 · 수정 0 · 삭제 0');
   await expect(page.getByRole('region', { name: '기존 장소 수정' })).toHaveCount(0);
 });
 
 test('수정 글: 장소 수정을 고르지 않으면 장소는 그대로다', async ({ page }) => {
   const text = await tripWithPlaces(page);
-  await pastePlan(page, text.replace(RAMEN_ROW, '$1줄이 긴 가게$2').replace('| 줄 서기 |', '| 줄 서기 30분 |'));
+  await pastePlan(
+    page,
+    text.replace(RAMEN_ROW, '$1줄이 긴 가게$2').replace('| 줄 서기 |', '| 줄 서기 30분 |'),
+    'update',
+  );
   await expect(page.getByRole('region', { name: '기존 장소 수정' })).toContainText('기존 장소 수정 1건');
   await page.getByRole('button', { name: /^고른 \d+건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다')).toBeVisible();

@@ -5,14 +5,17 @@ import { canonicalJson, digestBytes } from '../../src/contracts/v2';
 import { dump, domain, counts, tripIdOf, spaceIds, type Dump } from './helpers/space-dump';
 import type { TripDataset } from '../../src/contracts/v2';
 import {
+  importPackageInput,
   openMore,
   openStorage,
   openTripMenu,
   expectRestoreBlocked,
   leaveStorage,
+  pickSampleTrip,
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -56,7 +59,7 @@ async function openExtra(page: Page, name: string) {
 }
 async function selectTrip(page: Page, name: string) {
   await openTripMenu(page);
-  await page.getByRole('navigation', { name: '여행 선택' }).getByRole('button', { name }).click();
+  await page.getByRole('navigation', { name: '여행 선택' }).locator('button.trip-item', { hasText: name }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
 const space = (name: string) => `/?workspace=content&review=${name}`;
@@ -89,8 +92,7 @@ const changeEvidenceAndFirstActivity = (trip: TripDataset) => {
   trip.plans[0].items[0].title = '새 원천 활동 제목';
 };
 async function openReview(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
-  await openTripMenu(page);
-  await page.getByLabel('원천 패키지 가져오기').setInputFiles(file);
+  await (await importPackageInput(page)).setInputFiles(file);
   await page.getByRole('button', { name: '재가져오기 차이 검토', exact: true }).click();
   await expect(page.getByRole('heading', { name: '재가져오기 차이 검토', exact: true })).toBeVisible();
 }
@@ -115,15 +117,12 @@ async function closeDialog(page: Page) {
 
 // ───────── 시나리오 구성 ─────────
 async function seedA(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: '가상 여행 둘러보기', exact: true }).click();
-  await page.getByRole('button', { name: `${A_NAME} · 3일`, exact: true }).click();
-  await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
+  await pickSampleTrip(page);
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByRole('heading', { name: A_NAME, exact: true, level: 1 })).toBeVisible();
 }
 async function applyMockProposal(page: Page) {
-  await openExtra(page, '변경안');
+  await openMore(page, 'AI 시험 도구');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
   // 가져온 A에는 처음부터 미적용 변경안이 있다. 방금 만든 변경안만 적용한다.
@@ -135,12 +134,14 @@ async function applyMockProposal(page: Page) {
 }
 async function addAppOnlyContent(page: Page) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill('앱 전용 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '앱 전용 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('앱 전용 장소');
   await page.getByLabel('한 줄 요약').fill('앱에서 만든 요약');
   await page.getByLabel('앱 전용 지역', { exact: true }).check();
@@ -149,7 +150,7 @@ async function addAppOnlyContent(page: Page) {
   await expect(page.getByRole('heading', { name: '앱 전용 장소', exact: true, level: 2 })).toBeVisible();
 }
 async function addAppActivity(page: Page, title: string) {
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill(title);
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -165,33 +166,39 @@ async function recordUnplanned(page: Page, title: string, note: string, place?: 
   await page.getByLabel('시각 (선택)', { exact: true }).fill('');
   await page.getByLabel('날짜', { exact: true }).fill('');
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function correctRecord(page: Page, title: string, note: string) {
   await page
     .locator('article.content-row', { hasText: title })
-    .getByRole('button', { name: '정정', exact: true })
+    .getByRole('button', { name: '고치기', exact: true })
     .click();
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function createB(page: Page) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(B_NAME);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: B_NAME, exact: true, level: 1 })).toBeVisible();
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill('B 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'B 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill('B 카페');
   await page.getByLabel('한 줄 요약').fill('B 처음 요약');
   await page.getByLabel('B 지역', { exact: true }).check();
@@ -261,12 +268,12 @@ async function conflictReviewSnapshot(page: Page, review: string) {
 async function readAppOnly(page: Page) {
   await openTab(page, '가이드');
   await expect(page.getByRole('button', { name: '앱 전용 장소', exact: true })).toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('앱에서 추가한 활동', { exact: false })).toBeVisible();
 }
 async function openRetro(page: Page) {
   await openExtra(page, '실제 기록');
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   await expect(page.getByRole('heading', { name: '날짜별 회고', exact: true })).toBeVisible();
 }
 /** 회고(적용 변경안의 근거)→당시 근거 본문→같은 날짜·버전 회고 복귀. 조회 전후 선택이 같아야 한다. */
@@ -295,8 +302,10 @@ async function evidenceRoundTrip(page: Page) {
   await expect(page.getByText('당시 고정 내용', { exact: true })).toBeVisible();
   await expect(page.getByText(EVIDENCE_THEN, { exact: true })).toBeVisible();
   await expect(page.getByText(EVIDENCE_NOW, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(?!AI로 수정하기).*(수정|본문 저장|정정)/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '실제 기록으로 돌아가기', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^(?!AI로 일정 고치기).*(수정|본문 저장|고치기|정정)/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
   expect(await selection(page.getByRole('region', { name: '날짜별 회고' }))).toEqual(picked);
 }
 async function selection(retro: ReturnType<Page['getByRole']>) {
@@ -476,7 +485,7 @@ test('가져온 여행 A의 앱 편집·현장 기록은 재가져오기 검토�
   expect(planUnit).toMatchObject({ status: '양쪽 수정 충돌', choice: 'defer' });
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('앱에서 추가한 활동', { exact: false })).toBeVisible();
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toHaveCount(0);
   await readAppOnly(page);
@@ -497,7 +506,7 @@ test('가져온 여행 A의 앱 편집·현장 기록은 재가져오기 검토�
   await page.getByLabel('반영 선택 current-plan 전체').selectOption('remote');
   await page.getByRole('button', { name: '검토한 선택 적용', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByRole('heading', { name: '새 원천 활동 제목', exact: true })).toBeVisible();
   const afterRemote = await dump(page, source);
   const planCount = (d: Dump) => d.tables.plan_versions.filter((p) => p.tripId === aId).length;

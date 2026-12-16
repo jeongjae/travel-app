@@ -8,6 +8,7 @@ import {
   restoreBackupFile,
   saveBackupFile,
   dayMenu,
+  ensureDayView,
   openUnplannedRecord,
 } from './helpers/nav';
 
@@ -42,6 +43,10 @@ async function openRecords(page: Page) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -50,15 +55,17 @@ async function createTrip(page: Page, name: string) {
 }
 async function addRegionAndPlace(page: Page, placeName: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill('가상 지역');
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 지역', exact: true, level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '목록으로', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await addPlace(page, placeName);
 }
 async function addPlace(page: Page, name: string) {
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(name);
   await page.getByLabel('한 줄 요약').fill('처음 요약');
   await page.getByLabel('가상 지역').check();
@@ -74,7 +81,7 @@ async function record(page: Page, title: string, options: { place?: string; note
   if (options.note) {
     await page.getByLabel('기록 메모').fill(options.note);
   }
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 const row = (page: Page, title: string): Locator => page.locator('article.content-row', { hasText: title });
@@ -91,9 +98,9 @@ async function openRecordContext(page: Page, title: string) {
   await row(page, title).getByRole('button', { name: '기록 당시 내용', exact: true }).click();
 }
 async function correctNote(page: Page, title: string, note: string) {
-  await row(page, title).getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, title).getByRole('button', { name: '고치기', exact: true }).click();
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 
@@ -116,7 +123,7 @@ test('장소를 고른 기록·장소 없는 기록을 남기고 이름이 바�
   await expect(page.getByText('이 기록에는 연결된 장소 본문이 없습니다.', { exact: false })).toBeVisible();
 
   // 계획은 바뀌지 않고, 예정 외 기록이 일정 항목을 만들지 않는다.
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
 
   // 장소 이름과 요약을 바꾼다.
@@ -135,15 +142,15 @@ test('장소를 고른 기록·장소 없는 기록을 남기고 이름이 바�
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('처음 요약', { exact: true })).toBeVisible();
   await expect(page.getByText('바뀐 요약', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '실제 기록으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '‹ 기록', exact: true }).click();
 
   // 메모만 두 번 정정한다. 원본과 이전 정정은 남고, 장소·당시 이름은 그대로다.
   await correctNote(page, '우연히 들른 카페', '두 번째 메모');
   await expect(page.getByText('정정된 기록 · 원본 보존')).toHaveCount(1);
   const latest = page.locator('article.content-row', { hasText: '두 번째 메모' });
-  await latest.getByRole('button', { name: '정정', exact: true }).click();
+  await latest.getByRole('button', { name: '고치기', exact: true }).click();
   await page.getByLabel('기록 메모').fill('세 번째 메모');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByText('정정된 기록 · 원본 보존')).toHaveCount(2);
   // 체인은 최신 정정본 한 행이고, 원문·중간본은 접기 안에서 단계별로 읽는다.
@@ -187,7 +194,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
   await expect(page.getByLabel('활동 이름')).toHaveValue('새로 알게 된 가게');
   await expect(page.getByLabel('기록 메모')).toHaveValue('입력은 그대로 남아야 한다');
   await page.getByLabel('기록할 장소').selectOption({ label: '새 가게' });
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await openRecords(page);
   await expect(row(page, '새로 알게 된 가게').getByText('장소 · 새 가게 (기록 당시 이름)')).toBeVisible();
@@ -203,7 +210,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
 test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남고 계획을 바꿔도 읽는다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await createTrip(page, '가상 현장 여행');
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   await page.getByLabel('활동 제목').fill('가상 산책');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();
@@ -211,7 +218,7 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
 
   await menuAction(page, '건너뜀 기록');
   await page.getByLabel('기록 메모').fill('비가 와서 건너뜀');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await removeActivity(page, page);
   // 계획 항목은 사라지지만(C-12 C8) 건너뜀 기록은 같은 날 타임라인에 기록 전용 카드로 남는다.
@@ -227,11 +234,12 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
   await correctNote(page, '가상 산책', '비 때문에 건너뜀 (정정)');
   await expandCorrections(page, '가상 산책');
   await expect(page.getByText('정정 2/2단계 · 최신 정정본', { exact: false })).toBeVisible();
-  await row(page, '가상 산책').getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, '가상 산책').getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByLabel('기록할 장소')).toHaveCount(0);
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   // 여행 메모는 따로 저장되어 다시 열어도 남는다.
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await page.getByLabel('메모 본문').fill('현장에서 남긴 여행 메모');
   await page.getByRole('button', { name: '메모 저장', exact: true }).click();
@@ -239,6 +247,7 @@ test('일정의 방문·건너뜀 기록과 메모는 계획과 분리되어 남
   await page.reload();
   await openRecords(page);
   await expect(page.getByText('현장에서 남긴 여행 메모', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('현장에서 남긴 여행 메모', { exact: true })).toBeVisible();
 });
@@ -248,7 +257,7 @@ test('다른 탭이 먼저 기록하면 오래된 정정 폼은 입력을 남기
   await createTrip(page, '가상 현장 여행');
   await openRecords(page);
   await record(page, '기준 기록', { note: '처음' });
-  await row(page, '기준 기록').getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, '기준 기록').getByRole('button', { name: '고치기', exact: true }).click();
   await page.getByLabel('기록 메모').fill('오래된 폼에서 쓴 정정');
 
   const other = await context.newPage();
@@ -256,7 +265,7 @@ test('다른 탭이 먼저 기록하면 오래된 정정 폼은 입력을 남기
   await openRecords(other);
   await record(other, '다른 탭의 기록');
 
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('다른 변경이 저장되었습니다');
   await expect(page.getByText('입력한 내용은 그대로 남아 있습니다.', { exact: false })).toBeVisible();
   await expect(page.getByLabel('기록 메모')).toHaveValue('오래된 폼에서 쓴 정정');
@@ -283,6 +292,7 @@ test('통신이 끊긴 상태에서도 기록·메모·정정을 저장하고 �
   await openRecords(page);
   await record(page, '오프라인 기록', { place: '가상 카페', note: '오프라인 처음' });
   await correctNote(page, '오프라인 기록', '오프라인 정정');
+  await page.getByRole('button', { name: '기록 추가', exact: true }).click();
   await page.getByRole('button', { name: '여행 메모 쓰기', exact: true }).click();
   await page.getByLabel('메모 본문').fill('오프라인 메모');
   await page.getByRole('button', { name: '메모 저장', exact: true }).click();
@@ -331,7 +341,7 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '가상 현장 여행' })
+      .locator('button.trip-item', { hasText: '가상 현장 여행' })
       .click();
     await openRecords(restored);
     await expandCorrections(restored, '복원할 기록');
@@ -345,7 +355,7 @@ test('정정이 든 두 여행을 전체 백업해 빈 브라우저에 복원하
     await openTripMenu(restored);
     await restored
       .getByRole('navigation', { name: '여행 선택' })
-      .getByRole('button', { name: '두 번째 가상 여행' })
+      .locator('button.trip-item', { hasText: '두 번째 가상 여행' })
       .click();
     await openRecords(restored);
     await expect(restored.getByText('실제 기록이 없습니다.')).toBeVisible();
@@ -380,32 +390,32 @@ test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정�
   await expect(end).toBeEnabled();
   await end.fill('11:30');
   await captureB01(page, 'cl13-new-record');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 
   // 정정 창을 열면 원래 종료 값이 보인다. 종료만 바꾸고 저장한다.
-  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, '가상 박물관').getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByLabel('시각 (선택)', { exact: true })).toHaveValue('10:00');
   await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('11:30');
   await page.getByLabel('종료 시각 (선택)').fill('12:15');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByText('정정된 기록 · 원본 보존')).toHaveCount(1);
 
   // 최신 정정본을 다시 열면 시작은 그대로, 종료는 바뀐 값이다. 메모만 고치면 종료가 따라간다.
-  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await row(page, '가상 박물관').getByRole('button', { name: '고치기', exact: true }).first().click();
   await expect(page.getByLabel('시각 (선택)', { exact: true })).toHaveValue('10:00');
   await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('12:15');
   await page.getByLabel('기록 메모').fill('메모만 정정');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await row(page, '가상 박물관').getByRole('button', { name: '고치기', exact: true }).first().click();
   await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('12:15');
   // 종료를 지우면 종료 없이 저장된다.
   await page.getByLabel('종료 시각 (선택)').fill('');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await row(page, '가상 박물관').getByRole('button', { name: '정정', exact: true }).first().click();
+  await row(page, '가상 박물관').getByRole('button', { name: '고치기', exact: true }).first().click();
   await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('');
   await page.getByRole('button', { name: '닫기', exact: true }).first().click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -415,18 +425,18 @@ test('CL-13: 새 기록에 종료 시각을 넣고 다시 열어 보며, 정정�
   await page.getByLabel('활동 이름').fill('가상 야시장');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
   await page.getByLabel('종료 시각 (선택)').fill('01:30');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   const ask = page.getByRole('group', { name: '다음 날 확인' });
   await expect(ask).toContainText('종료 시각 01:30이 시작 시각 22:00보다 이릅니다.');
   await captureB01(page, 'cl13-next-day');
   await ask.getByRole('button', { name: '다음 날로 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await row(page, '가상 야시장').getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, '가상 야시장').getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByLabel('종료 시각 (선택)')).toHaveValue('01:30');
 
   // 하지 않는 것(CL-13 뒷부분) 보고용: 정정에서 시작 날짜를 바꾸면 원문과 정정본이 어디에 놓이는지 남긴다.
   await page.getByLabel('날짜', { exact: true }).fill('2032-06-02');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await captureB01(page, 'cl13-correction-groups', page.locator('main'));
 });
@@ -437,7 +447,7 @@ test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 
   await createTrip(page, '가상 상한 여행');
 
   // 활동 양식: 10:00~09:00(23시간)은 다음 날 확인을 묻지 않고 막는다.
-  await openTab(page, '오늘');
+  await ensureDayView(page);
   await dayMenu(page, '활동 추가');
   const dialog = page.getByRole('dialog');
   await page.getByLabel('활동 제목').fill('가상 긴 야간');
@@ -463,13 +473,13 @@ test('T-B1 R1: 활동·기록 양식 모두 12시간을 넘는 자정 넘김은 
   await page.getByLabel('시각 (선택)', { exact: true }).fill('22:00');
   await page.getByLabel('종료 시각 (선택)').fill('10:01');
   await expect(dialog.getByText(tooLong)).toBeVisible();
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('group', { name: '다음 날 확인' })).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await captureB01(page, 'r1-record-too-long');
   await page.getByLabel('종료 시각 (선택)').fill('10:00');
   await expect(dialog.getByText(tooLong)).toHaveCount(0);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await page.getByRole('group', { name: '다음 날 확인' }).getByRole('button', { name: '다음 날로 저장' }).click();
   await expect(dialog).not.toBeVisible();
   await expect(row(page, '가상 밤샘')).toBeVisible();

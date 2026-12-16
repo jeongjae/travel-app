@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { PlanVersion, TripDataset } from '../contracts/v2';
 import { PREPEND_DAY_BLOCKED, shiftDate } from '../plan-day';
+import { formatDateRange } from './date-format';
 import { command, errorText, ErrorText, Modal } from './ui';
 
 type Position = 'start' | 'end';
@@ -62,9 +63,7 @@ export function AddDayDialog({
           void save();
         }}
       >
-        <p className="muted">
-          지금 기간 {header.startDate} ~ {header.endDate}
-        </p>
+        <p className="muted">지금 기간 {formatDateRange(header.startDate, header.endDate)}</p>
         <label>
           <input
             type="radio"

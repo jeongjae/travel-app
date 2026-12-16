@@ -124,7 +124,7 @@ export function UpdateExportDialog({ repo, header, places, regions, initialDate,
   }
 
   return (
-    <Modal title="AI로 수정하기" onClose={onClose}>
+    <Modal title="AI로 일정 고치기" onClose={onClose}>
       <div className="brief-notice">
         <p className="muted">서버에 보내지 않습니다 · 챗봇에 붙여 넣은 글은 외부에 전달됩니다.</p>
         <HelpNote label="자세히">

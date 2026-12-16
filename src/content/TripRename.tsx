@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { TripDataset } from '../contracts/v2';
+import { formatDateRange } from './date-format';
 import { command, errorText, ErrorText, Modal } from './ui';
 
 type TripHeader = TripDataset['header'];
@@ -46,7 +47,7 @@ export function TripRenameDialog({
     }
   }
   return (
-    <Modal title="여행 이름 바꾸기" onClose={onClose}>
+    <Modal title="여행 정보" onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -57,7 +58,9 @@ export function TripRenameDialog({
           여행 이름
           <input value={name} onChange={(event) => setName(event.target.value)} />
         </label>
-        <p className="muted">기간은 바뀌지 않습니다.</p>
+        <p className="muted">
+          기간: {formatDateRange(header.startDate, header.endDate)} (일정 날짜 수로 정해지며 여기서는 바꿀 수 없습니다.)
+        </p>
         <ErrorText error={error} />
         <div className="form-actions">
           <button className="primary" disabled={busy || !trimmed || unchanged}>

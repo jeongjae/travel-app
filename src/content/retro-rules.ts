@@ -2,6 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { canonicalJson } from '../contracts/v2/json';
 import type { FieldRecord, PlanVersion, Proposal, RevisionRef, TripDataset } from '../contracts/v2';
 import { actualChains, type ActualRecord } from './field-rules';
+import { formatLongDate } from './date-format';
 
 /**
  * C-05 T-C6: 날짜별 회고 조회 모델. 저장소에서 읽은 TripDataset만 입력으로 받는 순수 함수이며 아무것도 쓰지 않는다.
@@ -482,6 +483,5 @@ export function retrospectiveDateLabel(date: string, startDate: string) {
   }
   const day = Temporal.PlainDate.from(date);
   const dayNumber = Temporal.PlainDate.from(startDate).until(day).days + 1;
-  const weekday = ['월', '화', '수', '목', '금', '토', '일'][day.dayOfWeek - 1];
-  return `${day.month}월 ${day.day}일 (${weekday}) · ${dayNumber}일차`;
+  return `${formatLongDate(date)} · ${dayNumber}일차`;
 }

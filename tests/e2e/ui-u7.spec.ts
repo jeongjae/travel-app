@@ -21,7 +21,7 @@ async function saveRecord(page: Page) {
   await page.getByLabel('날짜', { exact: true }).fill(first);
   await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
   await page.getByLabel('종료 시각 (선택)').fill('11:20');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 
@@ -38,10 +38,14 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
   await expect(page).toHaveTitle(/travel|여행/i);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 U7 회고 여행');
   await page.getByLabel('시작 날짜').fill(first);
   await page.getByLabel('종료 날짜').fill('2032-01-02');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Seoul');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 U7 회고 여행', exact: true })).toBeVisible();
   for (const title of ['가상 미술관', '가상 강변', '가상 재방문']) {
@@ -63,7 +67,7 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
   const museum = page
     .locator('article.record-row')
     .filter({ has: page.getByRole('heading', { name: '가상 미술관', exact: true }) });
-  await museum.getByRole('button', { name: '정정', exact: true }).click();
+  await museum.getByRole('button', { name: '고치기', exact: true }).click();
   await saveRecord(page);
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('가상 골목 카페');
@@ -75,7 +79,7 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
     await expect(museum.locator('.correction-fold')).toContainText('10:00~11:20');
   }
   await page.clock.setFixedTime(new Date('2032-01-05T01:00:00Z'));
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
   await retro.getByLabel('회고 날짜').selectOption(first);
   await page.evaluate(() => window.scrollTo(0, 0));

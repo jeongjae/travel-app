@@ -513,7 +513,7 @@ export function PlaceMarksDialog({
   onFinished: (resultText: string) => void;
 }) {
   return (
-    <Modal title="메모의 장소 표시를 장소로 만들기" onClose={onClose}>
+    <Modal title="메모 속 장소 이름 정리" onClose={onClose}>
       <PlaceFlow
         repo={repo}
         tripId={tripId}

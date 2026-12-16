@@ -1,7 +1,15 @@
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openStorage, openTripMenu, saveBackupFile, skipPlaceStage } from './helpers/nav';
+import {
+  openAiBrief,
+  openGuideSection,
+  openMore,
+  openNewAiPaste,
+  openStorage,
+  saveBackupFile,
+  skipPlaceStage,
+} from './helpers/nav';
 import { ContentRepository, TravelDB } from '../../src/repository';
 import { storesV2 } from '../../src/storage/schema';
 import { buildNewTrip } from '../../src/content/trip-factory';
@@ -37,9 +45,8 @@ const libraryItem = (page: Page, name: string) =>
     .filter({ has: page.getByText(name, { exact: true }) });
 
 async function openBrief(page: Page) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await openAiBrief(page);
+  await openGuideSection(page);
 }
 
 /** 여행지·예산을 적고 가이드를 넣어 두 건을 고른다. */
@@ -179,8 +186,7 @@ test('다른 창에서 바뀐 건을 고치면 판 충돌을 알리고 목록을
 });
 
 async function pasteNewTrip(page: Page, keep: boolean) {
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
+  await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(T1);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   const keepBox = page.getByLabel('지금 준비 자료(답·가이드·고른 것)를 이 여행에 함께 남기기');
@@ -200,7 +206,7 @@ test('새 여행에 준비 기록을 남기고 더보기에서 보고 보관함�
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await pasteNewTrip(page, true);
 
-  await openMore(page, '이 여행의 준비 자료');
+  await openMore(page, '준비');
   const record = page.getByRole('article', { name: '준비 기록' });
   await expect(record).toContainText('하코다테');
   await expect(record).toContainText(DESTINATION);
@@ -228,7 +234,7 @@ test('체크를 끄면 준비 기록 없이 새 여행만 만든다', async ({ p
   await fillDraft(page);
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await pasteNewTrip(page, false);
-  await openMore(page, '이 여행의 준비 자료');
+  await openMore(page, '준비');
   await expect(page.getByText('이 여행을 만들 때 남긴 준비 자료가 없습니다.')).toBeVisible();
 });
 

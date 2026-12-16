@@ -16,7 +16,7 @@ import {
   type OperationReview,
 } from './proposal-review';
 const AiPlanner = lazy(() => import('./AiPlanner'));
-export function ProposalPanel({
+export function AiTestToolsPanel({
   repo,
   header,
   plan,
@@ -29,8 +29,54 @@ export function ProposalPanel({
   proposals: Proposal[];
   onSaved: () => void;
 }) {
-  const [editor, setEditor] = useState(false),
-    [error, setError] = useState(''),
+  const [editor, setEditor] = useState(false);
+  return (
+    <section>
+      <Suspense fallback={<p>AI 도구를 여는 중입니다.</p>}>
+        <AiPlanner key={header.tripId} repo={repo} header={header} onSaved={onSaved} />
+      </Suspense>
+      <div className="section-heading">
+        <h3>모의 변경안</h3>
+        <button disabled={!plan.items.length} onClick={() => setEditor(true)}>
+          모의 변경안 만들기
+        </button>
+      </div>
+      <p className="muted">
+        모의 변경안은 조사·유료 AI 호출 없이 저장 흐름을 확인합니다. 확인 후 적용하면 새 계획이 만들어집니다.
+      </p>
+      <ProposalPanel repo={repo} header={header} plan={plan} proposals={proposals} onSaved={onSaved} embedded />
+      {editor ? (
+        <MockEditor
+          repo={repo}
+          header={header}
+          plan={plan}
+          onClose={() => setEditor(false)}
+          onSaved={() => {
+            setEditor(false);
+            onSaved();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+export function ProposalPanel({
+  repo,
+  header,
+  plan,
+  proposals,
+  onSaved,
+  embedded = false,
+}: {
+  repo: ContentRepository;
+  header: TripDataset['header'];
+  plan: PlanVersion;
+  proposals: Proposal[];
+  onSaved: () => void;
+  embedded?: boolean;
+}) {
+  const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const latest = new Map<string, Proposal>();
   proposals.forEach((p) => {
@@ -92,26 +138,17 @@ export function ProposalPanel({
   }
   return (
     <section>
-      <Suspense fallback={<p>AI 도구를 여는 중입니다.</p>}>
-        <AiPlanner key={header.tripId} repo={repo} header={header} onSaved={onSaved} />
-      </Suspense>
-      <div className="section-heading">
-        <h2>변경안 검토</h2>
-        <button disabled={!plan.items.length} onClick={() => setEditor(true)}>
-          모의 변경안 만들기
-        </button>
-      </div>
-      <p className="muted">
-        모의 변경안은 조사·유료 AI 호출 없이 저장 흐름을 확인합니다. 확인 후 적용하면 새 계획이 만들어집니다.
-      </p>
+      {embedded ? null : (
+        <>
+          <h2>AI로 일정 고치기</h2>
+          <p className="muted">AI 연결 안 됨 · 변경안 보기와 거절만 가능</p>
+        </>
+      )}
       <ErrorText error={error} />
       {[...latest.values()].map((p) => (
         <article className="content-row" key={p.proposalId}>
           <h3>{p.reason}</h3>
-          <p>
-            {p.status === 'pending' ? '확인 대기' : p.status === 'applied' ? '적용됨' : '거절됨'} · 기준 revision{' '}
-            {p.baseDomainRevision}
-          </p>
+          <p>{p.status === 'pending' ? '확인 대기' : p.status === 'applied' ? '적용됨' : '거절됨'}</p>
           {p.baseDomainRevision !== header.domainRevision && p.status === 'pending' ? (
             <p className="notice">기준이 오래됐습니다. 적용할 수 없습니다. 최신 내용으로 다시 작성하세요.</p>
           ) : null}
@@ -127,7 +164,8 @@ export function ProposalPanel({
             onReject={() => void decide(p, 'reject')}
           />
           <details>
-            <summary>변경안 이력</summary>
+            <summary>자세히</summary>
+            <div className="muted">기준 revision {p.baseDomainRevision}</div>
             {proposals
               .filter((r) => r.proposalId === p.proposalId)
               .map((r) => (
@@ -138,18 +176,6 @@ export function ProposalPanel({
           </details>
         </article>
       ))}
-      {editor ? (
-        <MockEditor
-          repo={repo}
-          header={header}
-          plan={plan}
-          onClose={() => setEditor(false)}
-          onSaved={() => {
-            setEditor(false);
-            onSaved();
-          }}
-        />
-      ) : null}
     </section>
   );
 }

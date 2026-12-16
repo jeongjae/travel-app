@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { menuAction, openMore, openTripMenu, dayMenu } from './helpers/nav';
+import { dayMenu, ensureDayView, menuAction, openMore, openTripMenu } from './helpers/nav';
 
 /**
  * C-10〔U2〕 입력 폼 정리. 가상 여행만 쓴다. 저장 명령·스키마는 그대로이고 폼의 칸 구성만 바뀐다.
@@ -29,10 +29,14 @@ const time = (page: Page) => page.getByLabel('시각 (선택)', { exact: true })
 async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill(zone);
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption(zone);
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -108,13 +112,13 @@ test('(a) 방문 기록은 한 번 누르면 여행 시간대의 현재 시각�
   await expect(page.getByRole('heading', { name: '6월 1일 (화)' })).toBeVisible();
   await expect(row).toContainText('14:20');
   await expect(row).toContainText('현지 시각 · Asia/Tokyo');
-  await row.getByRole('button', { name: '정정', exact: true }).click();
+  await row.getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('날짜', { exact: true })).toHaveValue('2032-06-01');
   await expect(time(page)).toHaveValue('14:20');
   await time(page).fill('14:35');
   await page.getByLabel('기록 메모').fill('가상 메모: 정정');
   await page.screenshot({ path: test.info().outputPath('correct-form.png') });
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.locator('details.correction-fold summary').click();
   await expect(page.getByText('정정 2/2단계 · 최신 정정본', { exact: false })).toBeVisible();
@@ -203,7 +207,8 @@ test('(e) 긴 폼에서도 저장 버튼과 닫기 버튼이 스크롤 없이 �
 test('숙박 폼: 날짜·시각 순서를 맞추고 시간대는 여행 기본값을 쓰며 저장 버튼이 고정된다', async ({ page }) => {
   await page.goto(space('u2-stay'));
   await createTrip(page, '가상 숙박 여행');
-  await page.getByRole('button', { name: '숙박 추가', exact: true }).click();
+  await ensureDayView(page);
+  await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const labels = await dialog
     .locator('form > label')

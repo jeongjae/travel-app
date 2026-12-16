@@ -33,6 +33,10 @@ async function openTab(page: Page, name: string) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -44,14 +48,14 @@ async function recordOn(page: Page, title: string, date: string, clock: string) 
   await page.getByLabel('활동 이름').fill(title);
   await page.getByLabel('날짜', { exact: true }).fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill(clock);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 const row = (page: Page, title: string) => page.locator('article.content-row', { hasText: title });
 async function correctNote(page: Page, title: string, note: string) {
-  await row(page, title).getByRole('button', { name: '정정', exact: true }).click();
+  await row(page, title).getByRole('button', { name: '고치기', exact: true }).click();
   await page.getByLabel('기록 메모').fill(note);
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
 async function addActivity(page: Page, title: string) {
@@ -83,14 +87,14 @@ test('기록 목록: 날짜 머리 아래 시각 순이고 정정 체인은 최�
   await correctNote(page, '아침 산책', '첫 정정');
   await correctNote(page, '아침 산책', '둘째 정정');
   await expect(row(page, '아침 산책')).toHaveCount(1);
-  await expect(row(page, '아침 산책').getByRole('button', { name: '정정', exact: true })).toHaveCount(1);
+  await expect(row(page, '아침 산책').getByRole('button', { name: '고치기', exact: true })).toHaveCount(1);
   const fold = row(page, '아침 산책').locator('details.correction-fold');
   await expect(fold.locator('summary')).toHaveText('정정 2회 · 원문 보기');
   await expect(fold.getByText('정정 1/3단계', { exact: false })).toBeHidden();
   await fold.locator('summary').click();
   await expect(fold.getByText('정정 1/3단계 · 이후 정정본 있음', { exact: false })).toBeVisible();
   await expect(fold.getByText('정정 3/3단계 · 최신 정정본', { exact: false })).toBeVisible();
-  await expect(fold.getByRole('button', { name: '정정', exact: true })).toHaveCount(0);
+  await expect(fold.getByRole('button', { name: '고치기', exact: true })).toHaveCount(0);
 
   // `기록 당시 내용`·`앱에 남긴 시각`은 ⋯ 안에 있다.
   const more = row(page, '다음 날 시장').locator('details.row-more');
@@ -114,12 +118,12 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
   await addActivity(page, '새로 넣은 활동');
 
   await page.getByRole('button', { name: '기록', exact: true }).click();
-  await page.getByRole('button', { name: '날짜별 회고 보기', exact: true }).click();
+  await page.getByRole('tab', { name: '회고', exact: true }).click();
   const retro = page.getByRole('region', { name: '날짜별 회고' });
   await expect(retro).toBeVisible();
 
   // U7: 읽기 전용 안내를 한 줄로 표시한다.
-  await expect(retro.getByText('읽기 전용 · 바꿔도 저장되지 않습니다', { exact: true })).toBeVisible();
+  await expect(retro.getByText('보기 전용', { exact: true })).toBeVisible();
 
   // 버전 이름: 저장 시각 + 이유(번호는 보조). 현재 계획은 저장 시각만 붙는다.
   const select = retro.getByLabel('회고 계획 버전');
@@ -165,7 +169,8 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
 
 async function addRegion(page: Page, name: string, tagline: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '지역 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }).click();
   await page.getByLabel('지역 이름').fill(name);
   await page.getByLabel('한 줄 소개').fill(tagline);
   await page.getByRole('button', { name: '지역 저장', exact: true }).click();
@@ -173,7 +178,8 @@ async function addRegion(page: Page, name: string, tagline: string) {
 }
 async function addPlace(page: Page, name: string, region?: string) {
   await openTab(page, '가이드');
-  await page.getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
   await page.getByLabel('장소 이름').fill(name);
   await page.getByLabel('한 줄 요약').fill(`${name} 요약`);
   if (region) {
@@ -205,10 +211,16 @@ test('가이드: 지역 머리 아래에 장소가 묶이고, 검색은 일치�
   await expect(north.getByRole('button', { name: '북쪽 카페', exact: true })).toBeVisible();
   await expect(south.getByRole('button', { name: '남쪽 시장', exact: true })).toBeVisible();
   await expect(none.getByRole('button', { name: '떠도는 전망대', exact: true })).toBeVisible();
-  // 목록 화면에는 지역 가이드 작성 버튼이 없고, 지역 작성·장소 작성은 그대로 있다.
+  // 목록 화면에는 지역 가이드 작성 버튼이 없고, 지역 작성·장소 작성은 + 메뉴 안에 있다.
   await expect(page.getByRole('button', { name: '지역 가이드 작성', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '지역 작성', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '장소 작성', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await expect(
+    page.locator('.action-menu-panel').getByRole('button', { name: '지역 작성', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
 
   // 검색: 일치하는 장소가 있는 지역만 남고, 지역 없는 장소는 이름이 맞을 때만 남는다.
   await page.getByLabel('이름·지역 검색').fill('시장');
@@ -239,13 +251,18 @@ test('가이드: 지역 머리 아래에 장소가 묶이고, 검색은 일치�
 test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 기록은 계획 카드 배지로 보이고 계획은 그대로다', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2032-06-01T02:00:00Z'));
   await page.goto(space('u3-today'));
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^직접 만들기/ })
+    .click();
   await page.getByLabel('여행 이름').fill('가상 오늘 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
-  await page.getByLabel('시간대', { exact: false }).fill('Asia/Tokyo');
+  await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 오늘 여행', exact: true, level: 1 })).toBeVisible();
   await openTab(page, '오늘');
@@ -265,7 +282,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('길가의 벤치');
   await page.getByLabel('기록 메모').fill('잠깐 쉬었다');
-  await page.getByRole('button', { name: '실제 기록 저장', exact: true }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(
     page.getByText('예정 외 활동을 기록했습니다. 아래 타임라인과 `기록` 탭에서 볼 수 있습니다.'),
@@ -276,7 +293,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await expect(card.getByText('잠깐 쉬었다')).toBeVisible();
   // 기록 카드에는 계획 편집 메뉴가 없고 `정정`과 `기록 탭에서 보기`만 있다.
   await expect(card.locator('.menu-toggle')).toHaveCount(0);
-  await expect(card.getByRole('button')).toHaveText(['정정', '기록 탭에서 보기']);
+  await expect(card.getByRole('button')).toHaveText(['고치기', '기록 탭에서 보기']);
 
   // 계획 데이터 불변: 계획 항목 수와 계획 버전 수가 그대로다.
   await expect(page.locator('article.timeline-stop')).toHaveCount(1);
@@ -294,10 +311,10 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   expect(await planCount()).toBe(versionsBefore);
 
   // 기록 카드의 동작: 정정은 폼을 열고, 기록 탭에서 보기는 기록 탭으로 간다.
-  await card.getByRole('button', { name: '정정', exact: true }).click();
+  await card.getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await card.getByRole('button', { name: '기록 탭에서 보기', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '실제 활동 기록' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기록', exact: true })).toBeVisible();
   await expect(page.locator('article.record-row', { hasText: '길가의 벤치' })).toBeVisible();
 });

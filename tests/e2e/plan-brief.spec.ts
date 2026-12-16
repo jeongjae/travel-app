@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openAiBrief, openBriefTool } from './helpers/nav';
 
 /** T-E1 C3: "AI로 계획 만들기" → 질문(모두 선택) → 요청서 복사. 서버 요청 없이 동작한다. */
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
@@ -23,9 +23,7 @@ test.afterEach(async ({ page }, info) => {
 
 async function openBrief(page: Page) {
   await page.goto('/?workspace=content');
-  await openTripMenu(page);
-  await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await openAiBrief(page);
 }
 
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
@@ -41,6 +39,7 @@ test('아무것도 답하지 않아도 요청서가 복사되고, 답한 것만 
   expect(empty).toContain('travel-app-plan/1');
   expect(empty).not.toContain('[기본 조건]');
 
+  await page.getByRole('button', { name: /1\s*요청서/ }).click();
   await page.getByLabel('여행지 (여러 곳은 쉼표로)').fill('후쿠오카');
   await page.getByRole('button', { name: '미식', exact: true }).click();
   await page.getByRole('button', { name: '여유', exact: true }).click();
@@ -65,7 +64,7 @@ test('기간이 뒤집히면 복사할 수 없다', async ({ page }) => {
 
 test('양식 안내문만 복사하고, 복사가 막히면 글을 펼쳐 보여 준다', async ({ page }) => {
   await openBrief(page);
-  await page.getByRole('button', { name: '양식 안내문만 복사', exact: true }).click();
+  await openBriefTool(page, '양식 안내문만 복사');
   await expect(page.getByRole('status')).toContainText('양식 안내문만 복사했습니다');
   const prompt = await clipboard(page);
   expect(prompt.startsWith('너는 내 여행 계획을 도와주고')).toBe(true);
