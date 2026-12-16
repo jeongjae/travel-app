@@ -1462,6 +1462,8 @@ dialog form details summary {
 .place-photo-full img {
   width: 100%;
   height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 .photo-search-form {
   display: flex;
@@ -1534,6 +1536,7 @@ dialog form details summary {
 }
 .content-app button.guide-place-add-photo {
   flex: none;
+  order: -1;
   width: 56px;
   height: 56px;
   padding: 0;

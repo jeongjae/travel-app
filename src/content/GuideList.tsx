@@ -106,7 +106,12 @@ export function GuideList({
             className="guide-place-thumb"
             hideWhenMissing
           />
-        ) : onAddPhoto ? (
+        ) : null}
+        <button type="button" onClick={() => onOpen('place', place.entityId)}>
+          {place.payload.name}
+        </button>
+        {!photo && onAddPhoto ? (
+          // 장소 이름 단추가 먼저 읽히도록 뒤에 두고, 화면에서는 CSS order로 맨 앞에 보인다.
           <button
             type="button"
             className="guide-place-add-photo"
@@ -116,9 +121,6 @@ export function GuideList({
             + 사진
           </button>
         ) : null}
-        <button type="button" onClick={() => onOpen('place', place.entityId)}>
-          {place.payload.name}
-        </button>
         {(() => {
           const visitStatus = placeStatusMap.get(place.entityId);
           const summaryLine = firstSummaryLine(place.payload.summary);

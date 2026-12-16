@@ -145,7 +145,7 @@ test('R5 가이드: 사진이 있는 장소 행에는 작은 썸네일이 있다
   await expect(thumbnail).toBeVisible();
   await expect(thumbnail).toHaveAttribute('alt', '가상 장소 사진');
   const box = (await thumbnail.boundingBox())!;
-  expect(box.width).toBe(test.info().project.name === 'mobile' ? 48 : 64);
+  expect(box.width).toBe(test.info().project.name === 'mobile' ? 56 : 64); // Q1: 모바일 썸네일 48→56px
   expect(box.height).toBe(box.width);
   await shot(page, 'r5-thumbnail');
 });

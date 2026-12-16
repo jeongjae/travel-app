@@ -219,7 +219,7 @@ function PlacePhotoFrame({
   }
   const alt = photo.caption ?? place.payload.name;
   return (
-    <figure className="place-photo">
+    <figure className="place-photo guide-hero">
       <button
         type="button"
         className="place-photo-frame"
