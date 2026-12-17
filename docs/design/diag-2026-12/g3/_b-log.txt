@@ -1,0 +1,83 @@
+===== after create tab audit
+[
+  {
+    "text": "오늘",
+    "ariaCurrent": "page",
+    "isFocus": false,
+    "color": "rgb(45, 101, 83)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderTop": "rgb(45, 101, 83)"
+  },
+  {
+    "text": "일정",
+    "ariaCurrent": null,
+    "isFocus": false,
+    "color": "rgb(90, 107, 102)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderTop": "rgb(90, 107, 102)"
+  },
+  {
+    "text": "가이드",
+    "ariaCurrent": null,
+    "isFocus": false,
+    "color": "rgb(90, 107, 102)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderTop": "rgb(90, 107, 102)"
+  },
+  {
+    "text": "기록",
+    "ariaCurrent": null,
+    "isFocus": false,
+    "color": "rgb(90, 107, 102)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderTop": "rgb(90, 107, 102)"
+  },
+  {
+    "text": "더보기",
+    "ariaCurrent": null,
+    "isFocus": false,
+    "color": "rgb(90, 107, 102)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderTop": "rgb(90, 107, 102)"
+  }
+]
+
+===== after rename
+heading=지울 여행 2
+▾
+
+===== delete list text
+여행 정보를 저장했습니다.
+
+‹ 더보기
+여행 삭제
+
+아직 가지 않은 여행만 지울 수 있습니다. 여행 중이거나 다녀온 여행은 지울 수 없습니다.
+
+지금 여행 중
+6월 1일 ~ 6월 3일 · 여행 중
+지울 여행 2
+7월 1일 ~ 7월 2일
+남길 미래 여행
+8월 1일 ~ 8월 3일
+삭제
+
+===== delete confirm focus
+focus=닫기
+
+===== after delete
+heading=지금 여행 중
+▾
+main=여행 1개를 삭제했습니다.
+
+‹ 더보기
+여행 삭제
+
+아직 가지 않은 여행만 지울 수 있습니다. 여행 중이거나 다녀온 여행은 지울 수 없습니다.
+
+지금 여행 중
+6월 1일 ~ 6월 3일 · 여행 중
+남길 미래 여행
+8월 1일 ~ 8월 3일
+삭제
+toast=여행 1개를 삭제했습니다.

@@ -1,0 +1,184 @@
+===== tab-오늘
+currentTabs=[{"text":"오늘","current":"page","focused":true},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":null,"focused":false}]
+
+===== tab-일정
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":"page","focused":true},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":null,"focused":false}]
+
+===== tab-가이드
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":"page","focused":true},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":null,"focused":false}]
+
+===== tab-기록
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":"page","focused":true},{"text":"더보기","current":null,"focused":false}]
+
+===== tab-더보기
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":true}]
+
+===== more-collapsed
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":true}]
+
+===== more-advanced-open
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== more menu text
+여행 준비
+준비
+지도
+계획
+AI 도우미
+여행 정보
+여행 삭제
+데이터
+백업·복원
+
+아직 이 기기에서 백업한 적이 없습니다
+
+고급
+여행 파일 가져오기
+체험용 여행 열기
+메모 속 장소 이름 정리
+
+메모에 적힌 장소 이름과 안내 연결을 정리합니다.
+
+가져오기 기록
+계획 버전
+개발용: 모의 변경안
+
+===== more-map
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== more-ai
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== more-tripinfo
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== backup-before
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== backup page text before
+‹ 더보기
+백업·복원
+백업하기
+
+아직 이 기기에서 백업한 적이 없습니다
+
+백업 파일 만들기
+복원하기
+
+백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.
+
+이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).
+
+새 빈 공간에서 복원하기
+문제 해결·저장 공간
+
+===== backup-after
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== backup page text after
+‹ 더보기
+백업·복원
+백업하기
+
+마지막 백업: 10월 19일 (오늘)
+
+백업 파일 만들기
+
+백업 파일을 만들었습니다 · 여행 1개. 파일을 iCloud·PC 등 다른 곳에도 보관하세요.
+
+파일이 저장되지 않았으면 여기를 누르세요
+
+복원하기
+
+백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.
+
+이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).
+
+새 빈 공간에서 복원하기
+문제 해결·저장 공간
+
+===== downloaded filename
+travel-app-backup-647f836b-f67b-4f30-805c-19ccb9c6149a.zip
+
+===== newSpaceBtn visible
+true
+
+===== newSpace url
+http://127.0.0.1:4173/?workspace=content
+travel-app
+가상 산책 여행 A
+▾
+체험용
+‹ 더보기
+백업·복원
+백업하기
+
+마지막 백업: 10월 19일 (오늘)
+
+백업 파일 만들기
+
+백업 파일을 만들었습니다 · 여행 1개. 파일을 iCloud·PC 등 다른 곳에도 보관하세요.
+
+파일이 저장되지 않았으면 여기를 누르세요
+
+복원하기
+
+백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.
+
+이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).
+
+새 빈 공간에서 복원하기
+문제 해결·저장 공간
+오늘
+일정
+가이드
+기록
+더보기
+
+===== restore-empty
+currentTabs=[]
+
+===== restore-preview
+currentTabs=[]
+
+===== restore done
+travel-app
+가상 산책 여행 A
+▾
+체험용
+검토 공간
+‹ 더보기
+백업·복원
+백업하기
+
+아직 이 기기에서 백업한 적이 없습니다
+
+백업 파일 만들기
+복원하기
+
+백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.
+
+복원을 마쳤습니다 · 여행 1개. 맨 위 여행 이름을 눌러 여행을 고르세요.
+
+자세히
+문제 해결·저장 공간
+오늘
+일정
+가이드
+기록
+더보기
+
+===== during-more
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":true}]
+
+===== more-dark
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== backup-dark
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
+
+===== undefined
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":true}]
+
+===== undefined
+currentTabs=[{"text":"오늘","current":null,"focused":false},{"text":"일정","current":null,"focused":false},{"text":"가이드","current":null,"focused":false},{"text":"기록","current":null,"focused":false},{"text":"더보기","current":"page","focused":false}]
