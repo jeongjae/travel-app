@@ -3,7 +3,7 @@
 // 실제 OpenAI·Cloudflare 호출은 없다.
 import { expect, test, type Page } from '@playwright/test';
 import { aiV2Fixture } from '../fixtures/ai-v2';
-import { openMore, openTripMenu, openUnplannedRecord } from './helpers/nav';
+import { openAiPlanner, openMore, openTripMenu, openUnplannedRecord } from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import {
   addVirtualAuthenticator,
@@ -62,7 +62,7 @@ async function setup(page: Page, fakeConfig: Record<string, unknown> = {}) {
   const errors = collectErrors(page);
   const authenticator = await addVirtualAuthenticator(page);
   await importTrip(page, fixture);
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await registerPasskeyInApp(page);
   return { fixture, errors, authenticator };
 }
@@ -237,7 +237,7 @@ test('B5: 결과가 오기 전에 실제 기록이 추가되면 stale 안내, �
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await configureFakeOpenAi({ hold: false });
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   const stale = page.getByRole('alert').filter({ hasText: '계획이 바뀌어 적용할 수 없음 — 새 요청' });
   await expect(stale).toBeVisible({ timeout: 20_000 });
   await expect(stale.getByRole('button', { name: '다시 저장' })).toHaveCount(0);
@@ -334,7 +334,7 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
   await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 격리 여행 B', exact: true, level: 1 })).toBeVisible();
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await expect(page.getByRole('heading', { name: 'AI 조사·변경안', exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: '출처 조사' })).toHaveCount(0);
   await expect(page.getByText('이 여행의 최근 AI 작업이 있습니다', { exact: false })).toHaveCount(0);
@@ -363,7 +363,7 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
   await expect.poll(async () => (await workerJob(page, jobA)).status, { timeout: 20_000 }).toBe('awaiting-decision');
   await page.reload();
   await expect(page.getByRole('heading', { name: '가상 격리 여행 B', exact: true, level: 1 })).toBeVisible();
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await expect(page.getByText('다른 여행의 AI 작업입니다.')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: fixture.output.reason, exact: true })).toHaveCount(0);
   expect((await workerJob(page, jobA)).status).toBe('awaiting-decision');
@@ -373,7 +373,7 @@ test('B9: 여행 A의 작업은 여행 B 화면에 보이지 않고, B로 옮겨
     .getByRole('navigation', { name: '여행 선택' })
     .getByRole('button', { name: new RegExp(`^${fixture.dataset.header.name} \\d`) })
     .click();
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await expect(saved(page)).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await workerJob(page, jobA)).status, { timeout: 10_000 }).toBe('acknowledged');
   expect(errors).toEqual([]);

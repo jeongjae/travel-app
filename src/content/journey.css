@@ -1399,6 +1399,20 @@ dialog form details summary {
 .ai-helper-block:first-of-type {
   border-top: 0;
 }
+/* 앱에서 바로 조사: 기본 접힘. 머리 줄은 손가락으로 누르기 쉬운 48px. */
+.ai-live-section > summary {
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-live-section > summary .muted {
+  font-weight: 400;
+  font-size: 0.875rem;
+}
 
 /* Q3 지역 정하기 */
 .region-assign-list {
