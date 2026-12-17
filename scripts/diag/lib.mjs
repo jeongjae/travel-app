@@ -6,7 +6,7 @@ export const BASE = process.env.DIAG_BASE ?? 'http://127.0.0.1:4173/?workspace=c
 const AXE = process.env.AXE_PATH ?? '/tmp/diagdeps/node_modules/axe-core/axe.min.js';
 
 export async function launch(engine = 'chromium') {
-  if (engine === 'webkit') return webkit.launch();
+  if (engine === 'webkit') {return webkit.launch();}
   return chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium' });
 }
 
@@ -22,7 +22,7 @@ export async function openSample(browser, { at, which = 'A', device = MOBILE, da
     colorScheme: dark ? 'dark' : 'light',
   });
   const page = await context.newPage();
-  if (at) await page.clock.setFixedTime(new Date(at));
+  if (at) {await page.clock.setFixedTime(new Date(at));}
   await page.goto(BASE);
   await page
     .getByRole('button', { name: /체험용 여행/ })
@@ -82,11 +82,11 @@ export async function measure(page, { axe = true } = {}) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const n = walker.currentNode;
-      if (!n.textContent.trim()) continue;
+      if (!n.textContent.trim()) {continue;}
       const el = n.parentElement;
-      if (!el || !vis(el)) continue;
+      if (!el || !vis(el)) {continue;}
       const size = parseFloat(getComputedStyle(el).fontSize);
-      if (size < 13) texts.set(n.textContent.trim().slice(0, 30), size);
+      if (size < 13) {texts.set(n.textContent.trim().slice(0, 30), size);}
     }
     return {
       scrollWidth: document.documentElement.scrollWidth,
@@ -102,7 +102,7 @@ export async function measure(page, { axe = true } = {}) {
   if (axe) {
     await page.addScriptTag({ content: readFileSync(AXE, 'utf8') });
     const res = await page.evaluate(async () => {
-      // eslint-disable-next-line no-undef
+       
       const r = await axe.run(document, {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
       });
