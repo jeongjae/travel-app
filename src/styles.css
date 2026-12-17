@@ -4,6 +4,7 @@
     sans-serif;
   font-size: 16px;
   line-height: 1.5;
+  letter-spacing: -0.02em;
   font-synthesis: none;
   font-weight: 400;
   color-scheme: light dark;
@@ -90,6 +91,7 @@ select,
 textarea {
   font: inherit;
   font-size: 0.875rem;
+  letter-spacing: inherit;
 }
 input,
 select,
