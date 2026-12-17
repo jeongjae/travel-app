@@ -1362,3 +1362,190 @@ dialog form details summary {
   margin-top: 4px;
   color: var(--muted);
 }
+
+/* Q4 여행 삭제: 여행 목록에서 고른다. 지울 수 없는 여행은 흐리게. */
+.trip-delete-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.trip-delete-row {
+  border-bottom: 1px solid var(--line);
+}
+.trip-delete-row label {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  min-height: 56px;
+}
+.trip-delete-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  grid-row: span 2;
+}
+.trip-delete-row.blocked {
+  opacity: 0.55;
+}
+.trip-delete-dates {
+  font-size: 0.875rem;
+}
+
+/* Q2 AI 도우미: 챗봇으로 고치기 → 받은 변경안 → 앱에서 바로 조사 순서의 묶음. */
+.ai-helper-block {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ai-helper-block:first-of-type {
+  border-top: 0;
+}
+
+/* Q3 지역 정하기 */
+.region-assign-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.region-assign-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.region-assign-new {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+.region-assign-new label {
+  flex: 1;
+}
+
+/* Q1 장소 사진: 본문 4:3 고정 칸, 목록 56px 정사각 썸네일, 사진 넣기 시트. */
+.place-photo {
+  position: relative;
+  margin: 0 0 12px;
+}
+.place-photo-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.place-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.place-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-strong);
+  color: var(--green);
+  font-weight: 600;
+}
+.place-photo figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.place-photo-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.place-photo-full img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.photo-search-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.photo-search-form label {
+  flex: 1;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.photo-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.photo-grid button.selected {
+  outline: 3px solid var(--primary-bg);
+}
+.photo-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.photo-license {
+  display: block;
+  padding: 2px 4px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.photo-preview img {
+  width: 100%;
+  max-height: 50svh;
+  object-fit: contain;
+}
+.paste-target {
+  min-height: 88px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--green);
+  cursor: pointer;
+}
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.content-app button.guide-place-add-photo {
+  flex: none;
+  order: -1;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-style: dashed;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+}
+.place-photo-frame .place-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

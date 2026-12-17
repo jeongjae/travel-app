@@ -40,7 +40,16 @@ import { applyContentBatch } from './content-batch';
 import { guardContentUpdate } from './content-update';
 import { guardActualRecord } from './field-guard';
 import { dayRegionsFromStays, isProblem, stayRange, type StayRange } from '../plan/manual-stays';
-import { prepareAssetRecord, readAssetRecord, discardPreparedFiles, type AssetRecord } from './asset-files.ts';
+import {
+  prepareAssetRecord,
+  readAssetRecord,
+  discardPreparedFiles,
+  retireAssetFiles,
+  collectRetiredFiles,
+  type AssetRecord,
+} from './asset-files.ts';
+import { Temporal } from '@js-temporal/polyfill';
+import { tripDeleteBlock, tripTodayDate, TRIP_DELETE_BLOCK_TEXT } from '../trip-delete';
 
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -267,6 +276,90 @@ export class ContentRepository {
       .between([m.activeSpaceId], [m.activeSpaceId, Dexie.maxKey])
       .toArray()
       .then((rows) => rows.map(clean));
+  }
+  /**
+   * 아직 가지 않은 여행(시작일이 오늘 뒤)을 이 기기에서 지운다. 여행 단위 표의 행을 한 트랜잭션에서 모두 지우고,
+   * 첨부 파일(OPFS)은 기존 정리 작업에 넘겨 트랜잭션 뒤에 지운다. 여행 밖 보관함(`prep_library`)은 남긴다.
+   */
+  async deleteTrip(
+    tripId: string,
+    expectedDomainRevision: number,
+    at: Temporal.Instant = Temporal.Now.instant(),
+    deviceZone: string = Temporal.Now.timeZoneId(),
+  ) {
+    const tripTables = Object.keys(storesV3).filter(
+      (name) => !['workspace_meta', 'transfer_jobs', 'staged_rows', 'snapshot_jobs', 'prep_library'].includes(name),
+    );
+    await this.db.transaction('rw', this.tables(), async () => {
+      const meta = await this.meta();
+      must(meta.mode === 'v2', 'LEGACY_MODE', '기존 데이터의 검토·전환이 필요합니다.');
+      const space = meta.activeSpaceId;
+      const header = await this.db.table<Stored<TripDataset['header']>>('trip_headers').get([space, tripId]);
+      must(header, 'NOT_FOUND', '여행을 찾을 수 없습니다.');
+      must(
+        header.domainRevision === expectedDomainRevision,
+        'CONFLICT',
+        '다른 변경이 저장되었습니다. 최신 내용을 확인하세요.',
+      );
+      const block = tripDeleteBlock(header, tripTodayDate(header, at, deviceZone));
+      must(!block, 'INVALID_INPUT', `${block ? TRIP_DELETE_BLOCK_TEXT[block] : ''}은 지울 수 없습니다.`);
+      const assets = await this.rows<AssetRecord>('asset_blobs', space, tripId);
+      await retireAssetFiles(
+        this.db,
+        assets.map((asset) => ({ ...asset, spaceId: space, tripId })),
+      );
+      for (const name of tripTables) {
+        await this.db
+          .table(name)
+          .where(':id')
+          .between([space, tripId], [space, tripId, Dexie.maxKey], true, true)
+          .delete();
+      }
+      const jobs = await this.db
+        .table<{ jobId: string; tripId?: string }>('transfer_jobs')
+        .where('spaceId')
+        .equals(space)
+        .filter((job) => job.tripId === tripId)
+        .toArray();
+      for (const job of jobs) {
+        await this.db.table('staged_rows').where('jobId').equals(job.jobId).delete();
+        await this.db.table('transfer_jobs').delete(job.jobId);
+      }
+    });
+    await collectRetiredFiles(this.db).catch(() => undefined);
+  }
+  /**
+   * 기존 여행에 넣을 첨부 바이트를 미리 저장한다(Q1 장소 사진). 해시를 계산해 `asset_blobs`에 검증된 기록으로 남긴다.
+   * 이 기록을 참조하는 첨부 콘텐츠는 뒤이은 `SetPlacePhoto` 명령이 저장한다. 같은 해시가 있으면 그대로 둔다.
+   */
+  async prepareTripAssets(tripId: string, files: Uint8Array[]) {
+    const meta = await this.meta();
+    must(meta.mode === 'v2', 'LEGACY_MODE', '기존 데이터의 검토·전환이 필요합니다.');
+    const hashes: string[] = [];
+    const prepared: AssetRecord[] = [];
+    try {
+      for (const bytes of files) {
+        const hash = await digestBytes(bytes);
+        hashes.push(hash);
+        prepared.push(await prepareAssetRecord(this.db, meta.activeSpaceId, tripId, hash, bytes));
+      }
+      await this.db.transaction('rw', [this.db.table('trip_headers'), this.db.table('asset_blobs')], async () => {
+        must(
+          await this.db.table('trip_headers').get([meta.activeSpaceId, tripId]),
+          'NOT_FOUND',
+          '여행을 찾을 수 없습니다.',
+        );
+        for (const record of prepared) {
+          const table = this.db.table('asset_blobs');
+          if (!(await table.get([record.spaceId, record.tripId, record.sha256]))) {
+            await table.add(record);
+          }
+        }
+      });
+    } finally {
+      await discardPreparedFiles(this.db, prepared);
+    }
+    return hashes;
   }
   async get(tripId: string, spaceId?: string): Promise<TripDataset> {
     const space = spaceId ?? (await this.meta()).activeSpaceId;
@@ -1085,6 +1178,43 @@ export class ContentRepository {
           throw new RepositoryError(code, message);
         });
         break;
+      case 'SetPlacePhoto': {
+        const stamp = (input: unknown) =>
+          contentRevisionSchema.parse({ ...(input as object), commitSeq: seq, recordedAt: now(), actor: 'user' });
+        for (const input of c.payload.assets) {
+          const asset = stamp(input);
+          must(asset.kind === 'asset' && !asset.previousRevisionId, 'INVALID_INPUT', '새 첨부만 넣을 수 있습니다.');
+          must(
+            !t.heads.some((h) => h.targetKind === 'asset' && h.entityId === asset.entityId),
+            'CONFLICT',
+            '이미 있는 첨부 ID입니다.',
+          );
+          t.contents.push(asset);
+          t.heads.push({
+            tripId: t.header.tripId,
+            targetKind: 'asset',
+            entityId: asset.entityId,
+            revisionId: asset.revisionId,
+            status: 'active',
+          });
+          refs.push({ kind: 'asset', id: asset.entityId, revisionId: asset.revisionId });
+        }
+        const next = stamp(c.payload.place);
+        const previous = t.contents.find(
+          (r) => r.kind === 'place' && r.entityId === next.entityId && r.revisionId === c.payload.expectedRevisionId,
+        );
+        must(previous?.kind === 'place' && next.kind === 'place', 'NOT_FOUND', '장소가 없습니다.');
+        // 사진 명령은 장소의 사진 목록만 바꾼다. 다른 칸이 달라지면 거부한다.
+        const { assetRefs: _before, ...restBefore } = previous.payload;
+        const { assetRefs: _after, ...restAfter } = next.payload;
+        must(
+          canonicalJson(restBefore) === canonicalJson(restAfter),
+          'INVALID_INPUT',
+          '사진 저장은 장소의 사진 목록만 바꿉니다.',
+        );
+        putContent(next, c.payload.expectedRevisionId);
+        break;
+      }
       case 'DeactivateContent': {
         const h = t.heads.find(
           (h) => h.targetKind === c.payload.target.targetKind && h.entityId === c.payload.target.entityId,

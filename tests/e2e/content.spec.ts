@@ -366,13 +366,13 @@ test('오프라인 미상 기록·계획 제거·정정과 모의 변경안 확�
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await page.locator('details.correction-fold summary').first().click();
   await expect(page.getByText('정정된 기록 · 원본 보존')).toBeVisible();
-  await tool(page, 'AI 시험 도구');
+  await tool(page, '개발용: 모의 변경안');
   await page.getByRole('button', { name: '모의 변경안 만들기', exact: true }).click();
   await page.getByLabel('변경할 활동 이름').fill('확인한 새 산책');
   await page.getByRole('button', { name: '미적용 초안 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await tool(page, 'AI로 일정 고치기');
+  await tool(page, 'AI 도우미');
   await expect(page.getByText('기준이 오래됐습니다.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '확인 후 적용', exact: true, disabled: false }).click();
   await ensureDayView(page);
@@ -482,6 +482,7 @@ test('예약·작업 체크·메모·계획 수정과 새 여행을 공통 화�
   await page.getByLabel('여행 이름').fill('새로운 짧은 여행');
   await page.getByLabel('시작 날짜').fill('2032-04-01');
   await page.getByLabel('종료 날짜').fill('2032-04-02');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '새로운 짧은 여행', exact: true })).toBeVisible();
   await dayMenu(page, '활동 추가');

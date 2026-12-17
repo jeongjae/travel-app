@@ -119,7 +119,8 @@ export function PlaceAuthoring({
   const [name, setName] = useState(''),
     [placeKind, setPlaceKind] = useState('명소'),
     [summary, setSummary] = useState(''),
-    [regionIds, setRegionIds] = useState<string[]>([]),
+    // 지역이 하나뿐이면 그 지역을 미리 고른다(Q3). 사용자가 해제할 수 있다.
+    [regionIds, setRegionIds] = useState<string[]>(() => (regions.length === 1 ? [regions[0].entityId] : [])),
     [bodies, setBodies] = useState<Record<string, string>>({ why_go: '', deep: '', practical: '' }),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),

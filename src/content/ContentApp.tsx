@@ -26,6 +26,11 @@ import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
+import { TripDeletePanel } from './TripDelete';
+import { RegionAssign } from './RegionAssign';
+import { PlacePhotoSheet } from './PlacePhoto';
+import { THUMBNAIL_PREFIX } from './place-photo';
+import { defaultRegionName, newRegionContent } from './regions';
 import { readPrepDraft } from './prep-state';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -75,7 +80,8 @@ import { TimeFields } from './TimeFields';
 import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTime } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
-import { AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
+import { AiResearchPanel, AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
+import { aiApiAvailable } from '../hosting';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
 import './content.css';
 import './journey.css';
@@ -98,6 +104,7 @@ const tabs = [
   '계획 버전',
   '백업·복원',
   'AI 시험 도구',
+  '여행 삭제',
 ] as const;
 type Tab = (typeof tabs)[number];
 /** 하단 탭 `더보기` 아래에 모인 화면. 이 화면들을 보는 동안 `더보기` 탭이 선택 상태로 표시된다. */
@@ -110,12 +117,13 @@ const moreTabs: readonly Tab[] = [
   '가져오기 기록',
   '백업·복원',
   'AI 시험 도구',
+  '여행 삭제',
 ];
 const tripMaterialItems: readonly { tab: Tab; label: string }[] = [
   { tab: '준비', label: '준비' },
   { tab: '지도', label: '지도' },
 ];
-const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI로 일정 고치기' }];
+const planItems: readonly { tab: Tab; label: string }[] = [{ tab: '변경안', label: 'AI 도우미' }];
 
 /**
  * 전체 백업을 패키지 입력에 넣었을 때의 안내는 이전 메뉴 이름(`저장소·백업`)을 적는다.
@@ -133,6 +141,17 @@ async function readPackageFile(blob: Blob) {
     throw error;
   }
 }
+/** 지우는 여행을 뺀 나머지에서 열 여행: 진행 중·다가오는 여행 중 시작일이 가장 이른 것, 없으면 지난 여행 중 가장 최근. */
+function nearestTrip(headers: TripDataset['header'][], hidden: string[]) {
+  const rest = headers.filter((h) => !hidden.includes(h.tripId));
+  if (!hidden.length) {
+    return rest[0]?.tripId;
+  }
+  const today = new Date().toLocaleDateString('sv-SE');
+  const ahead = rest.filter((h) => h.endDate >= today).toSorted((a, b) => a.startDate.localeCompare(b.startDate));
+  const behind = rest.filter((h) => h.endDate < today).toSorted((a, b) => b.startDate.localeCompare(a.startDate));
+  return (ahead[0] ?? behind[0])?.tripId;
+}
 export function ContentApp() {
   const [renameTarget, setRenameTarget] = useState<TripDataset['header'] | null>(null);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
@@ -146,6 +165,9 @@ export function ContentApp() {
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [selected, setSelected] = useState(''),
+    [hiddenTrips, setHiddenTrips] = useState<string[]>([]),
+    [regionAssign, setRegionAssign] = useState(false),
+    [photoPlace, setPhotoPlace] = useState<Extract<ContentRevision, { kind: 'place' }> | undefined>(undefined),
     [tab, setTab] = useState<Tab>('일정'),
     [target, setTarget] = useState<Target | null>(null),
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
@@ -229,7 +251,9 @@ export function ContentApp() {
     // 목록이 읽히기 전(undefined)에는 여행 보관함을 그리지 않는다. 열린 채 나타났다 닫히는 깜박임(과 시험 경쟁)을 막는다.
     loadedHeaders = useLiveQuery(() => (ready ? repo.list() : undefined), [ready]),
     headers = loadedHeaders ?? [];
-  const tripId = selected || headers[0]?.tripId,
+  // 지우는 중인 여행은 화면에서 먼저 빼서, 지운 뒤 다시 읽는 조회가 없는 여행을 찾지 않게 한다.
+  const tripId =
+      (selected && !hiddenTrips.includes(selected) ? selected : undefined) ?? nearestTrip(headers, hiddenTrips),
     header = headers.find((h) => h.tripId === tripId),
     currentPlanId = planId || header?.currentPlanVersionId;
   // 홈 화면 앱은 하루 넘게 켜진 채 이어질 수 있다. 다시 보일 때 여행 날짜가 바뀌었으면 오늘을 다시 정한다.
@@ -296,6 +320,24 @@ export function ContentApp() {
   );
   const catalogRegions: CatalogRegion[] = catalog.flatMap((content) =>
     content.kind === 'region' ? [{ entityId: content.entityId, name: content.payload.name }] : [],
+  );
+  // Q1: 장소 사진의 썸네일(원본 첨부 ID → 썸네일 첨부 ID). 목록·활동 카드는 썸네일을, 장소 본문은 원본을 쓴다.
+  const thumbnails = useLiveQuery(
+    async () => {
+      const map = new Map<string, string>();
+      if (!tripId) {
+        return map;
+      }
+      for (const asset of await repo.catalog(tripId, 'asset')) {
+        const usage = asset.kind === 'asset' ? asset.payload.usage : undefined;
+        if (usage?.startsWith(THUMBNAIL_PREFIX)) {
+          map.set(usage.slice(THUMBNAIL_PREFIX.length), asset.entityId);
+        }
+      }
+      return map;
+    },
+    [tripId],
+    new Map<string, string>(),
   );
   const activePlaces = catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place');
   const guides = useLiveQuery(
@@ -1213,7 +1255,9 @@ export function ContentApp() {
                                         <AssetImage
                                           repo={repo}
                                           tripId={header.tripId}
-                                          assetId={photo.assetId}
+                                          assetId={
+                                            context ? photo.assetId : (thumbnails.get(photo.assetId) ?? photo.assetId)
+                                          }
                                           context={context}
                                           alt={photoLabel}
                                           className="activity-thumb"
@@ -1290,6 +1334,17 @@ export function ContentApp() {
                                               },
                                             }),
                                         },
+                                        ...(placeId && meta?.mode === 'v2'
+                                          ? [
+                                              {
+                                                label: '사진 넣기',
+                                                ariaLabel: `${placeName} 사진 넣기`,
+                                                disabled: historical,
+                                                onSelect: () =>
+                                                  setPhotoPlace(activePlaces.find((p) => p.entityId === placeId)),
+                                              },
+                                            ]
+                                          : []),
                                         {
                                           label: '일정에서 제거',
                                           danger: true,
@@ -1539,6 +1594,9 @@ export function ContentApp() {
                     <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
                       여행 정보
                     </button>
+                    <button disabled={!ready || !header || meta?.mode !== 'v2'} onClick={() => openTab('여행 삭제')}>
+                      여행 삭제
+                    </button>
                   </section>
                   <section className="more-list">
                     <h3>데이터</h3>
@@ -1571,11 +1629,41 @@ export function ContentApp() {
                         계획 버전
                       </button>
                       <button type="button" onClick={() => openTab('AI 시험 도구')}>
-                        AI 시험 도구
+                        개발용: 모의 변경안
                       </button>
                     </section>
                   </details>
                 </nav>
+              </section>
+            ) : null}
+            {tab === '여행 삭제' ? (
+              <section className="more-page">
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
+                </button>
+                <h2>여행 삭제</h2>
+                <TripDeletePanel
+                  repo={repo}
+                  headers={headers}
+                  backupText={lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
+                  onBackup={() => openTab('백업·복원')}
+                  onBeforeDelete={async (ids) => {
+                    setHiddenTrips((previous) => [...previous, ...ids]);
+                    setPlanId('');
+                    setDayId('');
+                    // 화면이 다른 여행으로 바뀐 뒤에 지운다.
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                  }}
+                  onDeleted={(deletedIds, attemptedIds) => {
+                    // 지우지 못한 여행은 다시 보인다. 지운 여행은 목록이 다시 읽힐 때까지 계속 뺀다.
+                    const failed = attemptedIds.filter((id) => !deletedIds.includes(id));
+                    setHiddenTrips((previous) => previous.filter((id) => !failed.includes(id)));
+                    if (selected && deletedIds.includes(selected)) {
+                      setSelected('');
+                    }
+                    setNotice(`여행 ${deletedIds.length}개를 삭제했습니다.`);
+                  }}
+                />
               </section>
             ) : null}
             {tab === '계획 버전' ? (
@@ -1648,6 +1736,7 @@ export function ContentApp() {
                     )}
                     onNavigate={navigate}
                     onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
+                    onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
                   />
                   {backTrail.at(-1)?.tab === '준비' ? (
                     <button className="back-to-more back-link" onClick={goBack}>
@@ -1686,6 +1775,13 @@ export function ContentApp() {
                     search={search}
                     onClearSearch={() => setSearch('')}
                     onOpen={(kind, id) => navigate(kind, id)}
+                    onAssignRegions={historical || meta?.mode !== 'v2' ? undefined : () => setRegionAssign(true)}
+                    thumbnails={context ? undefined : thumbnails}
+                    onAddPhoto={
+                      historical || meta?.mode !== 'v2'
+                        ? undefined
+                        : (placeId) => setPhotoPlace(activePlaces.find((p) => p.entityId === placeId))
+                    }
                   />
                 </section>
               )
@@ -1947,48 +2043,65 @@ export function ContentApp() {
               </section>
             ) : null}
             {tab === '변경안' && plan ? (
-              <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                ‹ 더보기
-              </button>
-            ) : null}
-            {tab === '변경안' && plan ? (
-              <div className="button-row">
-                <button
-                  type="button"
-                  disabled={historical || meta?.mode !== 'v2'}
-                  onClick={() => {
-                    setExportDate(undefined);
-                    setUpdateExport(true);
-                  }}
-                >
-                  요청서 만들기
+              <section className="more-page ai-helper">
+                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                  ‹ 더보기
                 </button>
-                <button type="button" disabled={historical || meta?.mode !== 'v2'} onClick={() => setPlanPaste(true)}>
-                  AI 결과 붙여넣기
-                </button>
-              </div>
-            ) : null}
-            {tab === '변경안' && plan ? (
-              <ProposalPanel
-                repo={repo}
-                header={header}
-                plan={plan}
-                proposals={proposals}
-                onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
-              />
+                <h2>AI 도우미</h2>
+                <section className="ai-helper-block" aria-label="챗봇으로 일정 고치기">
+                  <h3>챗봇으로 일정 고치기</h3>
+                  <p className="muted">요청서를 챗봇에 붙여 넣고, 받은 답을 다시 붙여 넣습니다.</p>
+                  <div className="button-row">
+                    <button
+                      type="button"
+                      disabled={historical || meta?.mode !== 'v2'}
+                      onClick={() => {
+                        setExportDate(undefined);
+                        setUpdateExport(true);
+                      }}
+                    >
+                      요청서 만들기
+                    </button>
+                    <button
+                      type="button"
+                      disabled={historical || meta?.mode !== 'v2'}
+                      onClick={() => setPlanPaste(true)}
+                    >
+                      AI 결과 붙여넣기
+                    </button>
+                  </div>
+                </section>
+                <section className="ai-helper-block" aria-label="받은 변경안">
+                  <ProposalPanel
+                    repo={repo}
+                    header={header}
+                    plan={plan}
+                    proposals={proposals}
+                    onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                  />
+                </section>
+                {aiApiAvailable ? (
+                  <section className="ai-helper-block" aria-label="앱에서 바로 조사">
+                    <AiResearchPanel
+                      repo={repo}
+                      header={header}
+                      onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                    />
+                  </section>
+                ) : null}
+              </section>
             ) : null}
             {tab === 'AI 시험 도구' && plan ? (
               <section>
                 <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
                   ‹ 더보기
                 </button>
-                <h2>AI 시험 도구</h2>
+                <h2>개발용: 모의 변경안</h2>
                 <AiTestToolsPanel
                   repo={repo}
                   header={header}
                   plan={plan}
-                  proposals={proposals}
-                  onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                  onSaved={() => setNotice('모의 변경안을 저장했습니다. AI 도우미의 받은 변경안에서 검토하세요.')}
                 />
               </section>
             ) : null}
@@ -2212,6 +2325,34 @@ export function ContentApp() {
             </button>
           </div>
         </Modal>
+      ) : null}
+      {photoPlace ? (
+        <PlacePhotoSheet
+          key={photoPlace.entityId}
+          repo={repo}
+          place={photoPlace}
+          regionName={photoPlace.payload.regionIds.map(regionName).find(Boolean)}
+          onClose={() => setPhotoPlace(undefined)}
+          onSaved={() => {
+            setPhotoPlace(undefined);
+            setNotice('사진을 넣었습니다.');
+          }}
+        />
+      ) : null}
+      {regionAssign && header ? (
+        <RegionAssign
+          repo={repo}
+          header={header}
+          regions={regionList}
+          places={activePlaces.filter(
+            (place) => !place.payload.regionIds.some((id) => regionList.some((region) => region.entityId === id)),
+          )}
+          onClose={() => setRegionAssign(false)}
+          onSaved={(count) => {
+            setRegionAssign(false);
+            setNotice(`장소 ${count}곳의 지역을 정했습니다.`);
+          }}
+        />
       ) : null}
       {newTrip ? (
         <TripCreator
@@ -2912,8 +3053,11 @@ function TripCreator({
     [start, setStart] = useState(''),
     [end, setEnd] = useState(''),
     [zone, setZone] = useState(''),
+    // 기본 지역(Q3): 직접 고치기 전에는 여행 이름에서 따온다. 비우면 지역 없이 만든다.
+    [region, setRegion] = useState<string | undefined>(undefined),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const regionValue = region ?? (name.trim() ? defaultRegionName(name) : '');
   return (
     <Modal title="새 여행 만들기" onClose={onClose}>
       <form
@@ -2929,6 +3073,16 @@ function TripCreator({
             await repo.execute(
               command(trip.tripId, 'CreateTrip', { header: trip.header, initialPlan: trip.initialPlan }),
             );
+            if (regionValue.trim()) {
+              await repo.execute(
+                command(
+                  trip.tripId,
+                  'CreateContentBatch',
+                  { create: [newRegionContent(trip.tripId, regionValue)], updateOwners: [] },
+                  trip.header.domainRevision,
+                ),
+              );
+            }
             onSaved(trip.tripId);
           } catch (err) {
             setError(errorText(err));
@@ -2949,6 +3103,13 @@ function TripCreator({
           종료 날짜
           <input type="date" required value={end} onChange={(e) => setEnd(e.target.value)} />
         </label>
+        <label>
+          기본 지역
+          <input value={regionValue} placeholder="예: 하코다테" onChange={(e) => setRegion(e.target.value)} />
+        </label>
+        <p className="muted">
+          장소를 넣으면 지역이 하나뿐일 때 이 지역에 들어갑니다. 이름은 가이드에서 고칠 수 있습니다.
+        </p>
         <div className="field-group">
           <label htmlFor="new-trip-zone">현지 시간대</label>
           <select id="new-trip-zone" value={zone} onChange={(e) => setZone(e.target.value)}>
@@ -2964,7 +3125,7 @@ function TripCreator({
           </select>
         </div>
         <p className="muted">시각을 기록할 때 여행 현지 시간대가 자동으로 적용됩니다.</p>
-        <p className="muted">지역·숙박·일정은 만든 뒤 가이드와 오늘 화면에서 추가합니다.</p>
+        <p className="muted">숙박·일정은 만든 뒤 일정 화면에서 추가합니다.</p>
         <ErrorText error={error} />
         <button className="primary" disabled={busy}>
           여행 만들기

@@ -51,6 +51,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -144,7 +145,7 @@ test('R5 가이드: 사진이 있는 장소 행에는 작은 썸네일이 있다
   await expect(thumbnail).toBeVisible();
   await expect(thumbnail).toHaveAttribute('alt', '가상 장소 사진');
   const box = (await thumbnail.boundingBox())!;
-  expect(box.width).toBe(test.info().project.name === 'mobile' ? 48 : 64);
+  expect(box.width).toBe(test.info().project.name === 'mobile' ? 56 : 64); // Q1: 모바일 썸네일 48→56px
   expect(box.height).toBe(box.width);
   await shot(page, 'r5-thumbnail');
 });

@@ -74,7 +74,7 @@ test('T-D5 C1: 두 번째 패스키 추가·로그인·삭제 제한, AI 작업 
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),
   });
   await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
-  await openMore(page, 'AI 시험 도구');
+  await openMore(page, 'AI 도우미');
   await registerPasskeyInApp(page);
 
   // 1. 패스키 관리: 1개뿐이면 삭제할 수 없다.

@@ -61,6 +61,9 @@ export function GuideList({
   search,
   onClearSearch,
   onOpen,
+  onAssignRegions,
+  thumbnails,
+  onAddPhoto,
 }: {
   repo: ContentRepository;
   context?: RevisionRef[];
@@ -70,6 +73,12 @@ export function GuideList({
   search: string;
   onClearSearch: () => void;
   onOpen: (kind: 'place' | 'region', id: string) => void;
+  /** 지역 없는 장소의 "지역 정하기"(Q3). 없으면 단추를 숨긴다. */
+  onAssignRegions?: () => void;
+  /** 원본 첨부 ID → 썸네일 첨부 ID(Q1). 없으면 원본을 줄여 보인다. */
+  thumbnails?: ReadonlyMap<string, string>;
+  /** 사진 없는 장소 행의 "+ 사진"(Q1). 없으면 단추를 숨긴다. */
+  onAddPhoto?: (placeId: string) => void;
 }) {
   const grouping = groupGuideCatalog(catalog, search);
   const placeStatusMap = buildPlaceStatusMap(plan, records);
@@ -91,7 +100,7 @@ export function GuideList({
           <AssetImage
             repo={repo}
             tripId={place.tripId}
-            assetId={photo.assetId}
+            assetId={thumbnails?.get(photo.assetId) ?? photo.assetId}
             context={context}
             alt={photo.caption ?? place.payload.name}
             className="guide-place-thumb"
@@ -101,6 +110,17 @@ export function GuideList({
         <button type="button" onClick={() => onOpen('place', place.entityId)}>
           {place.payload.name}
         </button>
+        {!photo && onAddPhoto ? (
+          // 장소 이름 단추가 먼저 읽히도록 뒤에 두고, 화면에서는 CSS order로 맨 앞에 보인다.
+          <button
+            type="button"
+            className="guide-place-add-photo"
+            aria-label={`${place.payload.name} 사진 넣기`}
+            onClick={() => onAddPhoto(place.entityId)}
+          >
+            + 사진
+          </button>
+        ) : null}
         {(() => {
           const visitStatus = placeStatusMap.get(place.entityId);
           const summaryLine = firstSummaryLine(place.payload.summary);
@@ -145,6 +165,11 @@ export function GuideList({
         <section className="guide-region">
           <header className="guide-region-head">
             <h3>지역 없는 장소</h3>
+            {onAssignRegions ? (
+              <button type="button" onClick={onAssignRegions}>
+                지역 정하기
+              </button>
+            ) : null}
           </header>
           <ul>{grouping.unassigned.map((place) => placeRow(place, 'none'))}</ul>
         </section>

@@ -25,6 +25,7 @@ async function createTrip(page: Page) {
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 U8 여행', exact: true })).toBeVisible();
 }
@@ -175,7 +176,7 @@ test('U8 AI로 계획 만들기: 여행지 칸이 먼저, 빠른 설정은 아�
 test('U8 AI로 일정 고치기: 범위 선택이 먼저 보이고 복사는 바닥에 고정된다', async ({ page }) => {
   await page.goto(`/?workspace=content&review=u8-update-${test.info().project.name}`);
   await createTrip(page);
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('export-counts')).toBeVisible();

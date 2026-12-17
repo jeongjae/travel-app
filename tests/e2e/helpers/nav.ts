@@ -20,7 +20,7 @@ const ADVANCED_MORE_ITEMS = new Set([
   '메모 속 장소 이름 정리',
   '가져오기 기록',
   '계획 버전',
-  'AI 시험 도구',
+  '개발용: 모의 변경안',
 ]);
 
 /** 하단 탭 `더보기`를 열고 목록에서 항목을 고른다. 어느 화면에서든 같은 두 번의 누름으로 닿는다. */
@@ -306,7 +306,7 @@ export async function openNewAiPaste(page: Page) {
 
 /** 기존 여행 수정용 `더보기 > AI로 일정 고치기 > AI 결과 붙여넣기`를 연다. */
 export async function openUpdateAiPaste(page: Page) {
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
 }

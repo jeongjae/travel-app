@@ -55,7 +55,7 @@ test('U15 화면 캡처', async ({ page }) => {
   if (capture === 'u15-before') {
     await page.getByRole('button', { name: '체험용 여행 둘러보기', exact: true }).click();
     await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
-    await openMore(page, 'AI로 일정 고치기');
+    await openMore(page, 'AI 도우미');
     await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await shot(page, 'ai-paste');
@@ -131,7 +131,7 @@ test('U15 AI 1→3단계 재진입·새 여행 2선택·더보기 정리·칩 �
   );
   await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
 
-  // 샘플 여행에서 더보기 > AI로 일정 고치기 진입점 확인
+  // 샘플 여행에서 더보기 > AI 도우미 진입점 확인
   await page.getByRole('button', { name: '체험용 여행 둘러보기', exact: true }).click();
   await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
   await page
@@ -139,8 +139,6 @@ test('U15 AI 1→3단계 재진입·새 여행 2선택·더보기 정리·칩 �
     .getByRole('button', { name: '더보기', exact: true })
     .click();
   await expect(
-    page
-      .getByRole('navigation', { name: '더보기 메뉴' })
-      .getByRole('button', { name: 'AI로 일정 고치기', exact: true }),
+    page.getByRole('navigation', { name: '더보기 메뉴' }).getByRole('button', { name: 'AI 도우미', exact: true }),
   ).toBeVisible();
 });

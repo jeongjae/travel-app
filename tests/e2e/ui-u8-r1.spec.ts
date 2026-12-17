@@ -49,6 +49,7 @@ async function start(page: Page, review: string) {
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Seoul');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
   await ensureDayView(page);
@@ -84,7 +85,7 @@ test('U8 R1 화면 캡처', async ({ page }) => {
   await expect(page.getByTestId('export-counts')).toBeVisible();
   await shot(page, 'update');
   await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click();
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await expect(page.getByRole('button', { name: '‹ 더보기', exact: true })).toBeVisible();
   await shot(page, 'proposals');
 });
@@ -92,7 +93,7 @@ test('U8 R1 화면 캡처', async ({ page }) => {
 test('U8 R1 이 날 메뉴·수정 창·변경안에서 붙여넣기를 열고 취소한다', async ({ page }) => {
   await start(page, 'u8r1-entry');
 
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 
@@ -109,7 +110,7 @@ test('U8 R1 이 날 메뉴·수정 창·변경안에서 붙여넣기를 열고 �
   await update.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: PASTE, exact: true }).click();
   await expectPasteThenClose(page);
 });
@@ -140,7 +141,7 @@ test('U8 R1 과거 계획 버전에서는 이 날 메뉴와 변경안의 붙여�
     .locator('option')
     .evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value).filter((value) => value !== ''));
   await versions.selectOption(values[values.length - 1]);
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await expect(page.getByRole('button', { name: PASTE, exact: true })).toBeDisabled();
 });
 

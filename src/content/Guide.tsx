@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import type { ContentRepository } from '../repository';
 import type { ContentRevision, RevisionRef, TripDataset } from '../contracts/v2';
 import { command, ErrorText, Modal, errorText } from './ui';
+import { removePlaceHero } from './place-photo';
 import { literalHtml } from './markdown';
 import { PhraseContext } from './PhraseContext';
 import { GuideAuthoring } from './GuideAuthoring';
@@ -185,6 +186,87 @@ export function GuideMarkdown({
     </div>
   );
 }
+/**
+ * Q1 장소 본문의 사진 칸: 대표 사진을 4:3 고정 칸에 보이고, 누르면 원본 비율로 크게 본다.
+ * 사진이 없으면 같은 크기의 빈 칸에 "+ 사진 넣기"를 둔다.
+ */
+function PlacePhotoFrame({
+  repo,
+  place,
+  photo,
+  context,
+  onAdd,
+  onRemoved,
+}: {
+  repo: ContentRepository;
+  place: Extract<ContentRevision, { kind: 'place' }>;
+  /** 보일 대표 사진. 본문에 이미 들어 있는 사진은 부모가 뺀다. */
+  photo: Extract<ContentRevision, { kind: 'place' }>['payload']['assetRefs'][number] | undefined;
+  context?: RevisionRef[];
+  onAdd?: () => void;
+  onRemoved: () => void;
+}) {
+  const [full, setFull] = useState(false);
+  const [error, setError] = useState('');
+  if (!photo) {
+    return onAdd ? (
+      <figure className="place-photo">
+        <button type="button" className="place-photo-frame place-photo-empty" onClick={onAdd}>
+          + 사진 넣기
+        </button>
+      </figure>
+    ) : null;
+  }
+  const alt = photo.caption ?? place.payload.name;
+  return (
+    <figure className="place-photo guide-hero">
+      <button
+        type="button"
+        className="place-photo-frame"
+        aria-label={`${place.payload.name} 사진 크게 보기`}
+        onClick={() => setFull(true)}
+      >
+        <AssetImage
+          repo={repo}
+          tripId={place.tripId}
+          assetId={photo.assetId}
+          context={context}
+          alt={alt}
+          className="place-photo-img"
+        />
+      </button>
+      {photo.caption ? <figcaption>{photo.caption}</figcaption> : null}
+      {onAdd ? (
+        <div className="place-photo-actions">
+          <button type="button" onClick={onAdd}>
+            사진 바꾸기
+          </button>
+          <button
+            type="button"
+            className="danger"
+            onClick={() => {
+              setError('');
+              removePlaceHero(repo, place)
+                .then(onRemoved)
+                .catch((e) => setError(errorText(e)));
+            }}
+          >
+            사진 빼기
+          </button>
+        </div>
+      ) : null}
+      <ErrorText error={error} />
+      {full ? (
+        <Modal title={place.payload.name} onClose={() => setFull(false)}>
+          <div className="place-photo-full">
+            <AssetImage repo={repo} tripId={place.tripId} assetId={photo.assetId} context={context} alt={alt} />
+          </div>
+          {photo.caption ? <p className="muted">{photo.caption}</p> : null}
+        </Modal>
+      ) : null}
+    </figure>
+  );
+}
 export function GuideDetail({
   repo,
   header,
@@ -193,6 +275,7 @@ export function GuideDetail({
   regions,
   onNavigate,
   onSaved,
+  onAddPhoto,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
@@ -201,6 +284,8 @@ export function GuideDetail({
   regions: Extract<ContentRevision, { kind: 'region' }>[];
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
   onSaved: (message?: string) => void;
+  /** Q1: 장소 사진 넣기·바꾸기 시트를 연다. 없으면(과거 계획 등) 사진은 보기만 한다. */
+  onAddPhoto?: (place: Extract<ContentRevision, { kind: 'place' }>) => void;
 }) {
   const owner = useLiveQuery(
     () =>
@@ -284,27 +369,43 @@ export function GuideDetail({
   }
   // 장소 화면은 대표 사진을 요약·회화·목차 뒤, 본문 앞에 둔다. 지역 화면은 맨 위에 둔다.
   const hero =
-    owner.kind === 'place' || owner.kind === 'region'
-      ? owner.payload.assetRefs
-          .filter(
+    owner.kind === 'place' ? (
+      <PlacePhotoFrame
+        repo={repo}
+        place={owner}
+        photo={(() => {
+          const shown = owner.payload.assetRefs.filter(
             (asset) =>
               guide?.kind !== 'guide' ||
               !guide.payload.sections.some((section) => section.bodyMd.includes(`asset://${asset.assetId}`)),
-          )
-          .slice(0, 1)
-          .map((asset) => (
-            <figure className="guide-hero" key={asset.assetId}>
-              <AssetImage
-                repo={repo}
-                tripId={header.tripId}
-                assetId={asset.assetId}
-                context={context}
-                alt={asset.caption ?? owner.payload.name}
-              />
-              {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
-            </figure>
-          ))
-      : null;
+          );
+          return shown.find((asset) => asset.role === 'hero') ?? shown[0];
+        })()}
+        context={context}
+        onAdd={!context && onAddPhoto ? () => onAddPhoto(owner) : undefined}
+        onRemoved={() => onSaved('사진을 뺐습니다.')}
+      />
+    ) : owner.kind === 'region' ? (
+      owner.payload.assetRefs
+        .filter(
+          (asset) =>
+            guide?.kind !== 'guide' ||
+            !guide.payload.sections.some((section) => section.bodyMd.includes(`asset://${asset.assetId}`)),
+        )
+        .slice(0, 1)
+        .map((asset) => (
+          <figure className="guide-hero" key={asset.assetId}>
+            <AssetImage
+              repo={repo}
+              tripId={header.tripId}
+              assetId={asset.assetId}
+              context={context}
+              alt={asset.caption ?? owner.payload.name}
+            />
+            {asset.caption ? <figcaption>{asset.caption}</figcaption> : null}
+          </figure>
+        ))
+    ) : null;
   return (
     <article className="guide-detail">
       {owner.kind === 'place' ? null : hero}

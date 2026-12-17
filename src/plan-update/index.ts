@@ -32,6 +32,8 @@ export {
   applyPlaceEdit,
   buildLinkPlan,
   buildPlaceContent,
+  matchRegion,
+  missingRegionNames,
   buildPlaceEdit,
   chunkPlaces,
   collectMarkCandidates,

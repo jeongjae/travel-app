@@ -45,6 +45,7 @@ async function createTrip(page: Page) {
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name: TRIP, exact: true, level: 1 })).toBeVisible();
   await ensureDayView(page);
@@ -81,7 +82,7 @@ test('A: 날짜 화면에서 "AI에게 요청"을 누르면 그 날짜만 담아
   await expect(text).not.toHaveValue(/- 범위:/);
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
   // 더보기 > 계획 > AI로 일정 고치기 > 요청서 만들기는 전체로 열린다.
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('radio', { name: '전체' })).toBeChecked();
 });
@@ -106,7 +107,7 @@ test('A: 과거 계획 버전을 보는 중에는 "AI에게 요청"이 꺼져 �
 test('B: 요청 종류를 바꾸면 [요청] 줄이 바뀌고, 사용자가 고친 글도 반영된다', async ({ page }) => {
   await page.goto(space('e3-b'));
   await createTrip(page);
-  await openMore(page, 'AI로 일정 고치기');
+  await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: '요청서 만들기', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('export-counts')).toBeVisible();

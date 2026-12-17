@@ -323,6 +323,10 @@ describe('P-01 명령/교환 입력 경계', () => {
     const { commitSeq: _gc, recordedAt: _gr, actor: _ga, ...region } = regionRow;
     const factRow = t.contents.find((row) => row.kind === 'fact')!;
     const { commitSeq: _fc, recordedAt: _fr, actor: _fa, ...fact } = factRow;
+    const placeRow = t.contents.find((row) => row.kind === 'place')!;
+    const { commitSeq: _lc, recordedAt: _lr, actor: _la, ...place } = placeRow;
+    const assetRow = t.contents.find((row) => row.kind === 'asset')!;
+    const { commitSeq: _ac, recordedAt: _ar, actor: _aa, ...asset } = assetRow;
     const c = baseCommand();
     const { kind: _k, payload: _p, expectedDomainRevision: _e, ...env } = c;
     const write = { expectedDomainRevision: 0 },
@@ -405,6 +409,7 @@ describe('P-01 명령/교환 입력 경계', () => {
         ...write,
         payload: { target: { targetKind: 'place', entityId: 'shared-source-slug', revisionId: 'r1' } },
       },
+      { kind: 'SetPlacePhoto', ...write, payload: { expectedRevisionId: 'r1', place, assets: [asset] } },
     ];
     for (const input of cases) {
       expect(validateCommand({ ...env, ...input }).kind).toBe(input.kind);

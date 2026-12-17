@@ -16,8 +16,10 @@ import {
   type PlaceCandidate,
   type PlaceEdit,
   extendSpan,
+  missingRegionNames,
   type SaveSpan,
 } from '../plan-update';
+import { newRegionContent } from './regions';
 import { command, errorText, ErrorText, Modal } from './ui';
 
 type Action = 'create' | 'link' | 'skip';
@@ -79,10 +81,14 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
   const createdRef = useRef(new Map<string, string>());
   const workingRef = useRef(false);
   const revisionRef = useRef<SaveSpan | undefined>(undefined);
+  // 가져온 글의 지역 이름 중 이 여행에 없는 지역은 같은 단계에서 새 지역으로 만든다(Q3). 다시 눌러도 한 번만 만든다.
+  const [makeRegions, setMakeRegions] = useState(true);
+  const createdRegionsRef = useRef<CatalogRegion[]>([]);
 
   const actionOf = (candidate: PlaceCandidate) => actions.get(candidate.name) ?? defaultAction(candidate);
   const creates = candidates.filter((candidate) => actionOf(candidate) === 'create');
   const links = candidates.filter((candidate) => actionOf(candidate) === 'link' && candidate.existing);
+  const newRegions = missingRegionNames(creates, regions);
 
   function setAction(name: string, action: Action) {
     setActions(new Map(actions).set(name, action));
@@ -98,7 +104,23 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
     setError('');
     try {
       const pending = creates.filter((candidate) => !createdRef.current.has(candidate.name));
-      const batches = chunkPlaces(pending.map((candidate) => buildPlaceContent(tripId, candidate, regions)));
+      const regionsToMake = makeRegions ? missingRegionNames(pending, [...regions, ...createdRegionsRef.current]) : [];
+      if (regionsToMake.length) {
+        const header = (await repo.list()).find((row) => row.tripId === tripId);
+        if (!header) {
+          throw new Error('여행을 찾을 수 없습니다.');
+        }
+        const contents = regionsToMake.map((name) => newRegionContent(tripId, name));
+        const result = await repo.execute(
+          command(tripId, 'CreateContentBatch', { create: contents, updateOwners: [] }, header.domainRevision),
+        );
+        revisionRef.current = extendSpan(revisionRef.current, header.domainRevision, result.domainRevision);
+        createdRegionsRef.current.push(
+          ...contents.map((content) => ({ entityId: content.entityId, name: content.payload.name })),
+        );
+      }
+      const knownRegions = [...regions, ...createdRegionsRef.current];
+      const batches = chunkPlaces(pending.map((candidate) => buildPlaceContent(tripId, candidate, knownRegions)));
       let done = 0;
       for (const batch of batches) {
         const header = (await repo.list()).find((row) => row.tripId === tripId);
@@ -171,6 +193,17 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
           </li>
         ))}
       </ul>
+      {newRegions.length ? (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={makeRegions}
+            disabled={busy}
+            onChange={(event) => setMakeRegions(event.target.checked)}
+          />
+          새 지역으로 만들기: {newRegions.join(', ')}
+        </label>
+      ) : null}
       {progress ? (
         <p role="status" data-testid="place-progress">
           {progress}

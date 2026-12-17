@@ -44,6 +44,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
   await page.getByLabel('현지 시간대', { exact: true }).selectOption('Asia/Tokyo');
+  await page.getByLabel('기본 지역').fill(''); // 지역 없는 새 여행(기존 시나리오 유지)
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 }
@@ -81,7 +82,7 @@ test('하단 탭 다섯 개로 기존 모든 기능에 닿는다', async ({ page
   // 더보기 아래 기능: 두 번 눌러 닿고, 그동안 `더보기` 탭이 선택 상태다.
   const more: [string, string][] = [
     ['준비', '준비'],
-    ['AI로 일정 고치기', 'AI로 일정 고치기'],
+    ['AI 도우미', 'AI 도우미'],
     ['지도', '지도·동선'],
     ['계획 버전', '계획 버전'],
     ['가져오기 기록', '가져오기 기록'],

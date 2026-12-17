@@ -277,7 +277,7 @@ function buildPatch(
   let regionText = parts.regionText;
   const region = after('지역');
   if (region) {
-    const match = region.after === '' ? undefined : regions.find((item) => item.name.trim() === region.after);
+    const match = region.after === '' ? undefined : matchRegion(region.after, regions);
     regionIds = match ? [match.entityId] : [];
     regionText = match ? '' : region.after;
   }
@@ -369,14 +369,44 @@ export type PlaceContent = {
   };
 };
 
-/** 새 장소 콘텐츠 하나. 지역 이름이 맞으면 연결하고, 아니면 설명 끝에 표시로 남긴다. */
+/** 지역 이름 비교용 열쇠: 앞뒤 공백·연속 공백·대소문자를 무시한다. */
+function regionKey(name: string) {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** 이름이 맞는 지역(공백·대소문자 무시). */
+export function matchRegion<T extends CatalogRegion>(name: string, regions: readonly T[]): T | undefined {
+  const key = regionKey(name);
+  return key === '' ? undefined : regions.find((region) => regionKey(region.name) === key);
+}
+
+/** 후보의 지역 이름 중 기존 지역에 없는 것(처음 나온 표기, 중복 없이). 가져오기에서 새 지역으로 만든다(Q3). */
+export function missingRegionNames(
+  candidates: readonly Pick<PlaceCandidate, 'region'>[],
+  regions: readonly CatalogRegion[],
+) {
+  const seen = new Map<string, string>();
+  for (const candidate of candidates) {
+    const name = candidate.region.trim().replace(/\s+/g, ' ');
+    if (name === '' || matchRegion(name, regions) || seen.has(regionKey(name))) {
+      continue;
+    }
+    seen.set(regionKey(name), name);
+  }
+  return [...seen.values()];
+}
+
+/**
+ * 새 장소 콘텐츠 하나. 지역 이름이 맞으면 연결하고, 아니면 설명 끝에 표시로 남긴다.
+ * 지역 이름이 비어 있고 여행의 지역이 하나뿐이면 그 지역에 넣는다(Q3).
+ */
 export function buildPlaceContent(
   tripId: string,
   candidate: PlaceCandidate,
   regions: readonly CatalogRegion[],
 ): PlaceContent {
   const regionName = candidate.region.trim();
-  const region = regionName === '' ? undefined : regions.find((item) => item.name.trim() === regionName);
+  const region = regionName === '' ? (regions.length === 1 ? regions[0] : undefined) : matchRegion(regionName, regions);
   return {
     tripId,
     entityId: crypto.randomUUID(),
