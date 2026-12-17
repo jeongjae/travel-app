@@ -306,7 +306,7 @@
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--green);
-  letter-spacing: 0;
+  letter-spacing: 0.06em;
 }
 .action-line {
   display: flex;
