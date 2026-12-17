@@ -2,7 +2,7 @@
 // VITE_AI_API_BASE를 넣어 따로 빌드한 폴더가 있을 때만 돈다(E2E_CROSS_ORIGIN_DIST). 보통 실행에서는 건너뛴다.
 import { expect, test, type Request } from '@playwright/test';
 import { aiV2Fixture } from '../fixtures/ai-v2';
-import { openMore } from './helpers/nav';
+import { openAiPlanner } from './helpers/nav';
 import { importTrip } from './helpers/trip';
 import { addVirtualAuthenticator, e2eWorker, registerPasskeyInApp, resetBackends } from './helpers/worker';
 
@@ -22,7 +22,7 @@ test('교차 출처: 모든 AI 요청이 Worker origin으로 가고, 인증은 A
     }
   });
   await importTrip(page, await aiV2Fixture());
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await registerPasskeyInApp(page);
   await page.getByRole('button', { name: '로그아웃' }).click();
   await page.getByRole('button', { name: '패스키로 로그인' }).click();

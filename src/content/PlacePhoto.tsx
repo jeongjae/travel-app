@@ -7,6 +7,21 @@ import { savePlacePhoto, type PhotoCredit } from './place-photo';
 import { ErrorText, Modal, errorText } from './ui';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
+
+/** 시트를 연 채로 연결이 끊기거나 돌아와도 검색 칸 안내가 바로 바뀌게 한다. */
+function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  return online;
+}
 type Mode = 'search' | 'file' | 'paste';
 
 const MODES: { mode: Mode; label: string }[] = [
@@ -73,7 +88,7 @@ export function PlacePhotoSheet({
   const [error, setError] = useState('');
   const [pasteHelp, setPasteHelp] = useState(false);
   const previewUrl = usePreviewUrl(picked?.blob);
-  const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+  const online = useOnline();
 
   function reset(next: Mode) {
     setMode(next);

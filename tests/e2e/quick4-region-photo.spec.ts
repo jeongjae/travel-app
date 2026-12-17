@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { crc32, deflateSync } from 'node:zlib';
-import { openGuideAdd, openTripMenu } from './helpers/nav';
+import { guideMenu, openGuideAdd, openTripMenu } from './helpers/nav';
 
 /** Q3 기본 지역 · Q1 장소 사진. 가상 여행만 쓰고, 위키미디어는 가짜 응답으로 대신한다. */
 
@@ -61,6 +61,13 @@ test('새 여행은 여행 이름에서 기본 지역을 만들고, 지역이 �
   await page.getByRole('button', { name: '‹ 가이드', exact: true }).click();
   await expect(page.getByText('지역 없는 장소', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /가상 언덕/ }).first()).toBeVisible();
+
+  // 지역 ⋯ > 이름 바꾸기: 기본 지역 이름을 바로 고친다(기본정보 수정 창).
+  await page.locator('.guide-region-head').getByRole('button', { name: '가상하코', exact: true }).click();
+  await guideMenu(page, '이름 바꾸기');
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: '지역 기본정보 수정', exact: true }),
+  ).toBeVisible();
 });
 
 test('장소 사진: 파일로 넣으면 본문에 사진, 목록에 썸네일이 보이고 사진 빼기로 돌아간다', async ({ page }) => {
@@ -148,6 +155,11 @@ test('장소 사진: 위키미디어 검색 결과를 고르면 저작자·라�
   await page.getByRole('button', { name: '+ 사진 넣기', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByLabel('검색어')).toHaveValue(/가상 시계탑/);
+  // 시트를 연 채로 연결이 끊기고 돌아오면 검색 칸 안내가 바로 바뀐다.
+  await page.context().setOffline(true);
+  await expect(sheet.getByText(/인터넷 연결이 필요합니다/)).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(sheet.getByLabel('검색어')).toBeVisible();
   await sheet.getByRole('button', { name: '검색', exact: true }).click();
   await sheet.getByRole('button', { name: 'File:Virtual tower.png 고르기' }).click();
   await expect(sheet.getByText('CC BY 4.0').first()).toBeVisible();
