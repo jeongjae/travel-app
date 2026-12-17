@@ -1,15 +1,25 @@
 // UX 진단 공용 도구: 체험용 여행 열기, 화면 측정, 캡처. 앱 코드는 건드리지 않는다.
-import { chromium, webkit } from '@playwright/test';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+// 브라우저·axe 위치는 환경마다 다르다. 지정이 없으면 저장소 `.cache/`(pnpm run browser:install, axe 설치 위치)를 쓴다.
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright');
+const { chromium, webkit } = await import('@playwright/test');
 
 export const BASE = process.env.DIAG_BASE ?? 'http://127.0.0.1:4173/?workspace=content';
-const AXE = process.env.AXE_PATH ?? '/tmp/diagdeps/node_modules/axe-core/axe.min.js';
+const AXE =
+  process.env.AXE_PATH ??
+  [resolve('.cache/diag/node_modules/axe-core/axe.min.js'), '/tmp/diagdeps/node_modules/axe-core/axe.min.js'].find(
+    (path) => existsSync(path),
+  );
+const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium';
 
 export async function launch(engine = 'chromium') {
   if (engine === 'webkit') {
     return webkit.launch();
   }
-  return chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium' });
+  const executablePath = process.env.PW_CHROMIUM ?? (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
+  return chromium.launch(executablePath ? { executablePath } : {});
 }
 
 export const MOBILE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
@@ -109,6 +119,9 @@ export async function measure(page, { axe = true } = {}) {
     };
   });
   let violations = [];
+  if (axe && !AXE) {
+    throw new Error('axe-core가 없습니다: npm install --prefix .cache/diag axe-core@4');
+  }
   if (axe) {
     await page.addScriptTag({ content: readFileSync(AXE, 'utf8') });
     const res = await page.evaluate(async () => {
