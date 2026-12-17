@@ -480,11 +480,15 @@ dialog::backdrop {
   margin-bottom: 24px;
 }
 .dialog-heading h2 {
+  min-width: 0;
   font-size: 1.1875rem;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .dialog-heading button {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   font-size: 0.8125rem;
   height: 28px;
   min-height: 28px;
