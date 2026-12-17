@@ -121,7 +121,16 @@
 
 ## 5. 공통 원인과 디자인 규칙 (D)
 
-- (진행 예정)
+여러 회차에 되풀이된 원인 6가지를 공통 코드 위치와 개발 규칙으로 묶었다.
+
+| 원인                                      | 걸린 문제 번호                                                         | 관련 코드 위치(파일 · 클래스)                                                                                                                                  | 한 번에 고치는 규칙                                                                                                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 44px 미만 터치 대상                       | `G1-13`, `G2-06`, `G3-05`, `G3-06`, `G4-07`, `G5-05`                   | `src/styles.css` (`.brand`, `.dialog-heading button`), `src/content/journey.css` (`.segment-control button`, `.photo-modes`), `Recovery.tsx`, `PlacePhoto.tsx` | 모든 단추·세그먼트 탭·보조 링크·파일 입력 레이블의 최소 크기를 `44×44px` 이상으로 두고 `<input type="file">`은 `.sr-only`로 숨긴다.               |
+| 날짜 형식 혼용(`6월 1일` vs `YYYY-MM-DD`) | `G4-05`, `G5-04`, `G6-04`, 알려진 예약 날짜                            | `src/content/date-format.ts`, `AddDay.tsx`, `Retrospective.tsx`, `DayInfo.tsx`, `PlanPaste.tsx`, `ContentApp.tsx` (`firstDay`)                                 | 날짜는 화면 문구·선택지·미리보기에서 `formatLongDate`(`6월 1일 (화)`)·`formatChipDate` 한 형식만 쓰고 ISO 문자열은 입력값으로만 쓴다.             |
+| 내부 용어·영문 코드·기호 노출             | `G1-07`, `G1-11`, `G1-12`, `G2-01`, `G2-07`, `G4-08`, `G5-02`, `G5-04` | `ContentApp.tsx` (`BookingEditor`, 백틱 알림), `Guide.tsx` (상태 맵·원천 키), `Field.tsx` (시간대 ID·안내), `Retrospective.tsx`                                | 영문 상태 코드(`needs-review` 등)·시간대 ID(`Asia/Tokyo`)·내부 키(`fixture`, `계획 N`, `변경 이유`)·백틱을 감추고 용어 사전 표현으로 바꾼다.      |
+| 창(모달) 닫기·취소·저장·초점 틀 불일치    | `G1-06`, `G2-10`, `G3-01`, `G3-03`, `G4-01`, `G4-03`, `G6-02`          | `src/content/ui.tsx` (`Modal`), `TripDelete.tsx`, `TripRename.tsx`, `PlacePhoto.tsx`, `PlanPaste.tsx`, `PlaceStage.tsx`                                        | `Modal` 하단에 `취소`(보조)+`주 동작`을 고정하고, 삭제 등 위험 확인 창은 `showModal()` 뒤 초점을 `취소`로 옮기며 이전 단계 입력칸은 접는다.       |
+| 하위 화면 열림·출발 탭·뒤로 가기 불일치   | `G1-01`, `G1-10`, `G2-03`, `G3-03`                                     | `src/content/ContentApp.tsx` (`navigate`, `openTab`, `moreTabs`, `moreItems`), `Guide.tsx`                                                                     | 앱 안 화면 이동에 `pushState`/`popstate`를 연결하고 출발 탭·`‹ 출발지`를 유지하며, `더보기` 편집은 빠른 수정=모달·목록=하위 화면으로 나눈다.      |
+| 가변 이름 잘림·토스트 가림·탭 ARIA 혼용   | `G2-02`, `G3-08`, `G5-01`, `G6-01`, `G6-05`                            | `src/content/journey.css` (`.trip-switch`, `.trip-row`, `.toast-notice`), `ContentApp.tsx` (`role="tab"` + `aria-pressed`)                                     | 가변 이름에 `min-width: 0`·말줄임/줄바꿈을 적용하고, 세그먼트 탭은 `role="tab"`+`aria-selected`만 쓰며(`aria-pressed` 제거) 하단 여백을 확보한다. |
 
 ## 6. 개선 묶음 U18~와 추천 순서 (E)
 
