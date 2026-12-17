@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { crc32, deflateSync } from 'node:zlib';
 import { guideMenu, openGuideAdd, openTripMenu } from './helpers/nav';
 
-/** Q3 기본 지역 · Q1 장소 사진. 가상 여행만 쓰고, 위키미디어는 가짜 응답으로 대신한다. */
+/** Q3 기본 지역 · Q1 장소 사진. 가상 여행만 쓰고, 구글 이미지는 새 탭을 열지 않고 주소만 확인한다. */
 
 /** 단색 PNG(가로 w, 세로 h)를 만든다. */
 function png(width: number, height: number, rgb: [number, number, number]) {
@@ -110,62 +110,41 @@ test('장소 사진: 파일로 넣으면 본문에 사진, 목록에 썸네일�
   await expect(page.getByRole('button', { name: '+ 사진 넣기', exact: true })).toBeVisible();
 });
 
-test('장소 사진: 위키미디어 검색 결과를 고르면 저작자·라이선스와 함께 저장한다', async ({ page }) => {
-  const image = png(200, 100, [200, 80, 40]);
-  const searches: string[] = [];
-  await page.route('https://commons.wikimedia.org/w/api.php**', async (route) => {
-    const url = new URL(route.request().url());
-    searches.push(url.searchParams.get('gsrsearch') ?? url.searchParams.get('titles') ?? '');
-    await route.fulfill({
-      contentType: 'application/json',
-      headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({
-        query: {
-          pages: {
-            '1': {
-              title: 'File:Virtual tower.png',
-              index: 1,
-              imageinfo: [
-                {
-                  thumburl: 'https://upload.wikimedia.org/virtual/tower.png',
-                  descriptionurl: 'https://commons.wikimedia.org/wiki/File:Virtual_tower.png',
-                  mime: 'image/png',
-                  extmetadata: {
-                    LicenseShortName: { value: 'CC BY 4.0' },
-                    LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0' },
-                    Artist: { value: '<a href="x">Virtual Author</a>' },
-                  },
-                },
-              ],
-            },
-          },
-        },
-      }),
-    });
+test('장소 사진: 구글 이미지를 새 탭으로 열고, 복사해 온 사진을 붙여 넣어 저장한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { openedUrls: string[] }).openedUrls = [];
+    window.open = (url?: string | URL) => {
+      (window as unknown as { openedUrls: string[] }).openedUrls.push(String(url));
+      return null;
+    };
   });
-  await page.route('https://upload.wikimedia.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: image }),
-  );
-
-  await page.goto(`/?workspace=content&review=q1-search-${test.info().project.name}`);
+  await page.goto(`/?workspace=content&review=q1-google-${test.info().project.name}`);
   await createTrip(page, '가상 검색 여행');
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await addPlace(page, '가상 시계탑');
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
   await page.getByRole('button', { name: '+ 사진 넣기', exact: true }).click();
   const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('tab', { name: '구글 이미지' })).toHaveAttribute('aria-selected', 'true');
   await expect(sheet.getByLabel('검색어')).toHaveValue(/가상 시계탑/);
-  // 시트를 연 채로 연결이 끊기고 돌아오면 검색 칸 안내가 바로 바뀐다.
-  await page.context().setOffline(true);
-  await expect(sheet.getByText(/인터넷 연결이 필요합니다/)).toBeVisible();
-  await page.context().setOffline(false);
-  await expect(sheet.getByLabel('검색어')).toBeVisible();
-  await sheet.getByRole('button', { name: '검색', exact: true }).click();
-  await sheet.getByRole('button', { name: 'File:Virtual tower.png 고르기' }).click();
-  await expect(sheet.getByText('CC BY 4.0').first()).toBeVisible();
+  await sheet.getByRole('button', { name: '구글에서 찾기', exact: true }).click();
+  const opened = await page.evaluate(() => (window as unknown as { openedUrls: string[] }).openedUrls);
+  expect(opened).toHaveLength(1);
+  const url = new URL(opened[0]);
+  expect(url.origin + url.pathname).toBe('https://www.google.com/search');
+  expect(url.searchParams.get('q')).toContain('가상 시계탑');
+  expect(url.searchParams.get('udm')).toBe('2');
+
+  // 구글 탭에서 '이미지 복사'한 사진을 붙여 넣는 것을 paste 이벤트로 흉내 낸다.
+  const base64 = png(200, 100, [200, 80, 40]).toString('base64');
+  await sheet.getByRole('textbox', { name: '사진 붙여넣는 칸' }).evaluate((target, data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'copied.png', { type: 'image/png' }));
+    target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+  }, base64);
+  await expect(sheet.getByRole('img', { name: '가상 시계탑 미리보기' })).toBeVisible();
   await sheet.getByRole('button', { name: '이 사진 쓰기', exact: true }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText('가상 시계탑 · Virtual Author · CC BY 4.0', { exact: true })).toBeVisible();
-  expect(searches[0]).toContain('가상 시계탑');
-  expect(searches[0]).toContain('filetype:bitmap');
+  await expect(page.getByText('가상 시계탑 · 구글 이미지 검색', { exact: true })).toBeVisible();
 });

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { ContentRevision } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
-import { downloadCommonsPhoto, searchCommons, type CommonsPhoto } from './photo-search';
+import { googleImagesUrl } from './photo-search';
 import { preparePhoto } from './photo-resize';
 import { savePlacePhoto, type PhotoCredit } from './place-photo';
 import { ErrorText, Modal, errorText } from './ui';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
+
+const GOOGLE_CREDIT: PhotoCredit = { artist: '구글 이미지 검색', license: '', licenseUrl: '', pageUrl: '' };
 
 /** 시트를 연 채로 연결이 끊기거나 돌아와도 검색 칸 안내가 바로 바뀌게 한다. */
 function useOnline() {
@@ -25,7 +27,7 @@ function useOnline() {
 type Mode = 'search' | 'file' | 'paste';
 
 const MODES: { mode: Mode; label: string }[] = [
-  { mode: 'search', label: '검색' },
+  { mode: 'search', label: '구글 이미지' },
   { mode: 'file', label: '사진 선택' },
   { mode: 'paste', label: '붙여넣기' },
 ];
@@ -63,7 +65,8 @@ async function readClipboardImage(): Promise<Blob | undefined> {
 }
 
 /**
- * Q1 "사진 넣기" 시트: 위키미디어 검색, 기기 사진 선택, 붙여넣기 세 갈래로 사진 하나를 골라 장소 대표 사진으로 저장한다.
+ * Q1 "사진 넣기" 시트: 구글 이미지 검색(새 탭에서 복사 → 붙여넣기), 기기 사진 선택, 붙여넣기 세 갈래로
+ * 사진 하나를 골라 장소 대표 사진으로 저장한다. 구글 검색은 API가 없어(공식 API는 신규 가입 중단) 브라우저로 연다.
  */
 export function PlacePhotoSheet({
   repo,
@@ -80,8 +83,6 @@ export function PlacePhotoSheet({
 }) {
   const [mode, setMode] = useState<Mode>('search');
   const [term, setTerm] = useState([place.payload.name, regionName].filter(Boolean).join(' '));
-  const [results, setResults] = useState<CommonsPhoto[] | undefined>(undefined);
-  const [chosen, setChosen] = useState<CommonsPhoto | undefined>(undefined);
   const [picked, setPicked] = useState<{ blob: Blob; credit?: PhotoCredit } | undefined>(undefined);
   const [source, setSource] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,7 +94,6 @@ export function PlacePhotoSheet({
   function reset(next: Mode) {
     setMode(next);
     setPicked(undefined);
-    setChosen(undefined);
     setError('');
   }
 
@@ -109,13 +109,8 @@ export function PlacePhotoSheet({
     }
   }
 
-  const search = (words: string) =>
-    run(async () => {
-      setChosen(undefined);
-      setResults(await searchCommons(words));
-    });
-
-  const pickBlob = (blob: Blob, credit?: PhotoCredit) =>
+  // 구글 이미지에서 복사해 온 사진은 출처를 '구글 이미지 검색'으로 남긴다(개인용, 저작권 표시 없음).
+  const pickBlob = (blob: Blob, credit: PhotoCredit | undefined = mode === 'search' ? GOOGLE_CREDIT : undefined) =>
     run(async () => {
       // 저장 전에 미리 열어 보아 이미지가 아닌 것은 여기서 거절한다.
       await preparePhoto(blob);
@@ -134,6 +129,47 @@ export function PlacePhotoSheet({
       await savePlacePhoto(repo, place, photo, credit);
       onSaved();
     });
+
+  const pasteArea = (
+    <section aria-label="붙여넣기">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() =>
+          void run(async () => {
+            const blob = await readClipboardImage().catch(() => undefined);
+            if (blob) {
+              await preparePhoto(blob);
+              setPicked({ blob, credit: mode === 'search' ? GOOGLE_CREDIT : undefined });
+            } else {
+              setPasteHelp(true);
+            }
+          })
+        }
+      >
+        복사한 사진 붙여넣기
+      </button>
+      <div
+        className="paste-target"
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-label="사진 붙여넣는 칸"
+        onPaste={(event) => {
+          event.preventDefault();
+          const item = [...event.clipboardData.items].find((entry) => entry.type.startsWith('image/'));
+          const file = item?.getAsFile();
+          if (file) {
+            void pickBlob(file);
+          } else {
+            setError('붙여 넣은 내용에 사진이 없습니다.');
+          }
+        }}
+      >
+        {pasteHelp ? '이 칸을 길게 눌러 붙여넣기를 고르세요.' : '또는 이 칸을 눌러 붙여 넣으세요.'}
+      </div>
+    </section>
+  );
 
   const preview: Picked | undefined = picked && previewUrl ? { ...picked, previewUrl } : undefined;
 
@@ -155,73 +191,28 @@ export function PlacePhotoSheet({
       </div>
       {mode === 'search' ? (
         online ? (
-          <section aria-label="위키미디어 검색">
+          <section aria-label="구글 이미지 검색">
             <form
               className="photo-search-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                void search(term);
+                window.open(googleImagesUrl(term), '_blank', 'noopener');
               }}
             >
               <label>
                 검색어
                 <input value={term} onChange={(event) => setTerm(event.target.value)} />
               </label>
-              <button type="submit" disabled={busy || !term.trim()}>
-                검색
+              <button type="submit" disabled={!term.trim()}>
+                구글에서 찾기
               </button>
             </form>
-            <p className="muted">위키미디어 공용의 공개 사진을 찾습니다. 저작자·라이선스를 함께 저장합니다.</p>
-            {results && !results.length ? (
-              <div className="muted">
-                <p>찾은 사진이 없습니다. 다른 이름으로 검색해 보세요.</p>
-                {place.payload.aliases.map((alias) => (
-                  <button
-                    key={alias}
-                    type="button"
-                    onClick={() => {
-                      setTerm(alias);
-                      void search(alias);
-                    }}
-                  >
-                    {alias}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {results?.length ? (
-              <ul className="photo-grid">
-                {results.map((photo) => (
-                  <li key={photo.title}>
-                    <button
-                      type="button"
-                      className={chosen?.title === photo.title ? 'selected' : ''}
-                      aria-pressed={chosen?.title === photo.title}
-                      aria-label={`${photo.title} 고르기`}
-                      disabled={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          setChosen(photo);
-                          const blob = await downloadCommonsPhoto(photo);
-                          setPicked({
-                            blob,
-                            credit: {
-                              artist: photo.artist,
-                              license: photo.license,
-                              licenseUrl: photo.licenseUrl,
-                              pageUrl: photo.pageUrl,
-                            },
-                          });
-                        })
-                      }
-                    >
-                      <img src={photo.thumbUrl} alt="" loading="lazy" />
-                      <span className="photo-license">{photo.license}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <ol className="muted photo-steps">
+              <li>구글 이미지가 새 탭으로 열립니다.</li>
+              <li>마음에 드는 사진을 길게 눌러 &lsquo;이미지 복사&rsquo;를 고릅니다.</li>
+              <li>이 탭으로 돌아와 아래 &lsquo;복사한 사진 붙여넣기&rsquo;를 누릅니다.</li>
+            </ol>
+            {pasteArea}
           </section>
         ) : (
           <p className="notice">인터넷 연결이 필요합니다. 사진 선택이나 붙여넣기는 지금도 할 수 있습니다.</p>
@@ -247,46 +238,7 @@ export function PlacePhotoSheet({
           </label>
         </section>
       ) : null}
-      {mode === 'paste' ? (
-        <section aria-label="붙여넣기">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const blob = await readClipboardImage().catch(() => undefined);
-                if (blob) {
-                  await preparePhoto(blob);
-                  setPicked({ blob });
-                } else {
-                  setPasteHelp(true);
-                }
-              })
-            }
-          >
-            복사한 사진 붙여넣기
-          </button>
-          <div
-            className="paste-target"
-            contentEditable
-            suppressContentEditableWarning
-            role="textbox"
-            aria-label="사진 붙여넣는 칸"
-            onPaste={(event) => {
-              event.preventDefault();
-              const item = [...event.clipboardData.items].find((entry) => entry.type.startsWith('image/'));
-              const file = item?.getAsFile();
-              if (file) {
-                void pickBlob(file);
-              } else {
-                setError('붙여 넣은 내용에 사진이 없습니다.');
-              }
-            }}
-          >
-            {pasteHelp ? '이 칸을 길게 눌러 붙여넣기를 고르세요.' : '또는 이 칸을 눌러 붙여 넣으세요.'}
-          </div>
-        </section>
-      ) : null}
+      {mode === 'paste' ? pasteArea : null}
       {preview ? (
         <figure className="photo-preview">
           <img src={preview.previewUrl} alt={`${place.payload.name} 미리보기`} />
