@@ -174,7 +174,8 @@ export function PlacePhotoSheet({
   const preview: Picked | undefined = picked && previewUrl ? { ...picked, previewUrl } : undefined;
 
   return (
-    <Modal title={`사진 넣기 · ${place.payload.name}`} onClose={onClose}>
+    <Modal title="사진 넣기" onClose={onClose}>
+      <p className="photo-place-name">{place.payload.name}</p>
       <div className="segment-control photo-modes" role="tablist" aria-label="사진 넣는 방법">
         {MODES.map((item) => (
           <button
@@ -208,9 +209,8 @@ export function PlacePhotoSheet({
               </button>
             </form>
             <ol className="muted photo-steps">
-              <li>구글 이미지가 새 탭으로 열립니다.</li>
-              <li>마음에 드는 사진을 길게 눌러 &lsquo;이미지 복사&rsquo;를 고릅니다.</li>
-              <li>이 탭으로 돌아와 아래 &lsquo;복사한 사진 붙여넣기&rsquo;를 누릅니다.</li>
+              <li>구글 사진을 길게 눌러 &lsquo;이미지 복사&rsquo;</li>
+              <li>이 탭으로 돌아와 &lsquo;복사한 사진 붙여넣기&rsquo;</li>
             </ol>
             {pasteArea}
           </section>

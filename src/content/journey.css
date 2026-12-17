@@ -1479,6 +1479,25 @@ dialog form details summary {
   aspect-ratio: auto;
   object-fit: contain;
 }
+.photo-place-name {
+  margin: -16px 0 12px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.content-app .segment-control.photo-modes {
+  display: flex;
+  width: 100%;
+  margin-bottom: 16px;
+}
+.content-app .photo-modes button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
 .photo-search-form {
   display: flex;
   gap: 8px;
@@ -1486,37 +1505,22 @@ dialog form details summary {
 }
 .photo-search-form label {
   flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
 }
-.photo-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+.photo-search-form input {
+  width: 100%;
+  min-width: 0;
+}
+.photo-search-form button {
+  flex: none;
+  white-space: nowrap;
+}
+.photo-steps {
   margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-.photo-grid button {
-  display: block;
-  width: 100%;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.photo-grid button.selected {
-  outline: 3px solid var(--primary-bg);
-}
-.photo-grid img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-.photo-license {
-  display: block;
-  padding: 2px 4px;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 .photo-preview img {
   width: 100%;
@@ -1524,7 +1528,7 @@ dialog form details summary {
   object-fit: contain;
 }
 .paste-target {
-  min-height: 88px;
+  min-height: 56px;
   margin-top: 12px;
   padding: 12px;
   border: 1px dashed var(--line-strong);
