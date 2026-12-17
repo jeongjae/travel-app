@@ -107,9 +107,26 @@ export function GuideList({
             hideWhenMissing
           />
         ) : null}
-        <button type="button" onClick={() => onOpen('place', place.entityId)}>
-          {place.payload.name}
-        </button>
+        <div className="guide-place-text">
+          <button type="button" onClick={() => onOpen('place', place.entityId)}>
+            {place.payload.name}
+          </button>
+          {(() => {
+            const visitStatus = placeStatusMap.get(place.entityId);
+            const summaryLine = firstSummaryLine(place.payload.summary);
+            if (!visitStatus && !summaryLine) {
+              return null;
+            }
+            return (
+              <span className="muted guide-place-sub">
+                {visitStatus ? <strong className="guide-place-status">{visitStatus}</strong> : null}
+                {visitStatus && summaryLine ? ' · ' : null}
+                {summaryLine}
+              </span>
+            );
+          })()}
+          {place.payload.gradeLabel ? <span className="journey-label">{place.payload.gradeLabel}</span> : null}
+        </div>
         {!photo && onAddPhoto ? (
           // 장소 이름 단추가 먼저 읽히도록 뒤에 두고, 화면에서는 CSS order로 맨 앞에 보인다.
           <button
@@ -121,21 +138,6 @@ export function GuideList({
             + 사진
           </button>
         ) : null}
-        {(() => {
-          const visitStatus = placeStatusMap.get(place.entityId);
-          const summaryLine = firstSummaryLine(place.payload.summary);
-          if (!visitStatus && !summaryLine) {
-            return null;
-          }
-          return (
-            <span className="muted guide-place-sub">
-              {visitStatus ? <strong className="guide-place-status">{visitStatus}</strong> : null}
-              {visitStatus && summaryLine ? ' · ' : null}
-              {summaryLine}
-            </span>
-          );
-        })()}
-        {place.payload.gradeLabel ? <span className="journey-label">{place.payload.gradeLabel}</span> : null}
       </li>
     );
   };
