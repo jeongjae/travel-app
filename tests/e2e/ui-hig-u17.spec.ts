@@ -96,7 +96,7 @@ test('U17 G5·G6·G9 글꼴·13px 이상·다크 모드 대비·통일 날짜/24
   await expect(page.locator('.day-strip button').first()).toHaveText(/^\d+\/\d+ .$/);
   await expect(page.locator('.day-intro h2')).toContainText(/\d+월 \d+일 \(.\) · 1일차/);
 
-  // G5: 본문 17px(1.0625rem) 기준 및 보조 글 13px 이상, Apple 시스템 폰트 우선
+  // G5: 본문 15px(0.9375rem, 보통 모바일 앱 수준) 기준 및 보조 글 13px 이상, Apple 시스템 폰트 우선
   const typography = await page.evaluate(() => {
     const app = document.querySelector('.content-app')!;
     const appStyle = getComputedStyle(app);
@@ -122,7 +122,7 @@ test('U17 G5·G6·G9 글꼴·13px 이상·다크 모드 대비·통일 날짜/24
     };
   });
   expect(typography.fontFamily).toMatch(/-apple-system|BlinkMacSystemFont|Apple SD Gothic Neo/i);
-  expect(typography.appFontSize).toBeGreaterThanOrEqual(16.5);
+  expect(typography.appFontSize).toBe(15);
   expect(typography.minFontSize).toBeGreaterThanOrEqual(13);
 
   // G6: 다크 모드 대비 4.5:1 이상 및 어두운 배경 적용

@@ -3,7 +3,7 @@
     -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', system-ui,
     sans-serif;
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.4;
   font-synthesis: none;
   font-weight: 400;
   color-scheme: light dark;
@@ -40,14 +40,6 @@
   --shadow-toast: 0 8px 24px #122b2040;
   color: var(--text);
   background: var(--canvas);
-}
-@supports (font: -apple-system-body) {
-  :root {
-    font: -apple-system-body;
-    font-family:
-      -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic',
-      system-ui, sans-serif;
-  }
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -158,26 +150,26 @@ p {
   margin-top: 0;
 }
 h1 {
-  font-size: 1.875rem;
+  font-size: 1.375rem;
   line-height: 1.35;
   letter-spacing: -1px;
   margin-bottom: 12px;
   font-weight: 750;
 }
 h2 {
-  font-size: 1.5625rem;
-  line-height: 1.4;
+  font-size: 1.25rem;
+  line-height: 1.3;
   letter-spacing: -0.7px;
   margin-bottom: 12px;
 }
 h3 {
-  font-size: 1.0625rem;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.35;
   letter-spacing: -0.4px;
   margin-bottom: 8px;
 }
 p {
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 small {
   display: block;
@@ -206,7 +198,7 @@ ol {
 }
 .brand {
   font-weight: 800;
-  font-size: 1.75rem;
+  font-size: 1.375rem;
   letter-spacing: -0.7px;
   text-decoration: none;
   line-height: 1.4;
@@ -286,7 +278,7 @@ ol {
   border-bottom: 3px solid transparent;
   border-radius: 0;
   color: var(--muted-strong);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   background: var(--surface);
 }
@@ -339,8 +331,8 @@ ol {
   max-width: 720px;
 }
 .empty-start h1 {
-  font-size: 2.375rem;
-  line-height: 1.5;
+  font-size: 1.75rem;
+  line-height: 1.3;
 }
 .empty-start > p {
   color: var(--muted);
@@ -488,7 +480,7 @@ dialog::backdrop {
   margin-bottom: 24px;
 }
 .dialog-heading h2 {
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   margin: 0;
 }
 .dialog-heading button {
@@ -569,7 +561,7 @@ form .muted {
     border-bottom: 1px solid var(--line);
   }
   .brand {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
   .trip-list {
     margin-top: 16px;
@@ -621,7 +613,7 @@ form .muted {
     margin-bottom: 14px;
   }
   .trip-header h1 {
-    font-size: 1.625rem;
+    font-size: 1.375rem;
     letter-spacing: -0.8px;
     overflow-wrap: anywhere;
   }
@@ -645,7 +637,7 @@ form .muted {
     margin-bottom: 22px;
   }
   .day-toolbar h2 {
-    font-size: 1.375rem;
+    font-size: 1.1875rem;
   }
   .day-toolbar .button-row {
     align-self: stretch;
@@ -662,7 +654,7 @@ form .muted {
     padding: 56px 0;
   }
   .empty-start h1 {
-    font-size: 1.875rem;
+    font-size: 1.5rem;
   }
   .empty-start .button-row {
     align-items: stretch;
@@ -673,7 +665,7 @@ form .muted {
     flex-direction: column;
   }
   .section-heading h2 {
-    font-size: 1.375rem;
+    font-size: 1.1875rem;
   }
   dialog {
     padding: 22px 18px;

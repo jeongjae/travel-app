@@ -4,8 +4,8 @@
   color: var(--text);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.7;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 .journey-layout {
   min-height: 100svh;
@@ -97,7 +97,7 @@
   border-radius: 999px;
   color: var(--muted);
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .content-app .sidebar-tools {
@@ -254,7 +254,7 @@
   margin: 8px 0;
 }
 .day-intro h2 {
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   line-height: 1.3;
   margin: 0 0 2px;
   letter-spacing: -0.2px;
@@ -262,7 +262,7 @@
 .day-city {
   margin: 0;
   color: var(--green);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -270,13 +270,13 @@
   margin: 0;
   color: var(--text);
   font-size: 0.9375rem;
-  line-height: 1.45;
+  line-height: 1.4;
   word-break: keep-all;
 }
 .day-intro .muted {
   margin: 2px 0 0;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .day-stay {
   display: flex;
@@ -317,7 +317,7 @@
 }
 .action-time {
   white-space: nowrap;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 750;
   line-height: 1.2;
 }
@@ -325,7 +325,7 @@
   margin: 2px 0;
   overflow: hidden;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -333,7 +333,7 @@
   margin-top: 8px;
 }
 .next-action .action-title {
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -407,7 +407,7 @@
   background: transparent;
   text-align: left;
   padding: 0;
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -497,7 +497,7 @@ body:has(.journey-bottomnav) .update-bar {
     padding: 10px 12px;
   }
   .journey-card {
-    padding: 20px;
+    padding: 16px;
   }
 }
 
@@ -560,14 +560,14 @@ body:has(.journey-bottomnav) .update-bar {
   top: 12px;
 }
 .timeline-stop h3 {
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.35;
   margin: 0 0 2px;
 }
 .timeline-stop p {
   margin: 2px 0;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .timeline-stop .timeline-time {
   margin: 0;
@@ -678,7 +678,7 @@ dialog .dialog-footer .footer-actions {
   justify-content: flex-start;
   min-height: 52px;
   padding-inline: 16px;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   text-align: left;
 }
 .more-groups {
@@ -890,7 +890,7 @@ dialog form details summary {
 }
 .timeline-record h3 {
   margin: 2px 0;
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 .timeline-record .timeline-time {
   margin: 0;
@@ -946,7 +946,7 @@ dialog form details summary {
   justify-content: flex-start;
   min-height: 52px;
   padding-inline: 16px;
-  font-size: 1rem;
+  font-size: 0.9375rem;
 }
 .content-app .button-picker.text-button-picker {
   border-color: transparent;
@@ -1213,7 +1213,7 @@ dialog form details summary {
 }
 .prep-group-heading {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1rem;
 }
 .task-check-list {
   display: grid;
