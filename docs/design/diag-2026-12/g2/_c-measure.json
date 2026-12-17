@@ -1,0 +1,218 @@
+{
+  "empty_prep_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 10,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "guide_authoring_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 16,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "custom_guide_list_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 16,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "region_assign_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 22,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "photo_preview_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 23,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      },
+      {
+        "name": "검색",
+        "w": 56,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 선택",
+        "w": 89,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "붙여넣기",
+        "w": 84,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 파일",
+        "w": 26,
+        "h": 44,
+        "tag": "input"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "photo_lightbox_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 1042,
+    "targets": 17,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "photo_offline_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 1128,
+    "targets": 21,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      },
+      {
+        "name": "검색",
+        "w": 56,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 선택",
+        "w": 89,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "붙여넣기",
+        "w": 84,
+        "h": 36,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "ai_prep_record_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 1193,
+    "targets": 14,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}

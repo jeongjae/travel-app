@@ -1,0 +1,45 @@
+{
+  "startBody": "travel-app\n여행 가이드\n첫 여행을 만들어 보세요\n\n새 여행을 만들거나 체험용 여행으로 둘러보세요.\n\n새 여행\nAI로 계획 만들기\n체험용 여행 둘러보기\n백업 파일로 복원\nAI 결과 붙여넣기고급: 여행 파일 가져오기",
+  "startWk": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 7,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "modalWk": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 11,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}
