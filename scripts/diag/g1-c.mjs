@@ -42,8 +42,12 @@ for (const [title, start, end, summary] of acts) {
   }
   await d.getByLabel('활동 제목').fill(title);
   await d.getByLabel('시각 (선택)', { exact: true }).fill(start);
-  if (end) {await d.getByLabel('종료 시각 (선택)').fill(end);}
-  if (summary) {await d.getByLabel('설명 (선택)').fill(summary);}
+  if (end) {
+    await d.getByLabel('종료 시각 (선택)').fill(end);
+  }
+  if (summary) {
+    await d.getByLabel('설명 (선택)').fill(summary);
+  }
   await page.waitForTimeout(300);
   await d.getByRole('button', { name: '계획 저장', exact: true }).click();
   if (
