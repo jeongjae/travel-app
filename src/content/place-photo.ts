@@ -7,7 +7,7 @@ type Asset = Extract<ContentRevision, { kind: 'asset' }>;
 type AssetInput = Omit<Asset, 'commitSeq' | 'recordedAt' | 'actor'>;
 type AssetRef = Place['payload']['assetRefs'][number];
 
-/** 사진 출처. 위키미디어에서 고르면 저작자·라이선스·파일 페이지가, 직접 넣으면 사용자가 적은 출처가 들어간다. */
+/** 사진 출처. 구글 이미지에서 가져오면 "구글 이미지 검색", 직접 넣으면 사용자가 적은 출처가 들어간다. */
 export type PhotoCredit = { artist: string; license: string; licenseUrl: string; pageUrl: string };
 
 export const DIRECT_SOURCE = '직접 넣음';

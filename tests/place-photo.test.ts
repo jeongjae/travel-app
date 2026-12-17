@@ -3,7 +3,7 @@ import { ContentRepository, TravelDB } from '../src/repository';
 import { digestBytes, type ContentRevision, type TripDataset } from '../src/contracts/v2/index';
 import { currentMappings } from '../src/transfer/normalize';
 import { originalBox, thumbnailBox } from '../src/content/photo-resize';
-import { parseCommonsResponse, plainText } from '../src/content/photo-search';
+import { googleImagesUrl } from '../src/content/photo-search';
 import {
   findThumbnail,
   photoCaption,
@@ -15,7 +15,7 @@ import {
 import { command } from '../src/content/ui';
 import { fixtureAssets, pilotTrip } from './fixtures/pilot';
 
-/** Q1 장소 사진: 크기 계산, 위키미디어 응답 해석, SetPlacePhoto 저장. 가상 여행만 사용한다. */
+/** Q1 장소 사진: 크기 계산, 구글 이미지 검색 주소, SetPlacePhoto 저장. 가상 여행만 사용한다. */
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 
 const databases: TravelDB[] = [];
@@ -96,43 +96,13 @@ describe('사진 크기', () => {
   });
 });
 
-describe('위키미디어 응답', () => {
-  const page = (title: string, index: number, meta: Record<string, string>, mime = 'image/jpeg') => ({
-    title,
-    index,
-    imageinfo: [
-      {
-        thumburl: `https://upload.example/${index}.jpg`,
-        descriptionurl: `https://commons.example/${index}`,
-        mime,
-        extmetadata: Object.fromEntries(Object.entries(meta).map(([key, value]) => [key, { value }])),
-      },
-    ],
-  });
-  it('라이선스가 없거나 사용 제한이 있거나 그림이 아닌 파일은 빼고 검색 순서를 지킨다', () => {
-    const photos = parseCommonsResponse({
-      query: {
-        pages: {
-          a: page('File:B.jpg', 2, { LicenseShortName: 'CC0', Artist: '<a href="x">Kim &amp; Lee</a>' }),
-          b: page('File:A.jpg', 1, { LicenseShortName: 'CC BY 4.0', LicenseUrl: 'https://cc.example/by' }),
-          c: page('File:NoLicense.jpg', 3, {}),
-          d: page('File:Restricted.jpg', 4, { LicenseShortName: 'CC BY 4.0', Restrictions: 'trademarked' }),
-          e: page('File:Video.webm', 5, { LicenseShortName: 'CC0' }, 'video/webm'),
-        },
-      },
-    });
-    expect(photos.map((p) => p.title)).toEqual(['File:A.jpg', 'File:B.jpg']);
-    expect(photos[0]).toMatchObject({
-      artist: '저작자 미상',
-      license: 'CC BY 4.0',
-      licenseUrl: 'https://cc.example/by',
-    });
-    expect(photos[1].artist).toBe('Kim & Lee');
-    expect(parseCommonsResponse({})).toEqual([]);
-  });
-  it('HTML 글자를 평문으로 바꾼다', () => {
-    expect(plainText('<span>A&#39;s&nbsp;<b>photo</b></span>')).toBe("A's photo");
-    expect(plainText(undefined)).toBe('');
+describe('구글 이미지 검색 주소', () => {
+  it('검색어만 담아 구글 이미지 결과 페이지를 연다', () => {
+    const url = new URL(googleImagesUrl('  가상 시계탑 삿포로 '));
+    expect(url.origin + url.pathname).toBe('https://www.google.com/search');
+    expect(url.searchParams.get('q')).toBe('가상 시계탑 삿포로');
+    expect(url.searchParams.get('udm')).toBe('2');
+    expect([...url.searchParams.keys()].sort()).toEqual(['q', 'udm']);
   });
 });
 
