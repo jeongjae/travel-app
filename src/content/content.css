@@ -395,13 +395,22 @@ dialog th {
   padding: 0;
   border-top: 1px solid var(--line);
 }
+/* 장소 한 줄: 왼쪽 사진(또는 + 사진) 칸, 오른쪽 이름·요약을 위아래로 쌓는다.
+   이름 길이와 상관없이 요약이 늘 이름 아래에서 시작해 줄이 들쭉날쭉하지 않다. */
 .guide-place-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 6px 0;
+  gap: 12px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
+}
+.guide-place-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .guide-place-row button {
   border: 0;
@@ -410,10 +419,11 @@ dialog th {
   min-height: 44px;
   font-weight: 600;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .guide-place-row .muted {
-  flex: 1 1 14rem;
   font-size: 0.8125rem;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
   .retro-columns {
