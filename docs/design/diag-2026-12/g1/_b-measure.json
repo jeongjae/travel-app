@@ -1,0 +1,44 @@
+{
+  "menu": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 30,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "visit": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 34,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}

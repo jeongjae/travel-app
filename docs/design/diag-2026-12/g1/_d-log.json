@@ -1,0 +1,31 @@
+{
+  "before": 0,
+  "after": 0,
+  "focused": "장소 안내 · 가상 장소 2",
+  "backs": [
+    "‹ 일정"
+  ],
+  "afterBrowserBack": {
+    "url": "about:blank",
+    "text": ""
+  },
+  "placeText": "travel-app\n가상 산책 여행 A\n▾\n체험용\n\n체험용 여행을 열었습니다.\n\n‹ 일정\n가상 장소 2\n⋯\n\n실제 장소가 아닌 가상 표본\n\n이 장소에서 쓸 회화\n+ 사진 넣기\n\n연결된 본문이 없습니다.\n\n오늘\n일정\n가이드\n기록\n더보기",
+  "measure": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 11,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}

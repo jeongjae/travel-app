@@ -1,0 +1,78 @@
+{
+  "today_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 1054,
+    "targets": 27,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "가상 숙박 거점 수정",
+        "w": 44,
+        "h": 36,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "today_m_dark": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 1054,
+    "targets": 27,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "가상 숙박 거점 수정",
+        "w": 44,
+        "h": 36,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "today_pc": {
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "pageHeight": 1054,
+    "targets": 27,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 74,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "가상 숙박 거점 수정",
+        "w": 44,
+        "h": 36,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "offline": {
+    "serviceWorker": true,
+    "result": "travel-app\n가상 산책 여행 A\n▾\n체험용\n\n오프라인 · 저장된 가이드 조회와 현장 기록을 이용할 수 있습니다.\n\n10/31 토\n11/1 일\n11/2 월\n10월 31일 (토) · 1일차 · 가상 지역 1\n\n숙박: 가상 숙박 거점\n수정\n\n가상 1일\n\n숙박 지역 없음\n\n하루 일정\n편집\n⋯\n\n시각 미정\n\n가상 활동 1\n\n방문 기록\n장소\n⋯\n\n↓ \n다음 활동까지\n도보 · 약 10분\n\n⋯\n\n시각 미정\n\n가상 활동 2\n\n방문 기록\n장소\n⋯\n오늘 예약\n\n시각 미정 · 가상 활동 1\n예약 상세 내용을 확인하세요.\n\n오늘 쓸 회화\n+ 활동\n"
+  }
+}
