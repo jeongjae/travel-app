@@ -1,0 +1,23 @@
+[G3-04 existing] "체험용 여행을 열었습니다. ‹ 더보기 백업·복원 백업하기 아직 이 기기에서 백업한 적이 없습니다 백업 파일 만들기 복원하기 백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다. 문제 해결·저장 공간"
+
+[G3-03] tripInfoModalButtons=["닫기","이름 저장"]
+
+[G3-01] {"active":"닫기","buttons":["닫기","먼저 백업하기","취소","삭제"]}
+
+[G3-02] preview="‹ 돌아가기 백업·복원 백업하기 아직 이 기기에서 백업한 적이 없습니다 백업 파일 만들기 복원하기 백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다. 백업 파일을 확인했습니다. 아래 내용이 맞으면 복원하세요. 여행 1개 · 만든 날 10월 19일 12:00 복원하기 취소 문제 해결·저장 공간"
+
+[G3-04 done] ["‹ 더보기\n백업·복원\n백업하기\n\n아직 이 기기에서 백업한 적이 없습니다\n\n백업 파일 만들기\n복원하기\n\n백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.\n\n복원을 마쳤습니다 · 여행 1개. 맨 위 여행 이름을 눌러 여행을 고르세요.\n\n자세히\n문제 해결·저장 공간","복원을 마쳤습니다 · 여행 1개. 맨 위 여행 이름을 눌러 여행을 고르세요."]
+
+[G4-01] {"textareaVisible":true,"saveBtnTop":1120,"vh":844}
+
+[G4-03] {"selectCount":15,"saveBtnTop":2173,"vh":844}
+
+[G2-02] {"toast":{"x":16,"y":718.40625,"width":358,"height":43.59375,"top":718.40625,"right":374,"bottom":762,"left":16},"toastText":"여행 가이드를 저장했습니다."}
+
+[G4-02] orderAfterTimeEdit=["아침 산책","점심 식당","오후 전시"]
+
+[G5-01] axe=[{"id":"aria-allowed-attr","impact":"critical","help":"Elements must only use supported ARIA attributes","nodes":2,"sample":["button[role=\"tab\"][type=\"button\"]:nth-child(1) ::   ARIA attribute is not allowed: aria-pressed=\"false\"","button[role=\"tab\"][type=\"button\"]:nth-child(2) ::   ARIA attribute is not allowed: aria-pressed=\"true\""]}]
+
+[G5-03] expandedRecordCardHeight=647px
+
+[G5-02] ["이 기록에는 연결된 장소 본문이 없습니다."]

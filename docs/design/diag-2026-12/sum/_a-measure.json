@@ -1,0 +1,92 @@
+{
+  "pr6_photo_search_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 901,
+    "targets": 27,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      },
+      {
+        "name": "구글 이미지",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 선택",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "붙여넣기",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "pr6_photo_pick_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 901,
+    "targets": 25,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      },
+      {
+        "name": "구글 이미지",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 선택",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "붙여넣기",
+        "w": 101,
+        "h": 36,
+        "tag": "button"
+      },
+      {
+        "name": "사진 파일",
+        "w": 26,
+        "h": 44,
+        "tag": "input"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}
