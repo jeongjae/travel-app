@@ -82,6 +82,7 @@ import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './
 import { notesForTarget, SavedNotes } from './Notes';
 import { AiResearchPanel, AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
 import { aiApiAvailable } from '../hosting';
+import { hasRecentAiJob } from './ai-job-key';
 import { command, errorText, ErrorText, Modal, timeLabel } from './ui';
 import './content.css';
 import './journey.css';
@@ -160,6 +161,7 @@ export function ContentApp() {
   const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [bookingHighlightId, setBookingHighlightId] = useState('');
+  const [aiLiveOpen, setAiLiveOpen] = useState(false);
   const timelineListRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false),
     [error, setError] = useState(''),
@@ -274,6 +276,11 @@ export function ContentApp() {
     document.addEventListener('visibilitychange', refreshToday);
     return () => document.removeEventListener('visibilitychange', refreshToday);
   }, [header, openedAt]);
+  // 앱에서 바로 조사는 기본 접힘. 이 여행에 이어서 확인할 AI 작업이 있으면 펼친 채로 연다.
+  const aiHelperTripId = tab === '변경안' ? header?.tripId : undefined;
+  useEffect(() => {
+    setAiLiveOpen(aiHelperTripId ? hasRecentAiJob(repo.db.name, aiHelperTripId) : false);
+  }, [aiHelperTripId]);
   const headerName = header?.name;
   useEffect(() => {
     document.title = headerName ? `${tripDisplayName(headerName)} · travel-app` : 'travel-app · 여행 계획과 기록';
@@ -2081,13 +2088,22 @@ export function ContentApp() {
                   />
                 </section>
                 {aiApiAvailable ? (
-                  <section className="ai-helper-block" aria-label="앱에서 바로 조사">
-                    <AiResearchPanel
-                      repo={repo}
-                      header={header}
-                      onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
-                    />
-                  </section>
+                  <details
+                    className="ai-helper-block ai-live-section"
+                    open={aiLiveOpen}
+                    onToggle={(event) => setAiLiveOpen(event.currentTarget.open)}
+                  >
+                    <summary>
+                      앱에서 바로 조사 <span className="muted">AI 서버로 조사 · 하루 사용 한도 안</span>
+                    </summary>
+                    {aiLiveOpen ? (
+                      <AiResearchPanel
+                        repo={repo}
+                        header={header}
+                        onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                      />
+                    ) : null}
+                  </details>
                 ) : null}
               </section>
             ) : null}

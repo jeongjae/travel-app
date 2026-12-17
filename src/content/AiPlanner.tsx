@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { aiJobScopeKey } from './ai-job-key';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { AiV2Job } from '../ai-v2-jobs-core.ts';
 import { jobStatusLabel } from './ai-job-label.ts';
@@ -94,7 +95,7 @@ export default function AiPlanner({
   header: TripDataset['header'];
   onSaved: () => void;
 }) {
-  const scopeKey = `travel-app-ai-v2:${repo.db.name}:${header.tripId}`;
+  const scopeKey = aiJobScopeKey(repo.db.name, header.tripId);
   const [prompt, setPrompt] = useState(''),
     [requestKind, setRequestKind] = useState<AiV2RequestKind>('edit'),
     [fromDate, setFromDate] = useState(header.startDate);

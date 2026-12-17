@@ -5,7 +5,7 @@ import { buildPackage } from '../../src/transfer/package';
 import { digestBytes } from '../../src/contracts/v2';
 import { fixtureAssets } from '../fixtures/pilot';
 import { aiV2Fixture } from '../fixtures/ai-v2';
-import { openMore } from './helpers/nav';
+import { openAiPlanner } from './helpers/nav';
 import {
   addVirtualAuthenticator,
   configureFakeOpenAi,
@@ -74,7 +74,7 @@ test('T-D5 C1: 두 번째 패스키 추가·로그인·삭제 제한, AI 작업 
     buffer: Buffer.from(await packaged.blob.arrayBuffer()),
   });
   await page.getByRole('button', { name: '여행에 추가', exact: true }).click();
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
   await registerPasskeyInApp(page);
 
   // 1. 패스키 관리: 1개뿐이면 삭제할 수 없다.

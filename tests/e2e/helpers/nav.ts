@@ -304,11 +304,21 @@ export async function openNewAiPaste(page: Page) {
   await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
 }
 
-/** 기존 여행 수정용 `더보기 > AI로 일정 고치기 > AI 결과 붙여넣기`를 연다. */
+/** 기존 여행 수정용 `더보기 > AI 도우미 > AI 결과 붙여넣기`를 연다. */
 export async function openUpdateAiPaste(page: Page) {
   await openMore(page, 'AI 도우미');
   await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('붙여 넣은 글')).toBeVisible();
+}
+
+/** 기존 여행 `더보기 > AI 도우미`를 열고 접힌 `앱에서 바로 조사`를 펼친다(AI 서버가 있는 시험용). */
+export async function openAiPlanner(page: Page) {
+  await openMore(page, 'AI 도우미');
+  const section = page.locator('details.ai-live-section');
+  await expect(section).toBeVisible();
+  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await section.locator('summary').first().click();
+  }
 }
 
 /** 1단계의 접힌 `선택: 목적지 가이드 받기` 패널을 펼친다. */

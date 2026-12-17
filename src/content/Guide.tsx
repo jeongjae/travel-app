@@ -356,6 +356,8 @@ export function GuideDetail({
     editActions.push({ label: '기본정보 수정', onSelect: () => setDialog('info') });
   }
   if (!context && owner.kind === 'region') {
+    // Q3-5: 기본 지역('하코다테' 등) 이름을 바로 고치는 길. 같은 기본정보 수정 창을 연다.
+    editActions.push({ label: '이름 바꾸기', onSelect: () => setDialog('info') });
     editActions.push({ label: '지역 가이드 작성', onSelect: () => setDialog('new-guide') });
   }
   if (editableGuide) {

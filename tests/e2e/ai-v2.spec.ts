@@ -4,7 +4,7 @@ import { digestBytes } from '../../src/contracts/v2';
 import { fixtureAssets } from '../fixtures/pilot';
 import { aiV2Fixture } from '../fixtures/ai-v2';
 import type { AiV2Output, AiV2Request } from '../../src/ai-v2-contract';
-import { ensureDayView, openMore, openUnplannedRecord } from './helpers/nav';
+import { ensureDayView, openAiPlanner, openUnplannedRecord } from './helpers/nav';
 import {
   addVirtualAuthenticator,
   configureFakeOpenAi,
@@ -17,7 +17,7 @@ import {
 test.use({ baseURL: e2eWorker.appOrigin });
 
 async function openProposals(page: Page) {
-  await openMore(page, 'AI 도우미');
+  await openAiPlanner(page);
 }
 
 const shotsDirectory = process.env.UI_D01_SHOTS;
