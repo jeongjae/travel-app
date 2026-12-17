@@ -1,0 +1,194 @@
+{
+  "empty_day_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 15,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "add_activity_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 31,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "add_stay_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 32,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "add_leg_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 29,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "reorder_mode_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 24,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "아침 공원 산책 위로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      },
+      {
+        "name": "아침 공원 산책 아래로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      },
+      {
+        "name": "점심 식당 위로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      },
+      {
+        "name": "점심 식당 아래로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      },
+      {
+        "name": "오후 미술관 위로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      },
+      {
+        "name": "오후 미술관 아래로",
+        "w": 40,
+        "h": 40,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "day_info_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 25,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  },
+  "add_day_m": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageHeight": 844,
+    "targets": 25,
+    "small": [
+      {
+        "name": "여행 가이드 열기",
+        "w": 71,
+        "h": 22,
+        "tag": "a"
+      },
+      {
+        "name": "닫기",
+        "w": 62,
+        "h": 28,
+        "tag": "button"
+      }
+    ],
+    "smallInputs": [],
+    "smallText": [],
+    "overflow": false,
+    "axe": []
+  }
+}

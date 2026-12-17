@@ -1,0 +1,24 @@
+===== G1-14 human pace (2.5s gap)
+[
+  {
+    "title": "아침 공원 산책",
+    "hidden": true,
+    "errors": []
+  },
+  {
+    "title": "점심 식당",
+    "hidden": true,
+    "errors": []
+  },
+  {
+    "title": "오후 미술관",
+    "hidden": true,
+    "errors": []
+  }
+]
+
+===== after time edit (15:00->11:00)
+["아침 공원 산책","점심 식당","오후 미술관"]
+
+===== after move up
+["아침 공원 산책","오후 미술관","점심 식당"]
