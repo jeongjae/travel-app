@@ -5,7 +5,7 @@
   font-family:
     -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
   font-size: 0.9375rem;
-  line-height: 1.7;
+  line-height: 1.4;
 }
 .journey-layout {
   min-height: 100svh;
@@ -97,7 +97,7 @@
   border-radius: 999px;
   color: var(--muted);
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .content-app .sidebar-tools {
@@ -270,13 +270,13 @@
   margin: 0;
   color: var(--text);
   font-size: 0.9375rem;
-  line-height: 1.45;
+  line-height: 1.4;
   word-break: keep-all;
 }
 .day-intro .muted {
   margin: 2px 0 0;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .day-stay {
   display: flex;
@@ -325,7 +325,7 @@
   margin: 2px 0;
   overflow: hidden;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -497,7 +497,7 @@ body:has(.journey-bottomnav) .update-bar {
     padding: 10px 12px;
   }
   .journey-card {
-    padding: 20px;
+    padding: 16px;
   }
 }
 
@@ -567,7 +567,7 @@ body:has(.journey-bottomnav) .update-bar {
 .timeline-stop p {
   margin: 2px 0;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .timeline-stop .timeline-time {
   margin: 0;
