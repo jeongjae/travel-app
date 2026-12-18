@@ -154,7 +154,9 @@ test('보관함 저장 → 불러오기 미리보기 → 반영 → 이름 바�
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await openStorage(page);
   await expect(
-    page.getByText('이 공간의 준비 자료 보관함에 1건이 있어, 복원은 새 빈 공간(새 탭)에서 합니다.', { exact: false }),
+    page.getByText('새 빈 공간에서 복원합니다. 이 공간의 준비 자료 보관함에 1건이 있어 새 탭에서 엽니다.', {
+      exact: false,
+    }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);

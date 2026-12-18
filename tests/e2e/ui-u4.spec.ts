@@ -80,7 +80,8 @@ test('R1 · R4 기록 목록: 날짜 머리는 상단 바 바로 아래에 붙�
   const correct = first.getByRole('button', { name: '고치기', exact: true });
   const heightBefore = (await correct.boundingBox())!.height;
   await first.getByLabel('기록 더 보기').click();
-  await expect(first.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
+  await expect(first.getByText('앱에 남긴 시각', { exact: false })).toBeVisible();
+  await expect(first.getByRole('button', { name: '당시 장소 보기', exact: true })).toHaveCount(0);
   expect((await correct.boundingBox())!.height).toBeLessThanOrEqual(heightBefore + 1);
   await shot(page, 'r4-more-open');
 
