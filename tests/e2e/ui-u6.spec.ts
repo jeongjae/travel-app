@@ -118,9 +118,10 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   );
 
   await card.getByRole('button', { name: '방문 기록', exact: true }).click();
-  await expect(card.locator('.record-badge-pill')).toHaveText('방문 10:00');
-  await expect(card.getByRole('button', { name: '방문 기록', exact: true })).toHaveCount(0);
+  // 기록한 활동은 카드에서 넘어가고(U19) 타임라인 행에 배지가 남는다.
+  await expect(card.locator('.action-line')).toHaveText('12:00 ~ 13:00가상 점심');
   await expect(stop(page, '가상 미술관').locator('.record-badge-pill')).toHaveText('방문 10:00');
+  await expect(stop(page, '가상 미술관').getByRole('button', { name: '방문 기록', exact: true })).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // 기록에 종료 시각이 있으면 배지와 기록 카드에 함께 보인다.
@@ -134,7 +135,7 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await mainNav.getByRole('button', { name: '오늘', exact: true }).click();
-  await expect(card.locator('.record-badge-pill')).toHaveText('방문 10:00~11:20');
+  await expect(stop(page, '가상 미술관').locator('.record-badge-pill')).toHaveText('방문 10:00~11:20');
   await openUnplannedRecord(page);
   await page.getByLabel('활동 이름').fill('가상 카페');
   await page.getByLabel('시각 (선택)', { exact: true }).fill('11:30');
