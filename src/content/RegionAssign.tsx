@@ -173,9 +173,14 @@ export function RegionAssign({
         </button>
       </div>
       <ErrorText error={error} />
-      <button type="button" className="primary" disabled={busy || !chosen.length} onClick={() => void save()}>
-        {`장소 ${chosen.length}곳 저장`}
-      </button>
+      <div className="button-row dialog-actions">
+        <button type="button" className="primary" disabled={busy || !chosen.length} onClick={() => void save()}>
+          {`장소 ${chosen.length}곳 저장`}
+        </button>
+        <button type="button" onClick={onClose}>
+          취소
+        </button>
+      </div>
     </Modal>
   );
 }

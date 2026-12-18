@@ -77,7 +77,9 @@ import { Retrospective } from './Retrospective';
 import { retrospectiveDates, UNKNOWN_DATE } from './retro-rules';
 import { ActualEditor, ActualTimeline, type RecordDraft, type RecordEditor } from './Field';
 import { TimeFields } from './TimeFields';
-import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTime } from './quick-time';
+import { AppFeedback } from './AppFeedback';
+import { closeOpenDialog, hasOpenDialog, useBrowserBack } from './browser-back';
+import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTimeOrDevice } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
 import { AiResearchPanel, AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
@@ -156,6 +158,7 @@ function nearestTrip(headers: TripDataset['header'][], hidden: string[]) {
 export function ContentApp() {
   const [renameTarget, setRenameTarget] = useState<TripDataset['header'] | null>(null);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [addDayOpen, setAddDayOpen] = useState(false);
   const [scheduleDayOpen, setScheduleDayOpen] = useState(false);
   const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
@@ -639,6 +642,31 @@ export function ContentApp() {
     returnSpot.current = previous?.spot ?? null;
     window.scrollTo(0, 0);
   }
+  /** 브라우저 뒤로 가기 한 번이 앱 안에서 하는 일: 창 닫기 → 장소 화면에서 이전 → 하루 일정에서 전체 일정 → 더보기 하위 화면에서 더보기 → 오늘. */
+  function browserBack() {
+    if (closeOpenDialog()) {
+      return true;
+    }
+    if (tab === '장소·지역' && target) {
+      goBack();
+      return true;
+    }
+    if (tab === '전체 일정' && scheduleDayOpen) {
+      setScheduleDayOpen(false);
+      window.scrollTo(0, 0);
+      return true;
+    }
+    if (tab !== '더보기' && moreTabs.includes(tab)) {
+      openTab('더보기');
+      return true;
+    }
+    if (tab !== '일정' && header) {
+      openTab('일정');
+      return true;
+    }
+    return false;
+  }
+  useBrowserBack(browserBack, () => hasOpenDialog() || (Boolean(header) && (tab !== '일정' || Boolean(target))));
   async function load(blob: Blob) {
     await action(async () => {
       setPreview(await readPackageFile(blob));
@@ -702,17 +730,14 @@ export function ContentApp() {
   }
   /**
    * `방문 기록` 한 번 누르기: 기기 시계의 지금을 여행 시간대의 현지 시각으로 바로 저장한다.
-   * 시각·메모는 저장 뒤 `정정`으로 고친다. 시간대를 알 수 없거나 저장에 실패하면 기존 폼을 연다.
+   * 여행 시간대가 확인되지 않았으면 기기 시각으로 저장하고 시간대는 미확인으로 남긴다.
+   * 시각·메모는 저장 뒤 `정정`으로 고친다. 저장에 실패하면 기존 폼을 연다.
    */
   async function quickVisit(item: PlanVersion['items'][number]) {
     if (!header || !plan) {
       return;
     }
-    const start = visitNowTime(header);
-    if (!start) {
-      await record('visited', item);
-      return;
-    }
+    const start = visitNowTimeOrDevice(header);
     setError('');
     setBusy(true);
     try {
@@ -734,7 +759,8 @@ export function ContentApp() {
           latest.domainRevision,
         ),
       );
-      setNotice(`${item.title} 방문을 ${clock}에 기록했습니다. 시각·메모는 기록 탭에서 정정할 수 있습니다.`);
+      const clockLabel = 'timeZone' in start ? clock : `기기 시각 ${clock}`;
+      setNotice(`${item.title} 방문을 ${clockLabel}에 기록했습니다. 시각·메모는 기록 탭에서 정정할 수 있습니다.`);
     } catch {
       setBusy(false);
       await record('visited', item);
@@ -1297,9 +1323,11 @@ export function ContentApp() {
                                     </a>
                                   ) : null}
                                   <div className="button-row activity-actions">
-                                    <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
-                                      방문 기록
-                                    </button>
+                                    {dayRecords?.byActivity.get(i.activityId) ? null : (
+                                      <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
+                                        방문 기록
+                                      </button>
+                                    )}
                                     {placeId ? (
                                       <button
                                         aria-label={`장소 안내 · ${placeName}`}
@@ -1616,6 +1644,13 @@ export function ContentApp() {
                     <p className="muted" id="more-last-backup">
                       {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
                     </p>
+                  </section>
+                  <section className="more-list">
+                    <h3>앱 의견</h3>
+                    <button type="button" onClick={() => setFeedbackOpen(true)}>
+                      앱 불편 메모
+                    </button>
+                    <p className="muted">여행 중 불편했던 점을 한 줄씩 남깁니다.</p>
                   </section>
                   <details className="more-advanced">
                     <summary>고급</summary>
@@ -2209,6 +2244,7 @@ export function ContentApp() {
           }}
         />
       ) : null}
+      {feedbackOpen ? <AppFeedback tripName={header?.name} onClose={() => setFeedbackOpen(false)} /> : null}
       {renameTarget ? (
         <TripRenameDialog
           repo={repo}
