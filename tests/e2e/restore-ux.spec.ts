@@ -65,7 +65,7 @@ test('여행이 있는 공간은 복원 파일을 고를 수 없고 이유와 �
   await expect(restored.getByText('이미 여행이 있어', { exact: false })).toHaveCount(0);
   await restored.screenshot({ path: test.info().outputPath('c11-new-empty-space.png') });
   await restoreBackupFile(restored, backupPath, 1);
-  await expect(restored.getByText('맨 위 여행 이름을 눌러 여행을 고르세요.', { exact: false })).toBeVisible();
+  await expect(restored.getByText('복원된 여행이 열렸습니다.', { exact: false })).toBeVisible();
   await restored.getByText('자세히', { exact: true }).click();
   await expect(restored.getByText('복원한 공간: restore-', { exact: false })).toBeVisible();
   await restored.reload();
