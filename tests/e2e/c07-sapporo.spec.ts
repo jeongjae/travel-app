@@ -285,8 +285,10 @@ async function expectRetroContent(page: Page) {
   // 2027-01-01: 12/31 23:30으로 남긴 기록을 정정으로 옮겨 온 최신 정정본이 대표다.
   await retro.getByLabel('회고 날짜').selectOption(NEW_YEAR);
   await expect(retro.getByRole('heading', { name: '카운트다운 산책', level: 4 })).toBeVisible();
-  await expect(retro.getByText(`정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: ${START}`)).toBeVisible();
-  await expect(retro.getByText(`계획일 ${START} · 실제 날짜 ${NEW_YEAR}와 다름`, { exact: false })).toBeVisible();
+  await expect(retro.getByText('정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: 12월 31일 (목)')).toBeVisible();
+  await expect(
+    retro.getByText('계획일 12월 31일 (목) · 실제 날짜 1월 1일 (금)와 다름', { exact: false }),
+  ).toBeVisible();
   await expect(retro.getByText('방문 · 00:30', { exact: true }).first()).toBeVisible();
   await retro.getByText('정정 2회 · 원문 보기').click();
   await expect(retro.getByText('원본 · 카운트다운 산책', { exact: false })).toBeVisible();
@@ -294,7 +296,7 @@ async function expectRetroContent(page: Page) {
 
   // 2026-12-31: 같은 기록의 원문이 여기 남아 있고 옮겨진 날짜를 알려 준다. 12/31에 한 다른 기록은 그대로 남는다.
   await retro.getByLabel('회고 날짜').selectOption(START);
-  await expect(retro.getByText(`정정으로 ${NEW_YEAR}(으)로 옮긴 기록입니다.`, { exact: false })).toBeVisible();
+  await expect(retro.getByText('정정으로 1월 1일 (금)(으)로 옮긴 기록입니다.', { exact: false })).toBeVisible();
   await expect(retro.getByRole('heading', { name: '공항 도착', level: 4 })).toBeVisible();
   await expect(retro.getByText('방문', { exact: false }).first()).toBeVisible();
 }
@@ -521,15 +523,17 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     expect(earlier, options.join(' | ')).toBeTruthy();
     await retro.getByLabel('회고 계획 버전').selectOption({ label: earlier! });
     await expect(
-      retro.getByRole('article', { name: /^과거 계획 [0-9]+$/ }).getByText('시계탑 방문', { exact: false }),
+      retro.getByRole('article', { name: '과거 계획', exact: true }).getByText('시계탑 방문', { exact: false }),
     ).toBeVisible();
-    await expect(retro.getByRole('article', { name: /^현재 계획 [0-9]+$/ }).getByText('시계탑 방문')).toHaveCount(0);
+    await expect(retro.getByRole('article', { name: '현재 계획', exact: true }).getByText('시계탑 방문')).toHaveCount(
+      0,
+    );
     await retro.getByLabel('회고 날짜').selectOption(THIRD);
     await expect(
-      retro.getByRole('article', { name: /^현재 계획 [0-9]+$/ }).getByText('시계탑 방문', { exact: false }),
+      retro.getByRole('article', { name: '현재 계획', exact: true }).getByText('시계탑 방문', { exact: false }),
     ).toBeVisible();
     await expect(
-      retro.getByRole('article', { name: /^현재 계획 [0-9]+$/ }).getByText('변경 이유: 사용자 일정 수정'),
+      retro.getByRole('article', { name: '현재 계획', exact: true }).getByText('변경 이유: 사용자 일정 수정'),
     ).toBeVisible();
     await expect(retro.getByText('근거 없음', { exact: false }).first()).toBeVisible();
   });

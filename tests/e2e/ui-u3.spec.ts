@@ -97,11 +97,11 @@ test('기록 목록: 날짜 머리 아래 시각 순이고 정정 체인은 최�
   await expect(fold.getByText('정정 3/3단계 · 최신 정정본', { exact: false })).toBeVisible();
   await expect(fold.getByRole('button', { name: '고치기', exact: true })).toHaveCount(0);
 
-  // `기록 당시 내용`·`앱에 남긴 시각`은 ⋯ 안에 있다.
+  // 연결 장소가 없는 기록에는 `당시 장소 보기`가 없고 `앱에 남긴 시각`만 ⋯ 안에 있다.
   const more = row(page, '다음 날 시장').locator('details.row-more');
-  await expect(more.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeHidden();
+  await expect(more.getByRole('button', { name: '당시 장소 보기', exact: true })).toHaveCount(0);
   await more.getByLabel('기록 더 보기').click();
-  await expect(more.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
+  await expect(more.getByRole('button', { name: '당시 장소 보기', exact: true })).toHaveCount(0);
   await expect(more.getByText('앱에 남긴 시각', { exact: false })).toBeVisible();
 });
 
@@ -133,7 +133,7 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
   const past = names.slice(1);
   expect(past.length).toBeGreaterThan(0);
   for (const name of past) {
-    expect(name).toMatch(/^\d\d\/\d\d \d\d:\d\d · .+ · 계획 \d+$/);
+    expect(name).toMatch(/^\d\d\/\d\d \d\d:\d\d · .+$/);
     expect(name).not.toMatch(/^과거 계획/);
   }
 
@@ -142,8 +142,8 @@ test('회고: 버전 이름에 저장 시각이 보이고, 추가·제거 배지
   // 계획 3(두 활동이 모두 있음)은 과거 계획 목록에서 위로부터 세 번째(현재 계획 다음의 2번째) 옵션이다.
   const beforeRemoval = await select.locator('option').nth(2).getAttribute('value');
   await select.selectOption(beforeRemoval!);
-  const currentColumn = retro.getByRole('article', { name: /^현재 계획 [0-9]+$/ });
-  const pastColumn = retro.getByRole('article', { name: /^과거 계획 [0-9]+$/ });
+  const currentColumn = retro.getByRole('article', { name: '현재 계획', exact: true });
+  const pastColumn = retro.getByRole('article', { name: '과거 계획', exact: true });
   await expect(currentColumn.locator('li', { hasText: '새로 넣은 활동' }).locator('.retro-badge')).toHaveText('추가');
   await expect(pastColumn.locator('li', { hasText: '지울 활동' }).locator('.retro-badge')).toHaveText('제거');
   // 같은 항목에는 배지가 없다.
@@ -317,6 +317,6 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await card.getByRole('button', { name: '기록 탭에서 보기', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '기록', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '여행 기록', exact: true })).toBeVisible();
   await expect(page.locator('article.record-row', { hasText: '길가의 벤치' })).toBeVisible();
 });

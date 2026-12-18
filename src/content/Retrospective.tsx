@@ -14,9 +14,32 @@ import {
   type ReasonView,
 } from './retro-rules';
 import { HelpNote, timeLabel } from './ui';
+import { formatChipDate, formatLongDate } from './date-format';
 import { planTimeLabel, recordTimeLabel, legModeLabel } from './today-view';
 
 const outcomeLabel = { visited: '방문', skipped: '건너뜀', unplanned: '예정 외 활동' } as const;
+
+function hasLinkedPlace(trip: TripDataset, record: ActualEntry['latest']): boolean {
+  if (record.payload.placeRef?.entityId) {
+    return true;
+  }
+  if (record.payload.planVersionId && record.payload.activityId) {
+    const linked = trip.plans.find((p) => p.planVersionId === record.payload.planVersionId);
+    return Boolean(linked?.items.find((item) => item.activityId === record.payload.activityId)?.placeLinks[0]?.placeId);
+  }
+  return false;
+}
+
+function planLabelOf(trip: TripDataset, planVersionId: string | undefined): string {
+  if (!planVersionId) {
+    return '저장소에 없는 계획 버전';
+  }
+  const found = trip.plans.find((p) => p.planVersionId === planVersionId);
+  if (!found) {
+    return '저장소에 없는 계획 버전';
+  }
+  return planVersionLabel(found, { current: found.planVersionId === trip.header.currentPlanVersionId });
+}
 
 /**
  * 날짜별 회고(읽기 전용). 날짜와 비교할 계획 버전만 고르며 어떤 것도 저장하지 않는다.
@@ -85,7 +108,7 @@ export function Retrospective({
                 .filter((p) => p.planVersionId !== view.currentPlanVersionId)
                 .map((p) => (
                   <option key={p.planVersionId} value={p.planVersionId}>
-                    {planVersionLabel(p, { current: false })} · 계획 {p.number}
+                    {planVersionLabel(p, { current: false })}
                   </option>
                 ))}
             </select>
@@ -125,7 +148,16 @@ export function Retrospective({
               <div className="retro-activity-actual">
                 {entries.length ? (
                   entries.map((entry) => (
-                    <ActualEntryView key={entry.latest.recordId} entry={entry} date={date} onOpenPlace={onOpenPlace} />
+                    <ActualEntryView
+                      key={entry.latest.recordId}
+                      entry={entry}
+                      date={date}
+                      hasPlace={hasLinkedPlace(trip, entry.latest)}
+                      planLabel={
+                        entry.planLink.kind === 'linked' ? planLabelOf(trip, entry.planLink.planVersionId) : ''
+                      }
+                      onOpenPlace={onOpenPlace}
+                    />
                   ))
                 ) : (
                   <p className="muted">기록 없음</p>
@@ -135,7 +167,7 @@ export function Retrospective({
           ))}
         </div>
       )}
-      <ActualSection view={{ ...view, entries: pairing.outside }} onOpenPlace={onOpenPlace} />
+      <ActualSection trip={trip} view={{ ...view, entries: pairing.outside }} onOpenPlace={onOpenPlace} />
       {view.unknownDate ? null : (
         <details className="retro-full-plan" key={view.selectedPlanVersionId} open={view.columns.length > 1}>
           <summary>계획 전체 보기</summary>
@@ -156,6 +188,7 @@ export function Retrospective({
         view.reasons.some((r) => r.source !== 'stored-reason-only' || r.parent || r.dayChange !== 'initial')) ? (
         <ReasonSection
           repo={repo}
+          trip={trip}
           tripId={trip.header.tripId}
           reasons={view.reasons}
           selectedNumber={selected?.number}
@@ -173,7 +206,7 @@ function badgeText(badge: ItemBadge) {
     case 'removed':
       return '제거';
     case 'moved':
-      return `이동 (${badge.otherDate})`;
+      return `이동 (${formatChipDate(badge.otherDate)})`;
     case 'time-changed':
       return '시각 변경';
     case 'content-changed':
@@ -189,19 +222,18 @@ function PlanColumnView({
   onOpenPlanPlace: (placeId: string, contextRefs: RevisionRef[]) => void;
 }) {
   return (
-    <article className="content-row" aria-label={`${column.isCurrent ? '현재 계획' : '과거 계획'} ${column.number}`}>
+    <article className="content-row" aria-label={column.isCurrent ? '현재 계획' : '과거 계획'}>
       <h3 className="retro-column-head">
         {planVersionLabel(column, { current: column.isCurrent })}
-        <span className="muted retro-plan-number">
-          {column.isCurrent ? '' : '과거 계획 · '}계획 {column.number}
-        </span>
+        {column.isCurrent ? null : <span className="muted retro-plan-number">과거 계획</span>}
       </h3>
       {column.isCurrent ? <p className="muted">변경 이유: {column.reason}</p> : null}
       {!column.days.length ? <p>이 계획 버전에는 이 날짜가 없습니다.</p> : null}
       {column.days.map(({ day, items, legs, stays }) => (
         <div key={day.dayId}>
           <h4>
-            {day.date} · {day.title}
+            {formatLongDate(day.date)}
+            {day.title && day.title !== day.date ? ` · ${day.title}` : ''}
           </h4>
           {!items.length ? <p>이 날짜에 계획된 활동이 없습니다.</p> : null}
           <ol>
@@ -240,9 +272,11 @@ function PlanColumnView({
 }
 
 function ActualSection({
+  trip,
   view,
   onOpenPlace,
 }: {
+  trip: TripDataset;
   view: ReturnType<typeof buildRetrospective>;
   onOpenPlace: (record: ActualEntry['latest']) => void;
 }) {
@@ -252,14 +286,21 @@ function ActualSection({
       <h3>{view.unknownDate ? '날짜 미상 실제 기록' : '계획 밖 기록'}</h3>
       {!entries.length ? <p>{view.unknownDate ? '날짜 미상 기록이 없습니다.' : '계획 밖 기록이 없습니다.'}</p> : null}
       {entries.map((entry) => (
-        <ActualEntryView key={entry.latest.recordId} entry={entry} date={view.date} onOpenPlace={onOpenPlace} />
+        <ActualEntryView
+          key={entry.latest.recordId}
+          entry={entry}
+          date={view.date}
+          hasPlace={hasLinkedPlace(trip, entry.latest)}
+          planLabel={entry.planLink.kind === 'linked' ? planLabelOf(trip, entry.planLink.planVersionId) : ''}
+          onOpenPlace={onOpenPlace}
+        />
       ))}
       {movedAway.map(({ entry, movedTo }) => (
         <article className="content-row" key={entry.latest.recordId}>
           <h4>{entry.latest.payload.title}</h4>
           <p>
-            이 날짜로 기록했다가 정정으로 {movedTo === UNKNOWN_DATE ? '날짜 미상' : movedTo}(으)로 옮긴 기록입니다. 이
-            날짜의 원문은 보존되어 있습니다.
+            이 날짜로 기록했다가 정정으로 {movedTo === UNKNOWN_DATE ? '날짜 미상' : formatLongDate(movedTo)}(으)로 옮긴
+            기록입니다. 이 날짜의 원문은 보존되어 있습니다.
           </p>
           <ol>
             {entry.chain.map((record, index) => (
@@ -278,10 +319,14 @@ function ActualSection({
 function ActualEntryView({
   entry,
   date,
+  hasPlace,
+  planLabel,
   onOpenPlace,
 }: {
   entry: ActualEntry;
   date: string;
+  hasPlace: boolean;
+  planLabel: string;
   onOpenPlace: (record: ActualEntry['latest']) => void;
 }) {
   const { latest, chain, planLink, earlierDates } = entry;
@@ -297,21 +342,21 @@ function ActualEntryView({
         <p className="muted">계획 연결 없음 · 당시 계획을 추정하지 않습니다.</p>
       ) : (
         <p className="muted">
-          기록 당시 계획: {planLink.planNumber ? `계획 ${planLink.planNumber}` : '저장소에 없는 계획 버전'}
+          기록 당시 계획: {planLabel}
           {planLink.itemTitle
             ? ` · ${planLink.itemTitle}`
             : planLink.activityId
               ? ' · 해당 항목을 그 계획에서 찾을 수 없음'
               : ''}
-          {planLink.plannedDate ? ` · 계획일 ${planLink.plannedDate}` : ''}
-          {planLink.dateDiffers && date !== UNKNOWN_DATE ? ` · 실제 날짜 ${date}와 다름` : ''}
+          {planLink.plannedDate ? ` · 계획일 ${formatLongDate(planLink.plannedDate)}` : ''}
+          {planLink.dateDiffers && date !== UNKNOWN_DATE ? ` · 실제 날짜 ${formatLongDate(date)}와 다름` : ''}
           {planLink.inCurrentPlan === false ? ' · 현재 계획에서는 제거됨' : ''}
         </p>
       )}
       {earlierDates.length ? (
         <p className="muted">
           정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜:{' '}
-          {earlierDates.map((d) => (d === UNKNOWN_DATE ? '날짜 미상' : d)).join(', ')}
+          {earlierDates.map((d) => (d === UNKNOWN_DATE ? '날짜 미상' : formatLongDate(d))).join(', ')}
         </p>
       ) : null}
       {chain.length > 1 ? (
@@ -328,9 +373,11 @@ function ActualEntryView({
           </ol>
         </details>
       ) : null}
-      <button type="button" onClick={() => onOpenPlace(latest)}>
-        기록 당시 내용
-      </button>
+      {hasPlace ? (
+        <button type="button" onClick={() => onOpenPlace(latest)}>
+          당시 장소 보기
+        </button>
+      ) : null}
     </article>
   );
 }
@@ -348,11 +395,13 @@ const roleText = { selected: '선택한 계획', current: '현재 계획', 'link
 
 function ReasonSection({
   repo,
+  trip,
   tripId,
   reasons,
   onOpenEvidence,
 }: {
   repo: ContentRepository;
+  trip: TripDataset;
   tripId: string;
   reasons: ReasonView[];
   selectedNumber: number | undefined;
@@ -361,62 +410,76 @@ function ReasonSection({
   return (
     <div className="retro-reasons">
       <h3>변경 이유·근거</h3>
-      {reasons.map((reason) => (
-        <article className="content-row" key={reason.planVersionId} aria-label={`계획 ${reason.number} 변경 이유`}>
-          <h4>
-            계획 {reason.number} · {reason.roles.map((role) => roleText[role]).join(' · ')}
-          </h4>
-          <p>저장된 이유: {reason.reason}</p>
-          <HelpNote label="이유 설명">
-            이유는 계획 전체에 대한 것이며, 이 날짜가 바뀌지 않았다면 이 날짜의 원인으로 보지 않습니다.
-          </HelpNote>
-          <p className="muted">
-            {dayChangeText[reason.dayChange]}
-            {reason.dayChange === 'changed' && (reason.changedActivityIds.length || reason.changedDayParts.length)
-              ? ` (${[
-                  reason.changedActivityIds.length ? `활동 ${reason.changedActivityIds.length}건` : '',
-                  ...reason.changedDayParts.map((part) => dayPartText[part]),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')})`
-              : ''}
-          </p>
-          {reason.parent ? <p className="muted">직전 버전: 계획 {reason.parent.number}</p> : null}
-          {reason.source === 'applied-proposal' && reason.proposal ? (
-            <>
-              <p>
-                적용한 변경안(
-                {reason.proposal.origin === 'ai'
-                  ? 'AI 초안'
-                  : reason.proposal.origin === 'user'
-                    ? '직접 작성'
-                    : '가져오기'}
-                ): {reason.proposal.reason}
-              </p>
-              <p className="muted">예약 영향: {reason.proposal.reservationText}</p>
-              {reason.impactOnDate.length ? (
-                <p className="muted">변경안이 영향 대상으로 밝힌 활동이 이 날짜에 있습니다.</p>
-              ) : null}
-              {reason.proposal.evidenceRefs.length ? (
-                <ul>
-                  {reason.proposal.evidenceRefs.map((ref) => (
-                    <EvidenceItem key={ref.entityId} repo={repo} tripId={tripId} refRev={ref} onOpen={onOpenEvidence} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">근거 없음 · 이 변경안에 연결된 근거가 없습니다.</p>
-              )}
-            </>
-          ) : reason.source === 'proposal-missing' ? (
-            <p className="muted">변경안 연결 없음 · 이 계획을 만든 적용 변경안의 기록을 찾을 수 없습니다.</p>
-          ) : (
-            <>
-              <p className="muted">변경안 없음 · 근거 없음</p>
-              <HelpNote label="근거 설명">직접 변경 등으로 저장된 이유만 있고 연결된 변경안이 없습니다.</HelpNote>
-            </>
-          )}
-        </article>
-      ))}
+      {reasons.map((reason) => {
+        const rolesLabel = reason.roles.map((role) => roleText[role]).join(' · ');
+        const versionLabel = planVersionLabel(
+          { number: reason.number, createdAt: reason.createdAt, reason: reason.reason },
+          { current: reason.roles.includes('current') },
+        );
+        const parentLabel = reason.parent ? planLabelOf(trip, reason.parent.planVersionId) : undefined;
+        return (
+          <article className="content-row" key={reason.planVersionId} aria-label={`${rolesLabel} 변경 이유`}>
+            <h4>
+              {rolesLabel} · {versionLabel}
+            </h4>
+            <p>저장된 이유: {reason.reason}</p>
+            <HelpNote label="이유 설명">
+              이유는 계획 전체에 대한 것이며, 이 날짜가 바뀌지 않았다면 이 날짜의 원인으로 보지 않습니다.
+            </HelpNote>
+            <p className="muted">
+              {dayChangeText[reason.dayChange]}
+              {reason.dayChange === 'changed' && (reason.changedActivityIds.length || reason.changedDayParts.length)
+                ? ` (${[
+                    reason.changedActivityIds.length ? `활동 ${reason.changedActivityIds.length}건` : '',
+                    ...reason.changedDayParts.map((part) => dayPartText[part]),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')})`
+                : ''}
+            </p>
+            {parentLabel ? <p className="muted">직전 버전: {parentLabel}</p> : null}
+            {reason.source === 'applied-proposal' && reason.proposal ? (
+              <>
+                <p>
+                  적용한 변경안(
+                  {reason.proposal.origin === 'ai'
+                    ? 'AI 초안'
+                    : reason.proposal.origin === 'user'
+                      ? '직접 작성'
+                      : '가져오기'}
+                  ): {reason.proposal.reason}
+                </p>
+                <p className="muted">예약 영향: {reason.proposal.reservationText}</p>
+                {reason.impactOnDate.length ? (
+                  <p className="muted">변경안이 영향 대상으로 밝힌 활동이 이 날짜에 있습니다.</p>
+                ) : null}
+                {reason.proposal.evidenceRefs.length ? (
+                  <ul>
+                    {reason.proposal.evidenceRefs.map((ref) => (
+                      <EvidenceItem
+                        key={ref.entityId}
+                        repo={repo}
+                        tripId={tripId}
+                        refRev={ref}
+                        onOpen={onOpenEvidence}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">근거 없음 · 이 변경안에 연결된 근거가 없습니다.</p>
+                )}
+              </>
+            ) : reason.source === 'proposal-missing' ? (
+              <p className="muted">변경안 연결 없음 · 이 계획을 만든 적용 변경안의 기록을 찾을 수 없습니다.</p>
+            ) : (
+              <>
+                <p className="muted">변경안 없음 · 근거 없음</p>
+                <HelpNote label="근거 설명">직접 변경 등으로 저장된 이유만 있고 연결된 변경안이 없습니다.</HelpNote>
+              </>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

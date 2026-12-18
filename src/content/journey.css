@@ -1590,3 +1590,6 @@ dialog form details summary {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
+.content-app .record-segment-control button {
+  min-height: 44px;
+}
