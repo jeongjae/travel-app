@@ -80,6 +80,21 @@ const dayTypeLabels: Record<string, string> = {
  * 하루 머리: 날짜는 한 번(제목), 지역·숙박은 그 아래 한 줄. 지금/다음 카드는 여행 중 오늘일 때만 보인다.
  * 카드의 `방문 기록`은 타임라인 카드와 같은 처리(onVisit)를 쓴다. 예약 목록은 타임라인 아래({@link DayBookings})에 둔다.
  */
+/**
+ * 지금·다음 카드가 쓰는 현지 시계. 활동들의 시간대가 하나면 그 시간대,
+ * 어느 활동에도 시간대가 없으면(시간대 미확인 여행) 기기 시간대를 쓴다. 시간대가 둘 이상 섞이면 카드를 보이지 않는다.
+ */
+function dayClock(timed: PlanVersion['items'], now: Temporal.Instant) {
+  const zones = new Set(
+    timed.map((item) => ('timeZone' in item.time.start ? item.time.start.timeZone : undefined)).filter(Boolean),
+  );
+  if (zones.size > 1) {
+    return undefined;
+  }
+  const [zone] = [...zones];
+  return now.toZonedDateTimeISO(zone ?? Temporal.Now.timeZoneId());
+}
+
 export function DayLead({
   day,
   dayNumber,
@@ -125,18 +140,17 @@ export function DayLead({
   const timed = items.filter(
     (item) => item.category !== 'hotel' && ['local', 'instant'].includes(item.time.start.precision),
   );
-  const firstTime = timed[0]?.time.start;
-  const zone = firstTime && 'timeZone' in firstTime ? firstTime.timeZone : undefined;
-  const sameZone = timed.every((item) => 'timeZone' in item.time.start && item.time.start.timeZone === zone);
-  const local = zone && sameZone ? now.toZonedDateTimeISO(zone) : undefined;
+  const local = dayClock(timed, now);
   const isToday = local?.toPlainDate().toString() === day.date;
+  // 끝 시각이 아직 안 지난 활동 가운데 방문·건너뜀 기록이 없는 첫 활동. 기록하면 바로 다음 활동으로 넘어간다.
   const next = isToday
     ? timed.find((item) => {
         const end = item.time.end;
         const boundary = end && (end.precision === 'local' || end.precision === 'instant') ? end : item.time.start;
         return (
           (boundary.precision === 'local' || boundary.precision === 'instant') &&
-          Temporal.PlainDateTime.compare(`${boundary.date}T${boundary.localTime}`, local.toPlainDateTime()) >= 0
+          Temporal.PlainDateTime.compare(`${boundary.date}T${boundary.localTime}`, local.toPlainDateTime()) >= 0 &&
+          !recordOf(item.activityId)
         );
       })
     : undefined;
@@ -197,7 +211,11 @@ export function DayLead({
           </div>
         </section>
       ) : isToday && items.length > 0 ? (
-        <p className="notice">오늘 계획된 시간표의 마지막 시각이 지났습니다. 아래에서 전체 일정을 확인하세요.</p>
+        <p className="notice">
+          {timed.some((item) => recordOf(item.activityId))
+            ? '오늘 남은 활동을 모두 기록했거나 마지막 시각이 지났습니다. 아래에서 전체 일정을 확인하세요.'
+            : '오늘 계획된 시간표의 마지막 시각이 지났습니다. 아래에서 전체 일정을 확인하세요.'}
+        </p>
       ) : null}
       {items.length === 0 ? (
         <div className="empty-day-card">

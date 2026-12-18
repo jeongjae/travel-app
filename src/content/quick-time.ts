@@ -32,6 +32,28 @@ export function visitNowTime(header: TripHeader, clock?: Temporal.Instant): Time
 }
 
 /**
+ * 방문 기록 한 번 누르기(시간대 미확인 여행): 기기 시계의 지금을 기기 시간대의 날짜·분으로 저장한다.
+ * 시간대는 `unknown`으로 남겨 나중에 정정할 수 있게 한다. 여행 시간대가 확인됐으면 그 값을 쓴다.
+ */
+export function visitNowTimeOrDevice(
+  header: TripHeader,
+  clock: Temporal.Instant = Temporal.Now.instant(),
+  deviceZone: string = Temporal.Now.timeZoneId(),
+): TimeSpec {
+  const confirmed = visitNowTime(header, clock);
+  if (confirmed) {
+    return confirmed;
+  }
+  const local = clock.toZonedDateTimeISO(deviceZone);
+  return {
+    precision: 'local',
+    date: local.toPlainDate().toString(),
+    localTime: local.toPlainTime().toString({ smallestUnit: 'minute' }),
+    timeZoneStatus: 'unknown',
+  };
+}
+
+/**
  * 방문 기록 창을 열 때의 시작값. 여행 시간대가 확인됐으면 그 지금 시각,
  * 확인되지 않았으면 보고 있는 날짜(없으면 오늘)와 기기 지금 시각을 채운다.
  */

@@ -88,7 +88,7 @@ test('U16 방문 기록 한 번 저장·시각 기본값·여행 중 백업 알�
     localStorage.setItem(`travel-app:last-backup:${name}`, '2026-10-23T05:30:00.000Z');
   }, review);
 
-  // 시간대 미확인(체험용) 여행: 방문 기록 모달이 열리고 지금 시각이 기본값이며 한 번 누르면 저장된다.
+  // 시간대 미확인(체험용) 여행: 창 없이 기기 시각으로 바로 저장한다(U19).
   await page.getByRole('button', { name: '체험용 여행 둘러보기', exact: true }).click();
   await page.getByRole('button', { name: '가상 산책 여행 A · 3일', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 산책 여행 A', exact: true, level: 1 })).toBeVisible();
@@ -99,16 +99,12 @@ test('U16 방문 기록 한 번 저장·시각 기본값·여행 중 백업 알�
   const stop = page.locator('article.timeline-stop').first();
   const title = await stop.locator('h3').innerText();
   await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: `방문 기록 · ${title}`, exact: true })).toBeVisible();
-  await expect(dialog.getByLabel('실행 결과')).toHaveValue('visited');
-  await expect(dialog.getByLabel('실행 결과').locator('option')).toHaveText(['방문', '건너뜀']);
-  await expect(dialog.getByLabel('시각 (선택)', { exact: true })).toHaveValue('14:30');
-  await expect(dialog.getByLabel('종료 시각 (선택)', { exact: true })).toHaveValue('');
-  // T3: 시작 시각이 채워져 있으므로 안내 문구가 숨겨진다.
-  await expect(dialog.getByText('종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.')).toHaveCount(0);
-  await dialog.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('status').filter({ hasText: `${title} 방문을 기기 시각 14:30에 기록했습니다.` }),
+  ).toBeVisible();
+  // 기록한 활동에는 방문 기록 단추가 다시 나오지 않는다.
+  await expect(stop.getByRole('button', { name: '방문 기록', exact: true })).toHaveCount(0);
 
   // 시간대가 확인된 여행에서는 기존 U6 한 번 누르기 바로 저장도 그대로 동작한다.
   await page.goto(`/?workspace=content&review=${review}-confirmed`);
