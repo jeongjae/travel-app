@@ -78,6 +78,7 @@ test('파일 선택도 같은 미리보기 수치를 낸다', async ({ page }) =
     .locator('input[type="file"]')
     .setInputFiles({ name: 'plan.md', mimeType: 'text/markdown', buffer: Buffer.from(T1, 'utf8') });
   await expect(page.getByTestId('preview-counts')).toHaveText('활동 32개 · 숙소 1곳');
+  await page.getByRole('button', { name: '붙여넣은 글 고치기', exact: true }).click();
   await expect(page.getByLabel('붙여 넣은 글')).toHaveValue(T1);
 });
 
@@ -102,6 +103,7 @@ test('오류로 빠지는 표는 줄 번호와 이유를 보여 주고 확인해
   await expect(saveButton).toBeDisabled();
   await page.getByLabel('위 표는 빼고 나머지만 저장하는 것을 확인했습니다').check();
   await expect(saveButton).toBeEnabled();
+  await page.getByRole('button', { name: '붙여넣은 글 고치기', exact: true }).click();
   await page.getByLabel('붙여 넣은 글').fill(`${broken}
 `);
   await expect(saveButton).toHaveCount(0);

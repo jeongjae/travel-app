@@ -160,7 +160,7 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
   return (
     <section aria-label="장소 단계">
       <h3>장소 단계 · 후보 {candidates.length}개</h3>
-      <p className="muted">고른 장소만 만들어 활동에 연결합니다. 고르지 않은 장소는 남지 않고 이름은 메모에 둡니다.</p>
+      <p className="muted">고른 것만 만들어 연결하고, 나머지는 메모에 남깁니다.</p>
       {existingLines && (existingLines.nameIgnored > 0 || existingLines.unknown > 0) ? (
         <p className="muted" data-testid="place-existing-lines">
           {existingLines.nameIgnored > 0
@@ -169,7 +169,18 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
           {existingLines.unknown > 0 ? `이 여행에 없는 ID ${existingLines.unknown}줄은 받지 않습니다.` : ''}
         </p>
       ) : null}
-      <ul>
+      {newRegions.length ? (
+        <label className="check-row place-stage-regions">
+          <input
+            type="checkbox"
+            checked={makeRegions}
+            disabled={busy}
+            onChange={(event) => setMakeRegions(event.target.checked)}
+          />
+          새 지역으로 만들기: {newRegions.join(', ')}
+        </label>
+      ) : null}
+      <ul className="place-stage-list">
         {candidates.map((candidate) => (
           <li key={candidate.name}>
             <strong>{candidate.name}</strong>
@@ -193,23 +204,12 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
           </li>
         ))}
       </ul>
-      {newRegions.length ? (
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={makeRegions}
-            disabled={busy}
-            onChange={(event) => setMakeRegions(event.target.checked)}
-          />
-          새 지역으로 만들기: {newRegions.join(', ')}
-        </label>
-      ) : null}
       {progress ? (
         <p role="status" data-testid="place-progress">
           {progress}
         </p>
       ) : null}
-      <div className="button-row prep-actions">
+      <div className="button-row prep-actions place-stage-actions">
         <button type="button" className="primary" disabled={busy || total === 0} onClick={() => void approve()}>
           {`장소 ${creates.length}개 만들기${links.length > 0 ? ` · 연결 ${links.length}개` : ''}`}
         </button>

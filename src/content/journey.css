@@ -1567,3 +1567,26 @@ dialog form details summary {
   height: 100%;
   object-fit: cover;
 }
+.plan-paste-source-bar {
+  margin-bottom: 10px;
+}
+.plan-paste-save-bar,
+.place-stage-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface);
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.place-stage-regions {
+  margin: 8px 0 10px;
+}
+.place-stage-list {
+  padding-left: 0;
+  list-style: none;
+}
+.place-stage-list > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}

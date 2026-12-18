@@ -158,6 +158,7 @@ export function PlanPastePanel({
   onCreatedChange,
 }: PlanPastePanelProps) {
   const [text, setText] = useState('');
+  const [editingSource, setEditingSource] = useState(false);
   const [preview, setPreview] = useState<PlanPreview | null>(null);
   const [confirmedDropped, setConfirmedDropped] = useState(false);
   const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
@@ -200,6 +201,7 @@ export function PlanPastePanel({
 
   function showPreview(source: string) {
     setPreview(buildPlanPreview(source, existing));
+    setEditingSource(false);
     setStage(null);
     setEdited(null);
     setConfirmedDropped(false);
@@ -211,6 +213,7 @@ export function PlanPastePanel({
   /** 원문을 고치면 이전 미리보기와 확인란은 무효다. */
   function changeText(value: string) {
     setText(value);
+    setEditingSource(true);
     setPreview(null);
     setStage(null);
     setEdited(null);
@@ -280,17 +283,18 @@ export function PlanPastePanel({
   }
 
   const saveable = preview ? canSavePreview(preview, confirmedDropped, confirmedDuplicate) : false;
+  const collapsedSource =
+    Boolean(preview) && !editingSource && (preview?.state === 'ready' || preview?.state === 'update');
   if (created) {
     return (
       <>
         <p role="status" data-testid="new-trip-created">
-          여행을 만들었습니다. 장소 이름은 지금 활동 메모의 [장소: 이름]에 남아 있습니다. 아래에서 장소를 만들고 연결할
-          수 있고, 건너뛰면 메모에 그대로 남습니다.
+          여행을 만들었습니다. 고른 것만 장소로 만들고, 안 고른 이름은 메모에 남깁니다.
         </p>
         <PlaceFlow
           repo={repo}
           tripId={created.tripId}
-          intro="새 여행의 장소 후보입니다. 장소 표와 일정의 장소 칸에서 모았습니다."
+          intro="일정과 장소 표에서 모은 후보입니다."
           source={(loaded) => collectPlaceCandidates(created.file, { places: loaded.places, regions: loaded.regions })}
           onFinish={(text) => onSaved(created.tripId, `${created.resultText}. ${text}`)}
         />
@@ -304,50 +308,60 @@ export function PlanPastePanel({
   }
   return (
     <>
-      <p className="muted">
-        챗봇이 정리해 준 여행 계획의 코드 블록을 복사해 붙여 넣으세요. 이 화면은 서버에 아무것도 보내지 않습니다.
-      </p>
-      <div className="button-row prep-actions">
-        <button type="button" onClick={() => void readClipboard()} disabled={busy}>
-          클립보드에서 붙여넣기
-        </button>
-        <label className="file-picker">
-          파일 선택 (.md·.txt)
-          <input
-            type="file"
-            accept=".md,.txt,text/markdown,text/plain"
-            disabled={busy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) {
-                void readFile(file);
-              }
-            }}
-          />
-        </label>
-      </div>
-      {hint ? <p role="status">{hint}</p> : null}
-      <label>
-        붙여 넣은 글
-        <textarea
-          rows={8}
-          value={text}
-          disabled={busy}
-          onChange={(event) => changeText(event.target.value)}
-          placeholder="여기에 길게 눌러 붙여 넣기"
-        />
-      </label>
-      <div className="button-row prep-actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || text.trim() === ''}
-          onClick={() => showPreview(text)}
-        >
-          미리보기
-        </button>
-      </div>
+      {collapsedSource ? (
+        <div className="button-row prep-actions plan-paste-source-bar">
+          <button type="button" disabled={busy} onClick={() => setEditingSource(true)}>
+            붙여넣은 글 고치기
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="muted">
+            챗봇이 정리해 준 여행 계획의 코드 블록을 복사해 붙여 넣으세요. 이 화면은 서버에 아무것도 보내지 않습니다.
+          </p>
+          <div className="button-row prep-actions">
+            <button type="button" onClick={() => void readClipboard()} disabled={busy}>
+              클립보드에서 붙여넣기
+            </button>
+            <label className="file-picker">
+              파일 선택 (.md·.txt)
+              <input
+                type="file"
+                accept=".md,.txt,text/markdown,text/plain"
+                disabled={busy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) {
+                    void readFile(file);
+                  }
+                }}
+              />
+            </label>
+          </div>
+          {hint ? <p role="status">{hint}</p> : null}
+          <label>
+            붙여 넣은 글
+            <textarea
+              rows={8}
+              value={text}
+              disabled={busy}
+              onChange={(event) => changeText(event.target.value)}
+              placeholder="여기에 길게 눌러 붙여 넣기"
+            />
+          </label>
+          <div className="button-row prep-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || text.trim() === ''}
+              onClick={() => showPreview(text)}
+            >
+              미리보기
+            </button>
+          </div>
+        </>
+      )}
       <div className="paste-compare">
         {preview ? (
           <section aria-label="해석 결과" aria-live="polite">
@@ -440,7 +454,7 @@ export function PlanPastePanel({
               </label>
             ) : null}
             {preview.state === 'ready' ? (
-              <div className="button-row prep-actions">
+              <div className="button-row prep-actions plan-paste-save-bar">
                 <button type="button" className="primary" disabled={busy || !saveable} onClick={() => void save()}>
                   새 여행으로 저장
                 </button>
