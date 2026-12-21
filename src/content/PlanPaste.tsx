@@ -289,7 +289,7 @@ export function PlanPastePanel({
     return (
       <>
         <p role="status" data-testid="new-trip-created">
-          여행을 만들었습니다. 고른 것만 장소로 만들고, 안 고른 이름은 메모에 남깁니다.
+          여행을 만들었습니다. 이어서 장소를 고릅니다.
         </p>
         <PlaceFlow
           repo={repo}

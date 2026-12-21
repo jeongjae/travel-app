@@ -1267,7 +1267,7 @@ dialog form details summary {
 }
 .content-app .ai-step-nav button {
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 6px 4px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -1275,6 +1275,8 @@ dialog form details summary {
   line-height: 1.25;
   text-align: center;
   white-space: normal;
+  /* 좁은 화면에서 줄을 바꿔야 하면 단어 중간이 아니라 번호 뒤에서 바꾼다. */
+  word-break: keep-all;
 }
 .content-app .ai-step-nav button[aria-current='step'] {
   border-color: var(--green);
@@ -1563,6 +1565,9 @@ dialog form details summary {
   color: var(--green);
   cursor: pointer;
 }
+.file-button-link {
+  text-decoration: none;
+}
 .file-button input {
   position: absolute;
   width: 1px;
@@ -1595,6 +1600,8 @@ dialog form details summary {
   background: var(--surface);
   padding: 10px 0 4px;
   border-top: 1px solid var(--line);
+  /* 대화상자 아래 여백만큼 바탕을 늘려, 고정 단추 밑으로 목록이 비치지 않게 한다. */
+  box-shadow: 0 24px 0 0 var(--surface);
 }
 .place-stage-regions {
   margin: 8px 0 10px;

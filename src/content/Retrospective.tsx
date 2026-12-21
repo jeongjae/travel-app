@@ -30,6 +30,22 @@ function hasLinkedPlace(trip: TripDataset, record: ActualEntry['latest']): boole
   return false;
 }
 
+/** 과거 계획 선택지. 같은 분·같은 이유로 저장한 버전이 겹치면 몇 번째 저장인지 붙여 구별한다. */
+function pastPlanOptions(trip: TripDataset, currentPlanVersionId: string) {
+  const options = trip.plans
+    .toSorted((a, b) => b.number - a.number)
+    .filter((p) => p.planVersionId !== currentPlanVersionId)
+    .map((plan) => ({ plan, label: planVersionLabel(plan, { current: false }) }));
+  const counts = new Map<string, number>();
+  for (const { label } of options) {
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return options.map(({ plan, label }) => ({
+    plan,
+    label: (counts.get(label) ?? 0) > 1 ? `${label} · ${plan.number}번째 저장` : label,
+  }));
+}
+
 function planLabelOf(trip: TripDataset, planVersionId: string | undefined): string {
   if (!planVersionId) {
     return '저장소에 없는 계획 버전';
@@ -103,14 +119,11 @@ export function Retrospective({
                   { current: true },
                 )}
               </option>
-              {trip.plans
-                .toSorted((a, b) => b.number - a.number)
-                .filter((p) => p.planVersionId !== view.currentPlanVersionId)
-                .map((p) => (
-                  <option key={p.planVersionId} value={p.planVersionId}>
-                    {planVersionLabel(p, { current: false })}
-                  </option>
-                ))}
+              {pastPlanOptions(trip, view.currentPlanVersionId).map(({ plan, label }) => (
+                <option key={plan.planVersionId} value={plan.planVersionId}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         ) : null}

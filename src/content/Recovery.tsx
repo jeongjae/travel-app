@@ -185,7 +185,7 @@ export default function Recovery({
     setRestoredTrips(backup.trips);
     setStatus(
       backup.trips > 1
-        ? `복원을 마쳤습니다 · 여행 ${backup.trips}개. 첫 번째 여행이 열렸고, 맨 위 여행 이름을 눌러 다른 여행으로 바꿀 수 있습니다.`
+        ? `복원을 마쳤습니다 · 여행 ${backup.trips}개. 날짜가 가장 가까운 여행이 열렸고, 맨 위 여행 이름을 눌러 다른 여행으로 바꿀 수 있습니다.`
         : `복원을 마쳤습니다 · 여행 ${backup.trips}개. 복원된 여행이 열렸습니다.`,
     );
   }
@@ -250,7 +250,7 @@ export default function Recovery({
         ) : null}
         {url ? (
           <p>
-            <a className="file-button" style={{ textDecoration: 'none' }} href={url} download={filename}>
+            <a className="file-button file-button-link" href={url} download={filename}>
               파일이 저장되지 않았으면 여기를 누르세요
             </a>
           </p>

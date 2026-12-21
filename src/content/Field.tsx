@@ -481,6 +481,11 @@ function ActualRowView({
                   </p>
                   {record.payload.note ? <p>{record.payload.note}</p> : null}
                   <CorrectionTrail link={links.get(record.recordId)} />
+                  {placeDiffers(record, latest) ? (
+                    <button type="button" onClick={() => onContext(record)}>
+                      이 단계 장소 보기
+                    </button>
+                  ) : null}
                 </li>
               );
             })}
@@ -489,6 +494,18 @@ function ActualRowView({
       ) : null}
     </article>
   );
+}
+
+/** 정정으로 장소나 연결 활동이 바뀐 앞 단계에만 그 단계의 장소 보기를 남긴다. 같으면 최신 기록의 ⋯와 겹친다. */
+function placeDiffers(record: ActualRow, latest: ActualRow): boolean {
+  if (record.recordId === latest.recordId) {
+    return false;
+  }
+  const place = record.payload.placeRef?.entityId;
+  if (place && place !== latest.payload.placeRef?.entityId) {
+    return true;
+  }
+  return Boolean(record.payload.activityId && record.payload.activityId !== latest.payload.activityId);
 }
 
 /** 정정 체인에서 이 기록의 위치와 보존 상태를 한 줄로 요약한다. */

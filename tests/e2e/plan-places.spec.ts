@@ -73,8 +73,9 @@ test('새 여행: 여행 저장 → 장소 단계 승인 → 연결 승인 → �
   await page.goto('/?workspace=content');
   await pastePlan(page, PLAN);
   await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
-  await expect(page.getByTestId('new-trip-created')).toContainText('메모');
+  await expect(page.getByTestId('new-trip-created')).toContainText('여행을 만들었습니다');
   const stage = page.getByRole('region', { name: '장소 단계' });
+  await expect(stage).toContainText('나머지는 메모에 남깁니다');
   await expect(stage).toContainText('후보 3개');
   await expect(stage).toContainText('종류 식사');
   await expect(stage).toContainText('영업시간 11:00-20:00');

@@ -2012,7 +2012,7 @@ export function ContentApp() {
             {tab === '실제 기록' ? (
               <section className="record-page">
                 <div className="section-head-row">
-                  <h2>{retroOpen ? '회고' : '여행 기록'}</h2>
+                  <h2>여행 기록</h2>
                   <div className="section-head-actions">
                     <div className="segment-control record-segment-control" role="tablist" aria-label="기록 보기 전환">
                       <button type="button" role="tab" aria-selected={!retroOpen} onClick={() => setRetroOpen(false)}>
