@@ -1473,6 +1473,22 @@ dialog form details summary {
   gap: 8px;
   margin-top: 6px;
 }
+.place-photo-confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.place-photo-confirm p {
+  margin: 0 0 8px;
+}
+.feedback-list {
+  margin: 0 0 12px;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  user-select: text;
+}
 .place-photo-full img {
   width: 100%;
   height: auto;
@@ -1495,6 +1511,7 @@ dialog form details summary {
 .content-app .photo-modes button {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 44px;
   padding: 4px 6px;
   white-space: nowrap;
 }

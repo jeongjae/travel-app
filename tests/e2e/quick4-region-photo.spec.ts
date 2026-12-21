@@ -107,6 +107,7 @@ test('장소 사진: 파일로 넣으면 본문에 사진, 목록에 썸네일�
     .first()
     .click();
   await page.getByRole('button', { name: '사진 빼기', exact: true }).click();
+  await page.getByRole('group', { name: '사진 빼기 확인' }).getByRole('button', { name: '빼기', exact: true }).click();
   await expect(page.getByRole('button', { name: '+ 사진 넣기', exact: true })).toBeVisible();
 });
 
