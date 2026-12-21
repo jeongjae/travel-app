@@ -57,7 +57,7 @@ test('백업하면 더보기와 백업·복원에 오늘 날짜가 보이고 다
   await page.goto(space('u5-a'));
   await createTrip(page, '가상 백업 여행');
   let more = await openMorePage(page);
-  await expect(more.getByRole('heading', { level: 3 })).toHaveText(['여행 준비', '계획', '데이터']);
+  await expect(more.getByRole('heading', { level: 3 })).toHaveText(['여행 준비', '계획', '데이터', '앱 의견']);
   await expect(more.getByText(NEVER)).toBeVisible();
 
   await openStorage(page);

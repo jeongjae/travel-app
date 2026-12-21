@@ -265,9 +265,14 @@ export function PlacePhotoSheet({
       ) : null}
       {busy ? <p role="status">사진을 처리하는 중입니다.</p> : null}
       <ErrorText error={error} />
-      <button type="button" className="primary" disabled={busy || !preview} onClick={() => void save()}>
-        이 사진 쓰기
-      </button>
+      <div className="button-row dialog-actions">
+        <button type="button" className="primary" disabled={busy || !preview} onClick={() => void save()}>
+          이 사진 쓰기
+        </button>
+        <button type="button" onClick={onClose}>
+          취소
+        </button>
+      </div>
     </Modal>
   );
 }

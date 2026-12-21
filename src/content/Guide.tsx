@@ -208,6 +208,8 @@ function PlacePhotoFrame({
 }) {
   const [full, setFull] = useState(false);
   const [error, setError] = useState('');
+  // 사진 빼기는 한 번 더 확인한다(여행 중 한 손 오터치 방지).
+  const [confirmRemove, setConfirmRemove] = useState(false);
   if (!photo) {
     return onAdd ? (
       <figure className="place-photo">
@@ -241,18 +243,34 @@ function PlacePhotoFrame({
           <button type="button" onClick={onAdd}>
             사진 바꾸기
           </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              setError('');
-              removePlaceHero(repo, place)
-                .then(onRemoved)
-                .catch((e) => setError(errorText(e)));
-            }}
-          >
-            사진 빼기
-          </button>
+          {confirmRemove ? null : (
+            <button type="button" onClick={() => setConfirmRemove(true)}>
+              사진 빼기
+            </button>
+          )}
+        </div>
+      ) : null}
+      {onAdd && confirmRemove ? (
+        <div className="place-photo-confirm" role="group" aria-label="사진 빼기 확인">
+          <p>이 사진을 장소에서 뺄까요?</p>
+          <div className="button-row">
+            <button type="button" onClick={() => setConfirmRemove(false)}>
+              취소
+            </button>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                setError('');
+                setConfirmRemove(false);
+                removePlaceHero(repo, place)
+                  .then(onRemoved)
+                  .catch((e) => setError(errorText(e)));
+              }}
+            >
+              빼기
+            </button>
+          </div>
         </div>
       ) : null}
       <ErrorText error={error} />
