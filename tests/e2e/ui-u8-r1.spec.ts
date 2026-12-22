@@ -41,10 +41,24 @@ async function start(page: Page, review: string) {
   await page.goto(`/?workspace=content&review=${review}-${test.info().project.name}`);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');

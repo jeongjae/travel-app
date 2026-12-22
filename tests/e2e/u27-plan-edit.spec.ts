@@ -8,6 +8,7 @@ async function createTrip(page: Page, name: string) {
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const direct = dialog.getByRole('button', { name: /^직접 만들기/ });
+  await expect(direct.or(dialog.getByLabel('여행 이름')).first()).toBeVisible();
   if (await direct.count()) {
     await direct.click();
   }

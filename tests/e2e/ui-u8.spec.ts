@@ -17,10 +17,6 @@ async function shot(page: Page, name: string) {
 
 async function createTrip(page: Page) {
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
   await page.getByLabel('여행 이름').fill('가상 U8 여행');
   await page.getByLabel('시작 날짜').fill('2031-05-01');
   await page.getByLabel('종료 날짜').fill('2031-05-03');
@@ -92,6 +88,7 @@ test('U8 시작 화면: 새 여행이 주 단추이고 가져오기·복원은 �
 
   await start.getByRole('button', { name: '백업 파일로 복원', exact: true }).click();
   await expect(page.getByLabel('백업 파일 고르기')).toBeVisible();
+  await expect(page.locator('section.backup-card h3')).toHaveText(['복원하기', '백업하기']);
 });
 
 test('U8 여행 목록: 상단 여행 목록 시트와 더보기 > 데이터(백업·복원)', async ({ page }) => {
@@ -115,6 +112,7 @@ test('U8 여행 목록: 상단 여행 목록 시트와 더보기 > 데이터(백
   await expect(library).toBeHidden();
   await expect(page.getByRole('heading', { name: '백업·복원', exact: true, level: 2 })).toBeVisible();
   // 여행이 있는 공간의 복원 제한은 그대로다.
+  await expect(page.locator('section.backup-card h3')).toHaveText(['백업하기', '복원하기']);
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);
 });
 

@@ -38,10 +38,24 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
   await expect(page).toHaveTitle(/travel|여행/i);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('가상 U7 회고 여행');
   await page.getByLabel('시작 날짜').fill(first);
   await page.getByLabel('종료 날짜').fill('2032-01-02');

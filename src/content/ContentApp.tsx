@@ -1017,12 +1017,7 @@ export function ContentApp() {
             <h1>첫 여행을 만들어 보세요</h1>
             <p>새 여행을 만들거나 체험용 여행으로 둘러보세요.</p>
             <div className="button-row start-buttons">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => setNewTripChoice(true)}
-                disabled={meta?.mode !== 'v2'}
-              >
+              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
                 새 여행
               </button>
               <button
