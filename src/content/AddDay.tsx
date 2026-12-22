@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { PlanVersion, TripDataset } from '../contracts/v2';
 import { PREPEND_DAY_BLOCKED, shiftDate } from '../plan-day';
-import { formatDateRange } from './date-format';
-import { command, errorText, ErrorText, Modal } from './ui';
+import { formatDateRange, formatLongDate } from './date-format';
+import { planErrorText, runFreshChangePlan } from './plan-save';
+import { ErrorText, Modal } from './ui';
 
 type Position = 'start' | 'end';
 
@@ -36,21 +37,13 @@ export function AddDayDialog({
     setBusy(true);
     setError('');
     try {
-      await repo.execute(
-        command(
-          header.tripId,
-          'ChangePlan',
-          {
-            currentPlanVersionId: plan.planVersionId,
-            operations: [{ type: 'add-day', position, dayId }],
-            reason: position === 'end' ? '사용자 날짜 더하기: 뒤에 하루' : '사용자 날짜 더하기: 앞에 하루',
-          },
-          header.domainRevision,
-        ),
-      );
+      await runFreshChangePlan(repo, header.tripId, () => ({
+        operations: [{ type: 'add-day', position, dayId }],
+        reason: position === 'end' ? '사용자 날짜 더하기: 뒤에 하루' : '사용자 날짜 더하기: 앞에 하루',
+      }));
       onSaved(dayId);
     } catch (err) {
-      setError(errorText(err));
+      setError(planErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -71,7 +64,7 @@ export function AddDayDialog({
             checked={position === 'end'}
             onChange={() => setPosition('end')}
           />
-          뒤에 하루 더하기 (새 종료일 {newEnd})
+          뒤에 하루 더하기 (새 종료일 {formatLongDate(newEnd)})
         </label>
         <label>
           <input
@@ -81,7 +74,7 @@ export function AddDayDialog({
             disabled={startBlocked}
             onChange={() => setPosition('start')}
           />
-          앞에 하루 더하기 (새 시작일 {newStart})
+          앞에 하루 더하기 (새 시작일 {formatLongDate(newStart)})
         </label>
         {startBlocked ? <p className="muted">{PREPEND_DAY_BLOCKED}</p> : null}
         <ErrorText error={error} />

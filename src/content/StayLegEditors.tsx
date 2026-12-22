@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { ContentRevision, PlanVersion, TimeSpec, TripDataset } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
 import { dayRegionsFromStays, isProblem, stayRange } from '../plan/manual-stays';
-import { command, ErrorText, Modal, errorText } from './ui';
+import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, runFreshChangePlan } from './plan-save';
+import { ErrorText, Modal } from './ui';
 import { confirmedZone } from './quick-time';
 import { regionDisplayName } from './display-names';
 
@@ -76,8 +77,7 @@ export function StayEditor({
     [reason, setReason] = useState(stay ? '사용자 숙박 수정' : '사용자 숙박 추가'),
     [removing, setRemoving] = useState(false),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [expected] = useState(header.domainRevision);
+    [busy, setBusy] = useState(false);
   const candidate = useMemo<Stay>(
     () => ({
       tripId: header.tripId,
@@ -106,23 +106,21 @@ export function StayEditor({
     return preview.map((entry) => entry.result).find(isProblem)?.problem;
   })();
 
-  async function save(operation: unknown, message: string) {
+  async function save(buildOperation: (planVersionId: string) => unknown, message: string) {
     if (busy) {
       return;
     }
     setBusy(true);
     try {
-      await repo.execute(
-        command(
-          header.tripId,
-          'ChangePlan',
-          { currentPlanVersionId: plan.planVersionId, operations: [operation], reason: reason.trim() || message },
-          expected,
-        ),
-      );
+      await runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
+        if (stay && !latestPlan.stays.some((s) => s.stayId === stay.stayId)) {
+          throw new Error(FRIENDLY_CONFLICT_MESSAGE);
+        }
+        return { operations: [buildOperation(latestPlan.planVersionId)], reason: reason.trim() || message };
+      });
       onSaved(message);
     } catch (err) {
-      setError(errorText(err));
+      setError(planErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -135,7 +133,10 @@ export function StayEditor({
         onSubmit={(e) => {
           e.preventDefault();
           if (removing) {
-            void save({ type: 'remove-stay', stayId: stay!.stayId }, '숙박을 제거해 새 계획 버전을 저장했습니다.');
+            void save(
+              () => ({ type: 'remove-stay', stayId: stay!.stayId }),
+              '숙박을 제거해 새 계획 버전을 저장했습니다.',
+            );
             return;
           }
           if (!baseText.trim()) {
@@ -143,7 +144,10 @@ export function StayEditor({
             return;
           }
           void save(
-            { type: 'upsert-stay', stay: { ...candidate, stayId: stay?.stayId ?? crypto.randomUUID() } },
+            (planVersionId) => ({
+              type: 'upsert-stay',
+              stay: { ...candidate, planVersionId, stayId: stay?.stayId ?? crypto.randomUUID() },
+            }),
             '숙박을 저장해 새 계획 버전을 만들었습니다.',
           );
         }}
@@ -267,27 +271,24 @@ export function LegEditor({
     [reason, setReason] = useState(leg ? '사용자 이동 수정' : '사용자 이동 추가'),
     [removing, setRemoving] = useState(false),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [expected] = useState(header.domainRevision);
+    [busy, setBusy] = useState(false);
   const title = (activityId: string) => items.find((item) => item.activityId === activityId)?.title ?? activityId;
 
-  async function save(operation: unknown, message: string) {
+  async function save(buildOperation: (planVersionId: string) => unknown, message: string) {
     if (busy) {
       return;
     }
     setBusy(true);
     try {
-      await repo.execute(
-        command(
-          header.tripId,
-          'ChangePlan',
-          { currentPlanVersionId: plan.planVersionId, operations: [operation], reason: reason.trim() || message },
-          expected,
-        ),
-      );
+      await runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
+        if (leg && !latestPlan.legs.some((l) => l.legId === leg.legId)) {
+          throw new Error(FRIENDLY_CONFLICT_MESSAGE);
+        }
+        return { operations: [buildOperation(latestPlan.planVersionId)], reason: reason.trim() || message };
+      });
       onSaved(message);
     } catch (err) {
-      setError(errorText(err));
+      setError(planErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -300,7 +301,7 @@ export function LegEditor({
         onSubmit={(e) => {
           e.preventDefault();
           if (removing) {
-            void save({ type: 'remove-leg', legId: leg!.legId }, '이동을 제거해 새 계획 버전을 저장했습니다.');
+            void save(() => ({ type: 'remove-leg', legId: leg!.legId }), '이동을 제거해 새 계획 버전을 저장했습니다.');
             return;
           }
           if (!from || !to || from === to) {
@@ -312,11 +313,11 @@ export function LegEditor({
             return;
           }
           void save(
-            {
+            (planVersionId) => ({
               type: 'upsert-leg',
               leg: {
                 tripId: header.tripId,
-                planVersionId: plan.planVersionId,
+                planVersionId,
                 legId: leg?.legId ?? crypto.randomUUID(),
                 dayId,
                 fromActivityId: from,
@@ -329,7 +330,7 @@ export function LegEditor({
                 ...(leg?.geometryAssetId ? { geometryAssetId: leg.geometryAssetId } : {}),
                 ...(leg?.mapTargetId ? { mapTargetId: leg.mapTargetId } : {}),
               },
-            },
+            }),
             '이동을 저장해 새 계획 버전을 만들었습니다.',
           );
         }}
@@ -378,10 +379,13 @@ export function LegEditor({
             </label>
           </>
         )}
-        <label>
-          변경 이유
-          <input value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
+        <details>
+          <summary>자세히</summary>
+          <label>
+            변경 이유
+            <input value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+        </details>
         <ErrorText error={error} />
         <div className="button-row form-actions">
           <button className="primary" disabled={busy}>

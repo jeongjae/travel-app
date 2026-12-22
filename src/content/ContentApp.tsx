@@ -22,6 +22,7 @@ import { markReturnSpot, restoreReturnSpot, type ReturnSpot } from './return-spo
 import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
+import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { browserStorage, clearDraft } from '../guide-import/draft';
@@ -512,7 +513,7 @@ export function ContentApp() {
       await fn();
       setNotice(message);
     } catch (e) {
-      setError(errorText(e));
+      setError(planErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -521,28 +522,23 @@ export function ContentApp() {
     if (!plan || !header || !orderDraft) {
       return;
     }
-    const targetOrders = dayItems.map((i) => i.order);
-    const operations = orderDraft.flatMap((item, idx) => {
-      const nextOrder = targetOrders[idx];
-      return nextOrder !== undefined && item.order !== nextOrder
-        ? [{ type: 'upsert-item' as const, item: { ...item, order: nextOrder } }]
-        : [];
-    });
-    if (!operations.length) {
-      setOrderDraft(null);
-      setDragIndex(null);
-      return;
-    }
+    const draft = orderDraft;
     await action(
       () =>
-        repo.execute(
-          command(
-            header.tripId,
-            'ChangePlan',
-            { currentPlanVersionId: plan.planVersionId, operations, reason: '사용자가 일정 순서 변경' },
-            header.domainRevision,
-          ),
-        ),
+        runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
+          const latestDayItems = latestPlan.items
+            .filter((i) => i.dayId === activeDay?.dayId)
+            .toSorted((a, b) => a.order - b.order);
+          const targetOrders = latestDayItems.map((i) => i.order);
+          const operations = draft.flatMap((item, idx) => {
+            const current = latestDayItems.find((i) => i.activityId === item.activityId);
+            const nextOrder = targetOrders[idx];
+            return current && nextOrder !== undefined && current.order !== nextOrder
+              ? [{ type: 'upsert-item' as const, item: { ...current, order: nextOrder } }]
+              : [];
+          });
+          return operations.length ? { operations, reason: '사용자가 일정 순서 변경' } : null;
+        }),
       '일정 순서를 바꿨습니다.',
     );
     setOrderDraft(null);
@@ -563,27 +559,29 @@ export function ContentApp() {
     setDragIndex(to);
   }
   async function moveItem(item: PlanVersion['items'][number], offset: -1 | 1) {
-    const neighbor = dayItems[dayItems.findIndex((i) => i.activityId === item.activityId) + offset];
-    if (!plan || !header || !neighbor) {
+    if (!plan || !header) {
       return;
     }
     await action(
       () =>
-        repo.execute(
-          command(
-            header.tripId,
-            'ChangePlan',
-            {
-              currentPlanVersionId: plan.planVersionId,
-              operations: [
-                { type: 'upsert-item', item: { ...item, order: neighbor.order } },
-                { type: 'upsert-item', item: { ...neighbor, order: item.order } },
-              ],
-              reason: '사용자가 일정 순서 변경',
-            },
-            header.domainRevision,
-          ),
-        ),
+        runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
+          const latestDayItems = latestPlan.items
+            .filter((i) => i.dayId === item.dayId)
+            .toSorted((a, b) => a.order - b.order);
+          const currentIndex = latestDayItems.findIndex((i) => i.activityId === item.activityId);
+          const latestItem = latestDayItems[currentIndex];
+          const neighbor = latestDayItems[currentIndex + offset];
+          if (!latestItem || !neighbor) {
+            return null;
+          }
+          return {
+            operations: [
+              { type: 'upsert-item', item: { ...latestItem, order: neighbor.order } },
+              { type: 'upsert-item', item: { ...neighbor, order: latestItem.order } },
+            ],
+            reason: '사용자가 일정 순서 변경',
+          };
+        }),
       '일정 순서를 바꿨습니다.',
     );
   }
@@ -593,17 +591,13 @@ export function ContentApp() {
       return;
     }
     await action(() =>
-      repo.execute(
-        command(
-          header.tripId,
-          'ChangePlan',
-          {
-            currentPlanVersionId: plan.planVersionId,
-            operations: [{ type: 'remove-item', activityId: item.activityId }],
-            reason: '사용자가 활동을 일정에서 제거',
-          },
-          header.domainRevision,
-        ),
+      runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) =>
+        latestPlan.items.some((i) => i.activityId === item.activityId)
+          ? {
+              operations: [{ type: 'remove-item', activityId: item.activityId }],
+              reason: '사용자가 활동을 일정에서 제거',
+            }
+          : null,
       ),
     );
   }
@@ -1318,7 +1312,7 @@ export function ContentApp() {
                                   ))}
                                   {i.optional ? <p className="muted">선택 활동</p> : null}
                                   {i.officialUrl ? (
-                                    <a href={i.officialUrl} target="_blank" rel="noreferrer">
+                                    <a className="official-link" href={i.officialUrl} target="_blank" rel="noreferrer">
                                       공식 안내
                                     </a>
                                   ) : null}
@@ -2797,6 +2791,7 @@ function PlanEditor({
     [menuText, setMenuText] = useState(item?.menuText ?? ''),
     [reservationText, setReservationText] = useState(item?.reservationText ?? ''),
     [optional, setOptional] = useState(item?.optional ?? false),
+    [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const categoryOptions = activityCategoryOptions(item?.category);
   const dayDate = editor.plan.days.find((d) => d.dayId === day)?.date ?? '';
@@ -2822,60 +2817,74 @@ function PlanEditor({
     return endTimeSpec(start, endClock, dayDate, spansMidnight);
   }
   async function save(spansMidnight: boolean) {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
       const start = alignedStart();
       const end = endSpec(start, spansMidnight);
-      const base: PlanVersion['items'][number] = item ?? {
-        tripId: editor.header.tripId,
-        planVersionId: editor.plan.planVersionId,
-        activityId: crypto.randomUUID(),
-        dayId: day,
-        order: Math.max(-1, ...editor.plan.items.filter((i) => i.dayId === day).map((i) => i.order)) + 1,
-        title,
-        category: DEFAULT_ACTIVITY_CATEGORY,
-        time: { start },
-        summary: '',
-        optional: false,
-        placeLinks: [],
-        bookingIds: [],
-        taskRefs: [],
-        executionMarkers: [],
-        sourceFlags: [],
-      };
-      const originalLinks = item?.placeLinks ?? [];
-      // 첫 장소 링크만 이 화면에서 바꾼다. 나머지 연결은 그대로 둔다.
-      const placeLinks = placeId
-        ? [{ placeId, relation: originalLinks[0]?.relation ?? ('visit' as const) }, ...originalLinks.slice(1)]
-        : originalLinks.slice(1);
-      const next = applyActivityDetails(
-        { ...base, dayId: day, title, time: { start, ...(end ? { end } : {}) }, placeLinks },
-        { category, summary, menuText, reservationText, optional },
-      );
-      // 공식 사이트 주소(CL-26): 비우면 필드를 지운다. 형식 검사는 저장 명령의 스키마가 한다.
-      const url = officialUrl.trim();
-      if (url) {
-        next.officialUrl = url;
-      } else {
-        delete next.officialUrl;
-      }
-      if (item && item.dayId !== day) {
-        next.order = Math.max(-1, ...editor.plan.items.filter((i) => i.dayId === day).map((i) => i.order)) + 1;
-      }
-      await repo.execute(
-        command(
-          editor.header.tripId,
-          'ChangePlan',
+      const createdId = crypto.randomUUID();
+      await runFreshChangePlan(repo, editor.header.tripId, (latest, latestPlan) => {
+        const latestItem = item ? latestPlan.items.find((i) => i.activityId === item.activityId) : undefined;
+        if (item && !latestItem) {
+          throw new Error(FRIENDLY_CONFLICT_MESSAGE);
+        }
+        const base: PlanVersion['items'][number] = latestItem ?? {
+          tripId: editor.header.tripId,
+          planVersionId: latestPlan.planVersionId,
+          activityId: createdId,
+          dayId: day,
+          order: Math.max(-1, ...latestPlan.items.filter((i) => i.dayId === day).map((i) => i.order)) + 1,
+          title,
+          category: DEFAULT_ACTIVITY_CATEGORY,
+          time: { start },
+          summary: '',
+          optional: false,
+          placeLinks: [],
+          bookingIds: [],
+          taskRefs: [],
+          executionMarkers: [],
+          sourceFlags: [],
+        };
+        const originalLinks = latestItem?.placeLinks ?? [];
+        // 첫 장소 링크만 이 화면에서 바꾼다. 나머지 연결은 그대로 둔다.
+        const placeLinks = placeId
+          ? [{ placeId, relation: originalLinks[0]?.relation ?? ('visit' as const) }, ...originalLinks.slice(1)]
+          : originalLinks.slice(1);
+        const next = applyActivityDetails(
           {
-            currentPlanVersionId: editor.plan.planVersionId,
-            operations: [{ type: 'upsert-item', item: next }],
-            reason: reason.trim() || '사용자 일정 수정',
+            ...base,
+            planVersionId: latestPlan.planVersionId,
+            dayId: day,
+            title,
+            time: { start, ...(end ? { end } : {}) },
+            placeLinks,
           },
-          editor.header.domainRevision,
-        ),
-      );
+          { category, summary, menuText, reservationText, optional },
+        );
+        // 공식 사이트 주소(CL-26): 비우면 필드를 지운다. 형식 검사는 저장 명령의 스키마가 한다.
+        const url = officialUrl.trim();
+        if (url) {
+          next.officialUrl = url;
+        } else {
+          delete next.officialUrl;
+        }
+        if (latestItem && latestItem.dayId !== day) {
+          next.order = Math.max(-1, ...latestPlan.items.filter((i) => i.dayId === day).map((i) => i.order)) + 1;
+        }
+        const operations =
+          latestItem && latestItem.dayId === day
+            ? reorderEditedActivity(next, latest.header, latestPlan)
+            : [{ type: 'upsert-item' as const, item: next }];
+        return { operations, reason: reason.trim() || '사용자 일정 수정' };
+      });
       onSaved();
     } catch (err) {
-      setError(errorText(err));
+      setError(planErrorText(err));
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -3015,7 +3024,9 @@ function PlanEditor({
         ) : null}
         <ErrorText error={error} />
         <div className="form-actions">
-          <button className="primary">계획 저장</button>
+          <button className="primary" disabled={busy}>
+            계획 저장
+          </button>
         </div>
       </form>
     </Modal>

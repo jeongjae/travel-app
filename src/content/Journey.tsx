@@ -325,7 +325,7 @@ export function ScheduleOverview({
                   {day.cityText || day.title}
                 </button>
               </h3>
-              <p>{day.title}</p>
+              {day.cityText && day.title && day.title !== day.cityText ? <p>{day.title}</p> : null}
               {regionName && (day.regionIds.length || plan.legs.some((leg) => leg.dayId === day.dayId)) ? (
                 <p className="muted">
                   {[

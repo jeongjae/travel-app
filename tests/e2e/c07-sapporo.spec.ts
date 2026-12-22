@@ -209,6 +209,7 @@ async function addLeg(page: Page, date: string, from: string, to: string, mode: 
   await page.getByLabel('도착 활동').selectOption({ label: to });
   await page.getByLabel('이동 수단').fill(mode);
   await page.getByLabel('소요 시간 (선택)').fill(duration);
+  await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
   await page.getByLabel('변경 이유').fill(why);
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();

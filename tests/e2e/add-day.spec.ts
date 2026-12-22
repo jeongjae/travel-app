@@ -67,8 +67,8 @@ test('뒤에 하루 더하면 새 날짜로 옮겨 가고, 새 날짜에 넣은 
   await newTrip(page);
   await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('뒤에 하루 더하기 (새 종료일 2032-05-03)')).toBeChecked();
-  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)')).toBeEnabled();
+  await expect(dialog.getByLabel('뒤에 하루 더하기 (새 종료일 5월 3일 (월))')).toBeChecked();
+  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 4월 30일 (금))')).toBeEnabled();
   await capture(page, 'dialog');
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -94,7 +94,7 @@ test('앞에 하루 더하면 기존 날짜가 2일차부터 보인다', async (
   await newTrip(page);
   await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)').check();
+  await dialog.getByLabel('앞에 하루 더하기 (새 시작일 4월 30일 (금))').check();
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expectPeriod(page, '4월 30일 ~ 5월 2일');
@@ -118,7 +118,7 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
   await expect(dialog).toBeHidden();
 
   await dayMenu(page, '날짜 더하기');
-  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2032-04-30)')).toBeDisabled();
+  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 4월 30일 (금))')).toBeDisabled();
   await expect(dialog.getByText('방문 기록이나 메모가 있는 여행은 앞에 날짜를 더할 수 없습니다.')).toBeVisible();
   await capture(page, 'start-disabled');
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
@@ -138,9 +138,9 @@ test('준비물만 체크한 여행은 앞에 하루 더할 수 있다', async (
 
   await dayMenu(page, '날짜 더하기');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 2026-10-30)')).toBeEnabled();
+  await expect(dialog.getByLabel('앞에 하루 더하기 (새 시작일 10월 30일 (금))')).toBeEnabled();
   await capture(page, 'task-only');
-  await dialog.getByLabel('앞에 하루 더하기 (새 시작일 2026-10-30)').check();
+  await dialog.getByLabel('앞에 하루 더하기 (새 시작일 10월 30일 (금))').check();
   await dialog.getByRole('button', { name: '날짜 더하기 저장', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(strip(page).locator('button')).toHaveCount(4);
