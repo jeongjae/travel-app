@@ -162,7 +162,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await ensureDayView(page);
     await dayMenu(page, '활동 추가');
     await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
-    await expect(page.getByText('시간대: Asia/Tokyo (여행 기본)')).toBeVisible();
+    await expect(page.getByText('시간대: 도쿄 시각 (여행 기본)')).toBeVisible();
     await page.getByRole('button', { name: '닫기', exact: true }).click();
   });
 

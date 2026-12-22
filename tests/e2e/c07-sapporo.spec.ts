@@ -117,13 +117,20 @@ async function captureU1(page: Page) {
 async function setLocalTime(page: Page, date: string, time: string) {
   const dateField = page.getByLabel('날짜', { exact: true });
   if (await dateField.count()) {
+    if (!(await dateField.isVisible())) {
+      await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+    }
     await dateField.fill(date);
   }
   await page.getByLabel('시각 (선택)', { exact: true }).fill(time);
 }
 /** 날짜만 확인: 시각 칸을 비운다. */
 async function setDateOnly(page: Page, date: string) {
-  await page.getByLabel('날짜', { exact: true }).fill(date);
+  const dateField = page.getByLabel('날짜', { exact: true });
+  if (!(await dateField.isVisible())) {
+    await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+  }
+  await dateField.fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill('');
 }
 

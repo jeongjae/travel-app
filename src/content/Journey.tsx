@@ -95,6 +95,31 @@ function dayClock(timed: PlanVersion['items'], now: Temporal.Instant) {
   return now.toZonedDateTimeISO(zone ?? Temporal.Now.timeZoneId());
 }
 
+/** 지금·다음 카드에 올릴 활동을 고른다. 오늘이 아니거나 시간대가 섞였거나 이미 기록된 활동이면 건너뛴다. */
+export function nextDayActivity(
+  items: PlanVersion['items'],
+  dayDate: string,
+  recordOf: (activityId: string) => ActualRecord | undefined,
+  now: Temporal.Instant = Temporal.Now.instant(),
+): PlanVersion['items'][number] | undefined {
+  const timed = items.filter(
+    (item) => item.category !== 'hotel' && ['local', 'instant'].includes(item.time.start.precision),
+  );
+  const local = dayClock(timed, now);
+  if (local?.toPlainDate().toString() !== dayDate) {
+    return undefined;
+  }
+  return timed.find((item) => {
+    const end = item.time.end;
+    const boundary = end && (end.precision === 'local' || end.precision === 'instant') ? end : item.time.start;
+    return (
+      (boundary.precision === 'local' || boundary.precision === 'instant') &&
+      Temporal.PlainDateTime.compare(`${boundary.date}T${boundary.localTime}`, local.toPlainDateTime()) >= 0 &&
+      !recordOf(item.activityId)
+    );
+  });
+}
+
 export function DayLead({
   day,
   dayNumber,
@@ -143,17 +168,7 @@ export function DayLead({
   const local = dayClock(timed, now);
   const isToday = local?.toPlainDate().toString() === day.date;
   // 끝 시각이 아직 안 지난 활동 가운데 방문·건너뜀 기록이 없는 첫 활동. 기록하면 바로 다음 활동으로 넘어간다.
-  const next = isToday
-    ? timed.find((item) => {
-        const end = item.time.end;
-        const boundary = end && (end.precision === 'local' || end.precision === 'instant') ? end : item.time.start;
-        return (
-          (boundary.precision === 'local' || boundary.precision === 'instant') &&
-          Temporal.PlainDateTime.compare(`${boundary.date}T${boundary.localTime}`, local.toPlainDateTime()) >= 0 &&
-          !recordOf(item.activityId)
-        );
-      })
-    : undefined;
+  const next = nextDayActivity(items, day.date, recordOf, now);
   const nextRecord = next ? recordOf(next.activityId) : undefined;
   const inboundLeg = next ? legs.find((leg) => leg.toActivityId === next.activityId) : undefined;
   const nextSummary = next?.summary?.trim().split('\n')[0];

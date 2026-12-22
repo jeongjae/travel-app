@@ -59,7 +59,16 @@ import { blocksPrependDay } from '../plan-day';
 import { LegEditor, StayEditor, type LegEditorState, type StayEditorState } from './StayLegEditors';
 import { DayDetails, DayPhotos } from './DayDetails';
 import { ActionMenu } from './ActionMenu';
-import { DayBookings, DayLead, DayStrip, JourneyIcon, journeyTabs, MapLink, ScheduleOverview } from './Journey';
+import {
+  DayBookings,
+  DayLead,
+  DayStrip,
+  JourneyIcon,
+  journeyTabs,
+  MapLink,
+  nextDayActivity,
+  ScheduleOverview,
+} from './Journey';
 import {
   clockLabel,
   daysUntilDate,
@@ -1256,194 +1265,241 @@ export function ContentApp() {
                         ))
                       ) : (
                         <>
-                          {dayItems.map((i) => {
-                            const placeId = i.placeLinks[0]?.placeId;
-                            const placeName =
-                              catalog.find(
-                                (c): c is Extract<ContentRevision, { kind: 'place' }> =>
-                                  c.kind === 'place' && c.entityId === placeId,
-                              )?.payload.name ?? placeId;
-                            return (
-                              <Fragment key={i.activityId}>
-                                {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
-                                <article className="content-row timeline-stop">
-                                  <p className="timeline-time" title={timeLabel(i.time.start)}>
-                                    {planTimeLabel(i.time)}
-                                  </p>
-                                  {(() => {
-                                    const category = visibleActivityCategory(i.category);
-                                    return category ? <p className="muted activity-category">{category}</p> : null;
-                                  })()}
-                                  <h3>{i.title}</h3>
-                                  {(() => {
-                                    const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
-                                    const visitId = i.placeLinks.find((link) => link.relation === 'visit')?.placeId;
-                                    const photoLabel =
-                                      activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
-                                    return photo ? (
-                                      <figure className="activity-photo">
-                                        <AssetImage
-                                          repo={repo}
-                                          tripId={header.tripId}
-                                          assetId={
-                                            context ? photo.assetId : (thumbnails.get(photo.assetId) ?? photo.assetId)
-                                          }
-                                          context={context}
-                                          alt={photoLabel}
-                                          className="activity-thumb"
-                                          hideWhenMissing
-                                        />
-                                        <figcaption>{photoLabel}</figcaption>
-                                      </figure>
-                                    ) : null;
-                                  })()}
-                                  <RecordBadge
-                                    record={dayRecords?.byActivity.get(i.activityId)}
-                                    planDate={activeDay.date}
-                                  />
-                                  <p>{i.summary}</p>
-                                  {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
-                                  {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
-                                  {i.executionNote ? <p>{i.executionNote}</p> : null}
-                                  {i.executionMarkers.map((marker, index) => (
-                                    <p key={index} className="muted">
-                                      {marker.label} · {marker.detail}
+                          {(() => {
+                            const nextId =
+                              !showBackToSchedule && !historical
+                                ? nextDayActivity(dayItems, activeDay.date, (id) => dayRecords?.byActivity.get(id))
+                                    ?.activityId
+                                : undefined;
+                            return dayItems.map((i) => {
+                              const placeId = i.placeLinks[0]?.placeId;
+                              const targetPlace = placeId
+                                ? activePlaces.find((p) => p.entityId === placeId)
+                                : undefined;
+                              const placeName =
+                                catalog.find(
+                                  (c): c is Extract<ContentRevision, { kind: 'place' }> =>
+                                    c.kind === 'place' && c.entityId === placeId,
+                                )?.payload.name ?? placeId;
+                              const hasPlacePhoto = Boolean(
+                                targetPlace?.payload.assetRefs.find((asset) => asset.role === 'hero') ??
+                                targetPlace?.payload.assetRefs[0],
+                              );
+                              const photoActionLabel = hasPlacePhoto ? '장소 사진 바꾸기' : '장소 사진 넣기';
+                              const isCurrentCard = i.activityId === nextId;
+                              const menuActions = [
+                                { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
+                                ...(showBackToSchedule
+                                  ? [
+                                      {
+                                        label: '일정 수정',
+                                        disabled: historical,
+                                        onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
+                                      },
+                                      {
+                                        label: '위로',
+                                        ariaLabel: `${i.title} 위로`,
+                                        disabled: historical || busy || i.activityId === dayItems[0]?.activityId,
+                                        onSelect: () => void moveItem(i, -1),
+                                      },
+                                      {
+                                        label: '아래로',
+                                        ariaLabel: `${i.title} 아래로`,
+                                        disabled: historical || busy || i.activityId === dayItems.at(-1)?.activityId,
+                                        onSelect: () => void moveItem(i, 1),
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  label: '메모',
+                                  onSelect: () =>
+                                    setNoteTarget({
+                                      header: { ...header },
+                                      label: i.title,
+                                      ref: {
+                                        tripId: header.tripId,
+                                        targetKind: 'activity',
+                                        entityId: i.activityId,
+                                        planVersionId: plan.planVersionId,
+                                      },
+                                    }),
+                                },
+                                ...(placeId && meta?.mode === 'v2'
+                                  ? [
+                                      {
+                                        label: photoActionLabel,
+                                        ariaLabel: `${placeName} ${photoActionLabel}`,
+                                        disabled: historical,
+                                        onSelect: () => setPhotoPlace(targetPlace),
+                                      },
+                                    ]
+                                  : []),
+                                ...(showBackToSchedule
+                                  ? [
+                                      {
+                                        label: '일정에서 제거',
+                                        danger: true,
+                                        disabled: historical || busy,
+                                        onSelect: () => setRemoveTarget(i),
+                                      },
+                                    ]
+                                  : []),
+                              ];
+                              return (
+                                <Fragment key={i.activityId}>
+                                  {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
+                                  <article
+                                    className={`content-row timeline-stop${isCurrentCard ? ' timeline-current' : ''}`}
+                                  >
+                                    <p className="timeline-time" title={timeLabel(i.time.start)}>
+                                      {planTimeLabel(i.time)}
                                     </p>
-                                  ))}
-                                  {i.optional ? <p className="muted">선택 활동</p> : null}
-                                  {i.officialUrl ? (
-                                    <a className="official-link" href={i.officialUrl} target="_blank" rel="noreferrer">
-                                      공식 안내
-                                    </a>
-                                  ) : null}
-                                  <div className="button-row activity-actions">
-                                    {dayRecords?.byActivity.get(i.activityId) ? null : (
-                                      <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
-                                        방문 기록
-                                      </button>
+                                    {!isCurrentCard
+                                      ? (() => {
+                                          const category = visibleActivityCategory(i.category);
+                                          return category ? (
+                                            <p className="muted activity-category">{category}</p>
+                                          ) : null;
+                                        })()
+                                      : null}
+                                    <h3>{i.title}</h3>
+                                    {isCurrentCard ? (
+                                      <p className="muted timeline-current-marker">지금·다음 카드에 표시 중</p>
+                                    ) : (
+                                      <>
+                                        {(() => {
+                                          const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
+                                          const visitId = i.placeLinks.find(
+                                            (link) => link.relation === 'visit',
+                                          )?.placeId;
+                                          const photoLabel =
+                                            activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
+                                          return photo ? (
+                                            <figure className="activity-photo">
+                                              <AssetImage
+                                                repo={repo}
+                                                tripId={header.tripId}
+                                                assetId={
+                                                  context
+                                                    ? photo.assetId
+                                                    : (thumbnails.get(photo.assetId) ?? photo.assetId)
+                                                }
+                                                context={context}
+                                                alt={photoLabel}
+                                                className="activity-thumb"
+                                                hideWhenMissing
+                                              />
+                                              <figcaption>{photoLabel}</figcaption>
+                                            </figure>
+                                          ) : null;
+                                        })()}
+                                        <RecordBadge
+                                          record={dayRecords?.byActivity.get(i.activityId)}
+                                          planDate={activeDay.date}
+                                        />
+                                        <p>{i.summary}</p>
+                                        {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
+                                        {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
+                                        {i.executionNote ? <p>{i.executionNote}</p> : null}
+                                        {i.executionMarkers.map((marker, index) => (
+                                          <p key={index} className="muted">
+                                            {marker.label} · {marker.detail}
+                                          </p>
+                                        ))}
+                                        {i.optional ? <p className="muted">선택 활동</p> : null}
+                                        {i.officialUrl ? (
+                                          <a
+                                            className="official-link"
+                                            href={i.officialUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                          >
+                                            공식 안내
+                                          </a>
+                                        ) : null}
+                                      </>
                                     )}
-                                    {placeId ? (
-                                      <button
-                                        aria-label={`장소 안내 · ${placeName}`}
-                                        data-return={`activity-${i.activityId}`}
-                                        onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
-                                      >
-                                        장소
-                                      </button>
-                                    ) : null}
-                                    <ActionMenu
-                                      label={`${i.title} 더보기 메뉴`}
-                                      actions={[
-                                        { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
-                                        {
-                                          label: '일정 수정',
-                                          disabled: historical,
-                                          onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
-                                        },
-                                        {
-                                          label: '위로',
-                                          ariaLabel: `${i.title} 위로`,
-                                          disabled: historical || busy || i.activityId === dayItems[0]?.activityId,
-                                          onSelect: () => void moveItem(i, -1),
-                                        },
-                                        {
-                                          label: '아래로',
-                                          ariaLabel: `${i.title} 아래로`,
-                                          disabled: historical || busy || i.activityId === dayItems.at(-1)?.activityId,
-                                          onSelect: () => void moveItem(i, 1),
-                                        },
-                                        {
-                                          label: '메모',
-                                          onSelect: () =>
-                                            setNoteTarget({
-                                              header: { ...header },
-                                              label: i.title,
-                                              ref: {
-                                                tripId: header.tripId,
-                                                targetKind: 'activity',
-                                                entityId: i.activityId,
-                                                planVersionId: plan.planVersionId,
-                                              },
-                                            }),
-                                        },
-                                        ...(placeId && meta?.mode === 'v2'
-                                          ? [
-                                              {
-                                                label: '사진 넣기',
-                                                ariaLabel: `${placeName} 사진 넣기`,
-                                                disabled: historical,
-                                                onSelect: () =>
-                                                  setPhotoPlace(activePlaces.find((p) => p.entityId === placeId)),
-                                              },
-                                            ]
-                                          : []),
-                                        {
-                                          label: '일정에서 제거',
-                                          danger: true,
-                                          disabled: historical || busy,
-                                          onSelect: () => setRemoveTarget(i),
-                                        },
-                                      ]}
-                                    >
-                                      <MapLink
-                                        target={catalog.find(
-                                          (content) =>
-                                            content.kind === 'map-target' && content.entityId === i.mapTargetId,
-                                        )}
-                                      />
-                                    </ActionMenu>
-                                  </div>
-                                  <SavedNotes
-                                    notes={notesForTarget(records, {
-                                      tripId: header.tripId,
-                                      targetKind: 'activity',
-                                      entityId: i.activityId,
-                                    })}
-                                  />
-                                  {plan.legs
-                                    .filter(
-                                      (leg) => leg.dayId === activeDay.dayId && leg.fromActivityId === i.activityId,
-                                    )
-                                    .map((leg) => {
-                                      const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
-                                      return (
-                                        <div className="timeline-leg" key={leg.legId}>
-                                          {isAdjacentLeg(leg, dayItems) ? (
-                                            <p>
-                                              <span aria-hidden="true">↓ </span>
-                                              <span className="sr-only">다음 활동까지 </span>
-                                              {legSummary(leg)}
-                                            </p>
-                                          ) : (
-                                            <p>
-                                              이동 {label} · {legSummary(leg)}
-                                            </p>
+                                    <div className="button-row activity-actions">
+                                      {isCurrentCard || dayRecords?.byActivity.get(i.activityId) ? null : (
+                                        <button className="primary" disabled={busy} onClick={() => void quickVisit(i)}>
+                                          방문 기록
+                                        </button>
+                                      )}
+                                      {!isCurrentCard && placeId ? (
+                                        <button
+                                          aria-label={`장소 안내 · ${placeName}`}
+                                          data-return={`activity-${i.activityId}`}
+                                          onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
+                                        >
+                                          장소
+                                        </button>
+                                      ) : null}
+                                      <ActionMenu label={`${i.title} 더보기 메뉴`} actions={menuActions}>
+                                        <MapLink
+                                          target={catalog.find(
+                                            (content) =>
+                                              content.kind === 'map-target' && content.entityId === i.mapTargetId,
                                           )}
-                                          <MapLink
-                                            target={catalog.find(
-                                              (content) =>
-                                                content.kind === 'map-target' && content.entityId === leg.mapTargetId,
+                                        />
+                                      </ActionMenu>
+                                    </div>
+                                    <SavedNotes
+                                      notes={notesForTarget(records, {
+                                        tripId: header.tripId,
+                                        targetKind: 'activity',
+                                        entityId: i.activityId,
+                                      })}
+                                    />
+                                    {plan.legs
+                                      .filter(
+                                        (leg) => leg.dayId === activeDay.dayId && leg.fromActivityId === i.activityId,
+                                      )
+                                      .map((leg) => {
+                                        const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
+                                        return (
+                                          <div className="timeline-leg" key={leg.legId}>
+                                            {isAdjacentLeg(leg, dayItems) ? (
+                                              <p>
+                                                <span aria-hidden="true">↓ </span>
+                                                <span className="sr-only">다음 활동까지 </span>
+                                                {legSummary(leg)}
+                                              </p>
+                                            ) : (
+                                              <p>
+                                                이동 {label} · {legSummary(leg)}
+                                              </p>
                                             )}
-                                          />
-                                          <ActionMenu
-                                            label={`이동 ${label} 메뉴`}
-                                            actions={[
-                                              {
-                                                label: '수정',
-                                                ariaLabel: `이동 ${label} 수정`,
-                                                disabled: historical,
-                                                onSelect: () =>
-                                                  setLegEditor({ header: { ...header }, plan, dayId: leg.dayId, leg }),
-                                              },
-                                            ]}
-                                          />
-                                        </div>
-                                      );
-                                    })}
-                                </article>
-                              </Fragment>
-                            );
-                          })}
+                                            <MapLink
+                                              target={catalog.find(
+                                                (content) =>
+                                                  content.kind === 'map-target' && content.entityId === leg.mapTargetId,
+                                              )}
+                                            />
+                                            <ActionMenu
+                                              label={`이동 ${label} 메뉴`}
+                                              actions={[
+                                                {
+                                                  label: '수정',
+                                                  ariaLabel: `이동 ${label} 수정`,
+                                                  disabled: historical,
+                                                  onSelect: () =>
+                                                    setLegEditor({
+                                                      header: { ...header },
+                                                      plan,
+                                                      dayId: leg.dayId,
+                                                      leg,
+                                                    }),
+                                                },
+                                              ]}
+                                            />
+                                          </div>
+                                        );
+                                      })}
+                                  </article>
+                                </Fragment>
+                              );
+                            });
+                          })()}
                           {timelinePlacement.trailing.map(renderRecordCard)}
                         </>
                       )}
@@ -1485,7 +1541,7 @@ export function ContentApp() {
                       </button>
                       {duringTrip ? (
                         <button type="button" onClick={() => void record('unplanned')}>
-                          + 기록
+                          예정 외 기록
                         </button>
                       ) : null}
                     </div>
@@ -2077,6 +2133,7 @@ export function ContentApp() {
                     records={records}
                     targetNames={targetNames}
                     placeNames={recordedPlaces}
+                    defaultZone={confirmedZone(header)}
                     onCorrect={(r) => void record(r.payload.outcome, undefined, r)}
                     onContext={(r) => void openRecordedPlace(r)}
                   />

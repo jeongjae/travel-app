@@ -72,7 +72,7 @@ test('U16 화면 캡처', async ({ page }) => {
   await shot(page, 'today-backup');
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  const stop = page.locator('article.timeline-stop').first();
+  const stop = page.getByRole('region', { name: '지금·다음 일정' });
   await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await shot(page, 'visit-modal');
@@ -98,7 +98,8 @@ test('U16 방문 기록 한 번 저장·시각 기본값·여행 중 백업 알�
 
   const stop = page.locator('article.timeline-stop').first();
   const title = await stop.locator('h3').innerText();
-  await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
+  const lead = page.getByRole('region', { name: '지금·다음 일정' });
+  await lead.getByRole('button', { name: '방문 기록', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByRole('status').filter({ hasText: `${title} 방문을 기기 시각 14:30에 기록했습니다.` }),

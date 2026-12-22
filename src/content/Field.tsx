@@ -1,5 +1,5 @@
 import { recordTimeLabel } from './today-view';
-import { formatLongDate } from './date-format';
+import { formatLongDate, zoneDisplayLabel } from './date-format';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Temporal } from '@js-temporal/polyfill';
@@ -68,6 +68,7 @@ export function ActualEditor({
 }) {
   const original = editor.original;
   const linkedToPlan = Boolean(editor.item || original?.payload.activityId);
+  const plannedQuickMode = !original && linkedToPlan;
   const [recordId] = useState(() => crypto.randomUUID()),
     attempt = useRef<RequestAttempt>(undefined),
     [title, setTitle] = useState(editor.draft?.title ?? original?.payload.title ?? editor.item?.title ?? ''),
@@ -141,7 +142,48 @@ export function ActualEditor({
       ? editor.outcome === 'skipped'
         ? `건너뜀 기록 · ${editor.item.title}`
         : `방문 기록 · ${editor.item.title}`
-      : '실제 활동 기록';
+      : '예정 외 기록';
+  const titleField = (
+    <label>
+      활동 이름
+      <input required value={title} onChange={(e) => setTitle(e.target.value)} />
+    </label>
+  );
+  const outcomeField = (
+    <label>
+      실행 결과
+      <select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
+        <option value="visited">방문</option>
+        <option value="skipped">건너뜀</option>
+        {!linkedToPlan ? <option value="unplanned">예정 외 기록</option> : null}
+      </select>
+    </label>
+  );
+  const endTimeFields = (
+    <>
+      <label>
+        종료 시각 (선택)
+        <input
+          type="time"
+          value={endClock}
+          disabled={!startClock}
+          onChange={(e) => {
+            setEndClock(e.target.value);
+            setEndTouched(true);
+            setAskNextDay(false);
+          }}
+        />
+      </label>
+      {!startClock ? <p className="muted">종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.</p> : null}
+      <ErrorText error={overnightError ?? ''} />
+    </>
+  );
+  const noteField = (
+    <label>
+      기록 메모
+      <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+    </label>
+  );
   return (
     <Modal title={titleText} onClose={onClose}>
       <form
@@ -158,78 +200,60 @@ export function ActualEditor({
           await save(endTouched && endBeforeStart);
         }}
       >
-        <label>
-          활동 이름
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label>
-          실행 결과
-          <select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
-            <option value="visited">방문</option>
-            <option value="skipped">건너뜀</option>
-            {!linkedToPlan ? <option value="unplanned">예정 외 활동</option> : null}
-          </select>
-        </label>
-        {linkedToPlan ? null : (
-          <fieldset>
-            <legend>장소 (선택)</legend>
-            <label>
-              기록할 장소
-              <select value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-                <option value="">장소 없음</option>
-                {inactivePlace ? <option value={originalPlaceId}>연결된 장소 (현재 비활성)</option> : null}
-                {places.map((place) => (
-                  <option key={place.entityId} value={place.entityId}>
-                    {place.payload.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {original ? null : (
-              <p className="muted">
-                목록에 없으면 장소를 먼저 저장한 뒤 기록하세요. 장소 저장과 기록 저장은 별개이며, 기록을 저장하지 못해도
-                저장한 장소는 남습니다.
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNewPlace({ title, note, outcome, time, placeId, ...(endTouched ? { endClock } : {}) })
-                  }
-                >
-                  새 장소 먼저 저장
-                </button>
-              </p>
+        {plannedQuickMode ? null : (
+          <>
+            {titleField}
+            {outcomeField}
+            {linkedToPlan ? null : (
+              <fieldset>
+                <legend>장소 (선택)</legend>
+                <label>
+                  기록할 장소
+                  <select value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+                    <option value="">장소 없음</option>
+                    {inactivePlace ? <option value={originalPlaceId}>연결된 장소 (현재 비활성)</option> : null}
+                    {places.map((place) => (
+                      <option key={place.entityId} value={place.entityId}>
+                        {place.payload.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {original ? null : (
+                  <p className="muted">
+                    목록에 없으면 새 장소를 추가한 뒤 고를 수 있습니다.{' '}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNewPlace({ title, note, outcome, time, placeId, ...(endTouched ? { endClock } : {}) })
+                      }
+                    >
+                      새 장소 먼저 저장
+                    </button>
+                  </p>
+                )}
+              </fieldset>
             )}
-          </fieldset>
+          </>
         )}
         <TimeFields
           value={time}
           onChange={setTime}
           defaultZone={confirmedZone(editor.header)}
           emptyAs="date"
-          afterTime={
-            <>
-              <label>
-                종료 시각 (선택)
-                <input
-                  type="time"
-                  value={endClock}
-                  disabled={!startClock}
-                  onChange={(e) => {
-                    setEndClock(e.target.value);
-                    setEndTouched(true);
-                    setAskNextDay(false);
-                  }}
-                />
-              </label>
-              {!startClock ? <p className="muted">종료 시각은 시각을 먼저 입력하면 정할 수 있습니다.</p> : null}
-              <ErrorText error={overnightError ?? ''} />
-            </>
+          compact={plannedQuickMode}
+          afterTime={plannedQuickMode ? noteField : endTimeFields}
+          extraDetails={
+            plannedQuickMode ? (
+              <>
+                {titleField}
+                {outcomeField}
+                {endTimeFields}
+              </>
+            ) : undefined
           }
         />
-        <label>
-          기록 메모
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+        {plannedQuickMode ? null : noteField}
         {askNextDay && !overnightError ? (
           <div className="notice" role="group" aria-label="다음 날 확인">
             <p>
@@ -296,6 +320,7 @@ export function ActualTimeline({
   records,
   placeNames,
   targetNames = new Map<string, string>(),
+  defaultZone,
   onCorrect,
   onContext,
 }: {
@@ -305,6 +330,8 @@ export function ActualTimeline({
   targetNames?: Map<string, string>;
   /** 기록 ID별로, 기록 당시 고정한 revision에서 읽은 장소 이름. */
   placeNames: Map<string, string>;
+  /** 여행 기본 시간대. 같으면 기록 행에서 시간대 문구를 생략한다. */
+  defaultZone?: string | undefined;
   onCorrect: (record: ActualRow) => void;
   onContext: (record: ActualRow) => void;
 }) {
@@ -354,6 +381,7 @@ export function ActualTimeline({
       }
       onCorrect={onCorrect}
       onContext={onContext}
+      defaultZone={defaultZone}
     />
   );
   return (
@@ -428,6 +456,7 @@ function ActualRowView({
   links,
   placeName,
   hasPlace,
+  defaultZone,
   onCorrect,
   onContext,
 }: {
@@ -435,16 +464,19 @@ function ActualRowView({
   links: Map<string, ChainLink>;
   placeName: string | undefined;
   hasPlace: boolean;
+  defaultZone?: string | undefined;
   onCorrect: (record: ActualRow) => void;
   onContext: (record: ActualRow) => void;
 }) {
   const { latest, chain } = entry;
   const corrections = chain.length - 1;
   const time = latest.payload.time.start;
+  const timeZoneText =
+    (time.precision === 'local' || time.precision === 'instant') && time.timeZone && time.timeZone !== defaultZone
+      ? zoneDisplayLabel(time.timeZone)
+      : '';
   const aux = [
-    [precisionText[time.precision], time.precision === 'local' || time.precision === 'instant' ? time.timeZone : '']
-      .filter(Boolean)
-      .join(' · '),
+    [precisionText[time.precision], timeZoneText].filter(Boolean).join(' · '),
     placeName ? `장소 · ${placeName} (기록 당시 이름)` : '',
     corrections ? `정정 ${corrections}회 · 최신 정정본` : '',
   ].filter(Boolean);

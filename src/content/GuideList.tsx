@@ -132,7 +132,7 @@ export function GuideList({
           <button
             type="button"
             className="guide-place-add-photo"
-            aria-label={`${place.payload.name} 사진 넣기`}
+            aria-label={`${place.payload.name} 장소 사진 넣기`}
             onClick={() => onAddPhoto(place.entityId)}
           >
             + 사진

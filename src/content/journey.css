@@ -580,6 +580,12 @@ body:has(.journey-bottomnav) .update-bar {
   margin: 0;
   font-size: 0.875rem;
 }
+.timeline-stop.timeline-current {
+  padding-bottom: 10px;
+}
+.timeline-current-marker {
+  font-size: 0.875rem;
+}
 .content-row .button-row.activity-actions {
   align-items: center;
   margin-top: 8px;

@@ -90,11 +90,11 @@ test('U13 ③ 여행 전·중·뒤 오늘 탭 내용이 상태에 맞게 바뀐�
   await expect(page.getByRole('button', { name: '전체 일정 보기', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '할 일', exact: false })).toBeVisible();
 
-  // 여행 중 (2026-11-01) -> 오늘 하루 화면 + '+ 기록' 노출
+  // 여행 중 (2026-11-01) -> 오늘 하루 화면 + '예정 외 기록' 노출
   await page.clock.setFixedTime(new Date('2026-11-01T03:00:00Z'));
   await page.reload();
   await expect(page.locator('.day-page')).toBeVisible();
-  await expect(page.getByRole('button', { name: '+ 기록', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '예정 외 기록', exact: true })).toBeVisible();
 
   // 여행 뒤 (2026-11-10) -> 회고 요약 + 회고 단추
   await page.clock.setFixedTime(new Date('2026-11-10T03:00:00Z'));

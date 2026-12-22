@@ -65,3 +65,47 @@ export function formatTime24(iso: string): string {
   }
   return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
+
+const ZONE_CITIES: Record<string, string> = {
+  'Asia/Tokyo': '도쿄',
+  'Asia/Seoul': '서울',
+  'Asia/Osaka': '오사카',
+  'Asia/Sapporo': '삿포로',
+  'Asia/Taipei': '타이베이',
+  'Asia/Hong_Kong': '홍콩',
+  'Asia/Bangkok': '방콕',
+  'Asia/Singapore': '싱가포르',
+  'Europe/Paris': '파리',
+  'Europe/Madrid': '마드리드',
+  'Europe/Barcelona': '바르셀로나',
+  'Europe/London': '런던',
+  'Europe/Rome': '로마',
+  'America/New_York': '뉴욕',
+  'America/Los_Angeles': '로스앤젤레스',
+};
+
+/** IANA 시간대 ID(`Asia/Tokyo`)를 `도쿄 시각`처럼 사람이 읽는 도시 시각 표기로 바꾼다. */
+export function zoneDisplayLabel(timeZone?: string): string {
+  if (!timeZone) {
+    return '';
+  }
+  const trimmed = timeZone.trim();
+  const mapped = ZONE_CITIES[trimmed];
+  if (mapped) {
+    return `${mapped} 시각`;
+  }
+  const parts = trimmed.split('/');
+  const city = parts.at(-1)?.replaceAll('_', ' ') ?? trimmed;
+  return `${city} 시각`;
+}
+
+/** 도시 이름(`도쿄`, `도쿄 시각`) 또는 IANA ID를 저장용 IANA 시간대로 해석한다. */
+export function resolveTimeZoneInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return '';
+  }
+  const normalized = trimmed.replace(/\s*시각$/, '');
+  const match = Object.entries(ZONE_CITIES).find(([, city]) => city === normalized);
+  return match ? match[0] : trimmed;
+}

@@ -86,7 +86,11 @@ async function addActivity(page: Page, title: string) {
 /** 새 기록 폼의 기본 날짜·시각을 비워 날짜 미상 기록을 만든다. */
 async function clearDate(page: Page) {
   await page.getByLabel('시각 (선택)', { exact: true }).fill('');
-  await page.getByLabel('날짜', { exact: true }).fill('');
+  const dateField = page.getByLabel('날짜', { exact: true });
+  if (!(await dateField.isVisible())) {
+    await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+  }
+  await dateField.fill('');
 }
 async function recordUnplanned(page: Page, title: string, options: { place?: string; date?: string; note?: string }) {
   await openUnplannedRecord(page);

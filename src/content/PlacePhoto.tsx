@@ -173,8 +173,12 @@ export function PlacePhotoSheet({
 
   const preview: Picked | undefined = picked && previewUrl ? { ...picked, previewUrl } : undefined;
 
+  const hasPhoto = Boolean(
+    place.payload.assetRefs.find((asset) => asset.role === 'hero') ?? place.payload.assetRefs[0],
+  );
+
   return (
-    <Modal title="사진 넣기" onClose={onClose}>
+    <Modal title={hasPhoto ? '장소 사진 바꾸기' : '장소 사진 넣기'} onClose={onClose}>
       <p className="photo-place-name">{place.payload.name}</p>
       <div className="segment-control photo-modes" role="tablist" aria-label="사진 넣는 방법">
         {MODES.map((item) => (
