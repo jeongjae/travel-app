@@ -172,13 +172,13 @@ async function expectRetroContent(page: Page) {
   // 5/2: 정정으로 옮겨 온 최신 정정본이 대표이고 원문 단계를 이어 읽는다.
   await retro.getByLabel('회고 날짜').selectOption('2032-06-02');
   await expect(retro.getByRole('heading', { name: '우연한 카페', level: 4 })).toBeVisible();
-  await expect(retro.getByText('정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: 2032-06-01')).toBeVisible();
+  await expect(retro.getByText('정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: 6월 1일 (화)')).toBeVisible();
   await retro.getByText('정정 2회 · 원문 보기').click();
   await expect(retro.getByText('원본 · 우연한 카페', { exact: false })).toBeVisible();
   await expect(retro.getByText('최신 정정본 · 우연한 카페', { exact: false })).toBeVisible();
   // 6/1: 원문을 이 날짜로 기록했지만 정정으로 옮겨졌음을 알려 준다.
   await retro.getByLabel('회고 날짜').selectOption('2032-06-01');
-  await expect(retro.getByText('정정으로 2032-06-02(으)로 옮긴 기록입니다.', { exact: false })).toBeVisible();
+  await expect(retro.getByText('정정으로 6월 2일 (수)(으)로 옮긴 기록입니다.', { exact: false })).toBeVisible();
   // 날짜 미상: 건너뜀(계획 연결)과 예정 외 활동(계획 연결 없음)을 따로 모은다.
   await retro.getByLabel('회고 날짜').selectOption('unknown');
   await expect(retro.getByRole('heading', { name: '날짜 미상 실제 기록' })).toBeVisible();
@@ -202,28 +202,29 @@ test('날짜별 회고에서 당시 계획·정정 원문·변경 이유·당시
   // C-12: 버전 이름은 `MM/DD HH:mm · 이유 · 계획 N`이다. 이유로 옵션을 찾는다.
   const pastPlan = await retro
     .getByLabel('회고 계획 버전')
-    .locator('option', { hasText: '사용자 일정 수정 · 계획 2' })
+    .locator('option', { hasText: '사용자 일정 수정' })
+    .last()
     .getAttribute('value');
   await retro.getByLabel('회고 계획 버전').selectOption(pastPlan!);
   await expect(
-    retro.getByRole('article', { name: '과거 계획 2' }).getByText('가상 산책', { exact: false }),
+    retro.getByRole('article', { name: '과거 계획', exact: true }).getByText('가상 산책', { exact: false }),
   ).toBeVisible();
-  await expect(retro.getByRole('article', { name: '과거 계획 2' }).getByText('가상 식사')).toHaveCount(0);
+  await expect(retro.getByRole('article', { name: '과거 계획', exact: true }).getByText('가상 식사')).toHaveCount(0);
   await expect(
-    retro.getByRole('article', { name: '현재 계획 5' }).getByText('가상 식사', { exact: false }),
+    retro.getByRole('article', { name: '현재 계획', exact: true }).getByText('가상 식사', { exact: false }),
   ).toBeVisible();
-  await expect(retro.getByRole('article', { name: '현재 계획 5' }).getByText('가상 산책')).toHaveCount(0);
-  await expect(retro.getByRole('article', { name: '계획 5 변경 이유' }).getByText('가상 상황에 따른 변경')).toHaveCount(
-    2,
-  );
+  await expect(retro.getByRole('article', { name: '현재 계획', exact: true }).getByText('가상 산책')).toHaveCount(0);
+  await expect(
+    retro.getByRole('article', { name: /현재 계획.*변경 이유/ }).getByText('가상 상황에 따른 변경'),
+  ).toHaveCount(2);
   await expect(retro.getByText('근거 없음', { exact: false }).first()).toBeVisible();
   await expect(
-    retro.getByRole('article', { name: '계획 2 변경 이유' }).getByText('변경안 없음', { exact: false }),
+    retro.getByRole('article', { name: /선택한 계획 변경 이유/ }).getByText('변경안 없음', { exact: false }),
   ).toBeVisible();
 
   // 날짜 미상 기록의 당시 장소 본문을 열었다가 같은 날짜·버전의 회고로 돌아온다.
   await retro.getByLabel('회고 날짜').selectOption('2032-06-02');
-  await retro.getByRole('button', { name: '기록 당시 내용', exact: true }).click();
+  await retro.getByRole('button', { name: '당시 장소 보기', exact: true }).click();
   await expect(page.getByText('당시 고정 내용', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '가상 카페', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText('처음 요약', { exact: true })).toBeVisible();
@@ -262,7 +263,7 @@ test('통신이 끊긴 상태에서도 재실행 뒤 날짜별 회고를 읽는�
   await expect(retro.getByRole('heading', { name: '오프라인 활동', level: 4 })).toBeVisible();
   await expect(retro.getByText('계획 연결 없음', { exact: false })).toBeVisible();
   await expect(retro.getByLabel('회고 요약')).toContainText('방문 0 · 건너뜀 0 · 예정 외 1');
-  await expect(retro.getByRole('article', { name: '계획 1 변경 이유' })).toHaveCount(0);
+  await expect(retro.getByRole('article', { name: /변경 이유/ })).toHaveCount(0);
 });
 
 test('두 여행을 전체 백업해 빈 브라우저에 복원하면 같은 회고를 읽고 여행 간 섞이지 않는다', async ({

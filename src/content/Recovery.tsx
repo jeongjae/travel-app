@@ -75,7 +75,12 @@ export default function Recovery({
   const [url, setUrl] = useState('');
   const [filename, setFilename] = useState('');
   const [lastBackup, setLastBackup] = useState(() => readLastBackup(browserStorage(), location.search));
-  const [preview, setPreview] = useState<{ blob: Blob; trips: number; createdAt: string } | null>(null);
+  const [preview, setPreview] = useState<{
+    blob: Blob;
+    trips: number;
+    tripNames: string[];
+    createdAt: string;
+  } | null>(null);
   const [restoredTrips, setRestoredTrips] = useState<number | null>(null);
   const [storage, setStorage] = useState<{ usage?: number; quota?: number; persistent?: boolean }>({});
   const controller = useRef<AbortController | null>(null);
@@ -164,8 +169,13 @@ export default function Recovery({
   }
   async function checkBackupFile(file: File, signal: AbortSignal) {
     setPreview(null);
-    const { manifest } = await readBackup(file, signal);
-    setPreview({ blob: file, trips: manifest.tripIds.length, createdAt: manifest.createdAt });
+    const { manifest, rows } = await readBackup(file, signal);
+    const tripNames = rows.trip_headers
+      .map((trip) =>
+        trip && typeof trip === 'object' && 'name' in trip && typeof trip.name === 'string' ? trip.name.trim() : '',
+      )
+      .filter(Boolean);
+    setPreview({ blob: file, trips: manifest.tripIds.length, tripNames, createdAt: manifest.createdAt });
     setStatus('백업 파일을 확인했습니다. 아래 내용이 맞으면 복원하세요.');
   }
   async function restore(backup: { blob: Blob; trips: number }, signal: AbortSignal) {
@@ -173,7 +183,11 @@ export default function Recovery({
     await repo.activateRestore(jobId, signal);
     setPreview(null);
     setRestoredTrips(backup.trips);
-    setStatus(`복원을 마쳤습니다 · 여행 ${backup.trips}개. 맨 위 여행 이름을 눌러 여행을 고르세요.`);
+    setStatus(
+      backup.trips > 1
+        ? `복원을 마쳤습니다 · 여행 ${backup.trips}개. 날짜가 가장 가까운 여행이 열렸고, 맨 위 여행 이름을 눌러 다른 여행으로 바꿀 수 있습니다.`
+        : `복원을 마쳤습니다 · 여행 ${backup.trips}개. 복원된 여행이 열렸습니다.`,
+    );
   }
   async function repairPhotos(file: File, signal: AbortSignal) {
     if (!tripId) {
@@ -236,7 +250,7 @@ export default function Recovery({
         ) : null}
         {url ? (
           <p>
-            <a href={url} download={filename}>
+            <a className="file-button file-button-link" href={url} download={filename}>
               파일이 저장되지 않았으면 여기를 누르세요
             </a>
           </p>
@@ -250,8 +264,8 @@ export default function Recovery({
           <div className="notice">
             <p>
               {headers.length > 0
-                ? '이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).'
-                : `이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어, 복원은 새 빈 공간(새 탭)에서 합니다. 보관함 자료는 여기 그대로 남습니다.`}
+                ? '새 빈 공간에서 복원합니다. 이 기기에는 이미 여행이 있어 새 탭에서 따로 엽니다(지금 여행은 그대로).'
+                : `새 빈 공간에서 복원합니다. 이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어 새 탭에서 엽니다. 보관함 자료는 여기 그대로 남습니다.`}
             </p>
             <button className="primary" onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>
               새 빈 공간에서 복원하기
@@ -281,6 +295,7 @@ export default function Recovery({
             <p>
               여행 {preview.trips}개 · 만든 날 {formatDayTime(new Date(preview.createdAt), now)}
             </p>
+            {preview.tripNames.length > 0 ? <p>포함된 여행: {preview.tripNames.join(', ')}</p> : null}
             <div className="button-row">
               <button
                 className="primary"

@@ -1,6 +1,7 @@
 import { recordTimeLabel } from './today-view';
 import { formatLongDate } from './date-format';
 import { useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRepository } from '../repository';
 import {
@@ -291,12 +292,14 @@ const precisionText: Record<TimeSpec['precision'], string> = {
 type ActualRow = Extract<FieldRecord, { kind: 'actual' }>;
 
 export function ActualTimeline({
+  repo,
   records,
   placeNames,
   targetNames = new Map<string, string>(),
   onCorrect,
   onContext,
 }: {
+  repo?: ContentRepository;
   records: FieldRecord[];
   /** 이전 원천 상태 기록의 대상(장소·지역) 이름. 없으면 대상 ID를 보인다. */
   targetNames?: Map<string, string>;
@@ -305,6 +308,35 @@ export function ActualTimeline({
   onCorrect: (record: ActualRow) => void;
   onContext: (record: ActualRow) => void;
 }) {
+  const planLinkedRecordIds = useLiveQuery(
+    async () => {
+      const ids = new Set<string>();
+      if (!repo) {
+        return ids;
+      }
+      const planCache = new Map<string, PlanVersion | undefined>();
+      for (const row of records) {
+        if (row.kind !== 'actual' || row.payload.placeRef?.entityId) {
+          continue;
+        }
+        const { planVersionId, activityId } = row.payload;
+        if (!planVersionId || !activityId) {
+          continue;
+        }
+        const key = `${row.tripId}:${planVersionId}`;
+        if (!planCache.has(key)) {
+          planCache.set(key, await repo.plan(row.tripId, planVersionId));
+        }
+        const linkedPlan = planCache.get(key);
+        if (linkedPlan?.items.find((item) => item.activityId === activityId)?.placeLinks[0]?.placeId) {
+          ids.add(row.recordId);
+        }
+      }
+      return ids;
+    },
+    [repo, records],
+    new Set<string>(),
+  );
   const links = correctionLinks(records);
   const superseded = new Set(records.flatMap((r) => (r.supersedes ? [r.supersedes] : [])));
   const { days, unknown } = groupActualsByDate(records);
@@ -315,6 +347,11 @@ export function ActualTimeline({
       entry={entry}
       links={links}
       placeName={placeNames.get(entry.latest.recordId)}
+      hasPlace={
+        Boolean(placeNames.get(entry.latest.recordId)) ||
+        Boolean(entry.latest.payload.placeRef?.entityId) ||
+        planLinkedRecordIds.has(entry.latest.recordId)
+      }
       onCorrect={onCorrect}
       onContext={onContext}
     />
@@ -390,12 +427,14 @@ function ActualRowView({
   entry,
   links,
   placeName,
+  hasPlace,
   onCorrect,
   onContext,
 }: {
   entry: ActualChainEntry;
   links: Map<string, ChainLink>;
   placeName: string | undefined;
+  hasPlace: boolean;
   onCorrect: (record: ActualRow) => void;
   onContext: (record: ActualRow) => void;
 }) {
@@ -421,7 +460,7 @@ function ActualRowView({
         <button onClick={() => onCorrect(latest)}>고치기</button>
         <details className="row-more">
           <summary aria-label="기록 더 보기">⋯</summary>
-          <button onClick={() => onContext(latest)}>기록 당시 내용</button>
+          {hasPlace ? <button onClick={() => onContext(latest)}>당시 장소 보기</button> : null}
           <p className="muted" title={latest.recordedAt}>
             앱에 남긴 시각 {localClock(latest.recordedAt)} · 실제로 한 시각과 따로 보관
           </p>
@@ -431,18 +470,25 @@ function ActualRowView({
         <details className="correction-fold">
           <summary>정정 {corrections}회 · 원문 보기</summary>
           <ol>
-            {chain.map((record) => (
-              <li key={record.recordId}>
-                <strong>{record.payload.title}</strong> · {outcomeText[record.payload.outcome]} ·{' '}
-                {recordTimeLabel(record.payload.time) || timeLabel(record.payload.time.start)}
-                {record.payload.note ? <p>{record.payload.note}</p> : null}
-                <CorrectionTrail link={links.get(record.recordId)} />
-                {record.recordId !== latest.recordId ? <p className="muted">정정된 기록 · 원본 보존</p> : null}
-                <button type="button" onClick={() => onContext(record)}>
-                  이 단계의 기록 당시 내용
-                </button>
-              </li>
-            ))}
+            {chain.map((record) => {
+              const titleDiffers = record.payload.title !== latest.payload.title;
+              const stepTime = recordTimeLabel(record.payload.time) || timeLabel(record.payload.time.start);
+              return (
+                <li key={record.recordId}>
+                  <p>
+                    {titleDiffers ? <strong>{record.payload.title} · </strong> : null}
+                    {outcomeText[record.payload.outcome]} · {stepTime}
+                  </p>
+                  {record.payload.note ? <p>{record.payload.note}</p> : null}
+                  <CorrectionTrail link={links.get(record.recordId)} />
+                  {placeDiffers(record, latest) ? (
+                    <button type="button" onClick={() => onContext(record)}>
+                      이 단계 장소 보기
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
           </ol>
         </details>
       ) : null}
@@ -450,16 +496,27 @@ function ActualRowView({
   );
 }
 
-/** 정정 체인에서 이 기록의 위치와 앞뒤 기록을 보여 준다. 정정하지 않은 기록에는 아무것도 표시하지 않는다. */
+/** 정정으로 장소나 연결 활동이 바뀐 앞 단계에만 그 단계의 장소 보기를 남긴다. 같으면 최신 기록의 ⋯와 겹친다. */
+function placeDiffers(record: ActualRow, latest: ActualRow): boolean {
+  if (record.recordId === latest.recordId) {
+    return false;
+  }
+  const place = record.payload.placeRef?.entityId;
+  if (place && place !== latest.payload.placeRef?.entityId) {
+    return true;
+  }
+  return Boolean(record.payload.activityId && record.payload.activityId !== latest.payload.activityId);
+}
+
+/** 정정 체인에서 이 기록의 위치와 보존 상태를 한 줄로 요약한다. */
 function CorrectionTrail({ link }: { link: ChainLink | undefined }) {
   if (!link || link.length < 2) {
     return null;
   }
   return (
     <p className="muted">
-      정정 {link.position}/{link.length}단계 · {link.after ? '이후 정정본 있음' : '최신 정정본'}
-      {link.before ? ` · 정정한 이전 기록: ${link.before.payload.title}` : ' · 원본'}
-      {link.after ? ` · 이후 기록: ${link.after.payload.title}` : ''}
+      정정 {link.position}/{link.length}단계 ·{' '}
+      {link.after ? '이후 정정본 있음 · 정정된 기록 · 원본 보존' : '최신 정정본'}
     </p>
   );
 }

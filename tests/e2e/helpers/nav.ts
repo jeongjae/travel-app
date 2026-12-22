@@ -143,7 +143,9 @@ export async function restoreBackupFile(page: Page, path: string, trips: number)
 /** 여행이 있는 공간: 복원할 파일을 고를 수 없고, 이유와 새 빈 공간 단추가 보인다. */
 export async function expectRestoreBlocked(page: Page) {
   await expect(
-    page.getByText('이 기기에는 이미 여행이 있어 새 탭에서 따로 복원합니다(지금 여행은 그대로).'),
+    page.getByText(
+      '새 빈 공간에서 복원합니다. 이 기기에는 이미 여행이 있어 새 탭에서 따로 엽니다(지금 여행은 그대로).',
+    ),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '새 빈 공간에서 복원하기', exact: true })).toBeVisible();
   await expect(page.getByLabel('백업 파일 고르기')).toHaveCount(0);

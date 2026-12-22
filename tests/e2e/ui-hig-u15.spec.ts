@@ -116,7 +116,7 @@ test('U15 AI 1→3단계 재진입·새 여행 2선택·더보기 정리·칩 �
   // 창을 닫고 다시 열면 3단계(결과 붙여넣기)로 재진입
   await aiDialog.getByRole('button', { name: '닫기', exact: true }).click();
   await page.getByRole('button', { name: 'AI로 계획 만들기', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /3\s*결과 붙여넣기/ })).toHaveAttribute(
+  await expect(page.getByRole('dialog').getByRole('button', { name: /3\s*붙여넣기/ })).toHaveAttribute(
     'aria-current',
     'step',
   );
@@ -125,7 +125,7 @@ test('U15 AI 1→3단계 재진입·새 여행 2선택·더보기 정리·칩 �
 
   // 단독 AI 결과 붙여넣기 링크도 3단계로 바로 연다
   await page.getByRole('button', { name: 'AI 결과 붙여넣기', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /3\s*결과 붙여넣기/ })).toHaveAttribute(
+  await expect(page.getByRole('dialog').getByRole('button', { name: /3\s*붙여넣기/ })).toHaveAttribute(
     'aria-current',
     'step',
   );

@@ -286,7 +286,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     const countdown = page.locator('article.content-row.record-row', { hasText: '카운트다운 산책' });
     await expect(countdown.locator('summary', { hasText: '정정 1회 · 원문 보기' })).toBeVisible();
     await countdown.getByLabel('기록 더 보기').click();
-    await expect(countdown.getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
+    await expect(countdown.getByRole('button', { name: '당시 장소 보기', exact: true })).toBeVisible();
     await expect(countdown.getByRole('button', { name: '고치기', exact: true })).toBeVisible();
     await shot(page, 's4-records');
   });
@@ -302,24 +302,24 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     const names = await select.locator('option').allTextContents();
     expect(names[0]).toMatch(/^현재 계획 \(\d\d\/\d\d \d\d:\d\d\)$/);
     for (const name of names.slice(1)) {
-      expect(name).toMatch(/^\d\d\/\d\d \d\d:\d\d · .+ · 계획 \d+$/);
+      expect(name).toMatch(/^\d\d\/\d\d \d\d:\d\d · .+$/);
     }
     // 1/2 회고: 이동 전 계획과 현재 계획을 견주면 현재 쪽에 `신년 산책`이 이동으로 표시된다.
     await retro.getByLabel('회고 날짜').selectOption(THIRD);
     const beforeMove = names.find((text) => !text.startsWith('현재 계획') && text.includes('가상 숙소 3박 확정'));
     expect(beforeMove, names.join(' | ')).toBeTruthy();
     await select.selectOption({ label: beforeMove! });
-    const currentColumn = retro.getByRole('article', { name: /^현재 계획 [0-9]+$/ });
+    const currentColumn = retro.getByRole('article', { name: '현재 계획', exact: true });
     await expect(currentColumn.locator('li', { hasText: '신년 산책' }).locator('.retro-badge')).toHaveText(
-      `이동 (${NEW_YEAR})`,
+      '이동 (1/1 금)',
     );
     await expect(currentColumn.getByText(`변경 이유: ${MOVE_REASON}`)).toBeVisible();
     await shot(page, 's5-retro');
     // 연도 경계 기록: 1/1 회고에는 정정으로 날짜가 바뀐 기록이 보인다.
     await retro.getByLabel('회고 날짜').selectOption(NEW_YEAR);
-    await expect(retro.getByText(`정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: ${START}`)).toBeVisible();
+    await expect(retro.getByText('정정으로 날짜가 바뀐 기록 · 앞선 단계의 날짜: 12월 31일 (목)')).toBeVisible();
     await retro.getByLabel('회고 날짜').selectOption(START);
-    await expect(retro.getByText(`정정으로 ${NEW_YEAR}(으)로 옮긴 기록입니다.`, { exact: false })).toBeVisible();
+    await expect(retro.getByText('정정으로 1월 1일 (금)(으)로 옮긴 기록입니다.', { exact: false })).toBeVisible();
   });
 
   const backup = test.info().outputPath('u4-full-backup.zip');

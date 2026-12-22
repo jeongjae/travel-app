@@ -2012,25 +2012,13 @@ export function ContentApp() {
             {tab === '실제 기록' ? (
               <section className="record-page">
                 <div className="section-head-row">
-                  <h2>기록</h2>
+                  <h2>여행 기록</h2>
                   <div className="section-head-actions">
-                    <div className="segment-control" role="tablist" aria-label="기록 보기 전환">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={!retroOpen}
-                        aria-pressed={!retroOpen}
-                        onClick={() => setRetroOpen(false)}
-                      >
+                    <div className="segment-control record-segment-control" role="tablist" aria-label="기록 보기 전환">
+                      <button type="button" role="tab" aria-selected={!retroOpen} onClick={() => setRetroOpen(false)}>
                         기록
                       </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={retroOpen}
-                        aria-pressed={retroOpen}
-                        onClick={() => setRetroOpen(true)}
-                      >
+                      <button type="button" role="tab" aria-selected={retroOpen} onClick={() => setRetroOpen(true)}>
                         회고
                       </button>
                     </div>
@@ -2051,7 +2039,20 @@ export function ContentApp() {
                           },
                         ]}
                       />
-                    ) : null}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNoteTarget({
+                            header: { ...header },
+                            label: tripDisplayName(header.name),
+                            ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
+                          })
+                        }
+                      >
+                        여행 메모
+                      </button>
+                    )}
                   </div>
                 </div>
                 {retroOpen ? (
@@ -2078,6 +2079,7 @@ export function ContentApp() {
                   )
                 ) : (
                   <ActualTimeline
+                    repo={repo}
                     records={records}
                     targetNames={targetNames}
                     placeNames={recordedPlaces}

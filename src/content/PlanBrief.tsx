@@ -180,7 +180,7 @@ export function PlanBriefDialog({
             2 챗봇
           </button>
           <button type="button" aria-current={step === 3 ? 'step' : undefined} onClick={() => setStep(3)}>
-            3 결과 붙여넣기
+            3 붙여넣기
           </button>
           <button
             type="button"
@@ -188,7 +188,7 @@ export function PlanBriefDialog({
             disabled={step !== 4}
             onClick={() => setStep(4)}
           >
-            4 미리보기·만들기
+            4 미리보기
           </button>
         </nav>
       ) : null}

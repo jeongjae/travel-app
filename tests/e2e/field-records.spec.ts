@@ -93,10 +93,10 @@ async function expandCorrections(page: Page, title: string) {
     await fold.locator('summary').click();
   }
 }
-/** `기록 당시 내용`은 행의 ⋯ 접기 안에 있다. */
+/** `당시 장소 보기`는 행의 ⋯ 접기 안에 있다. */
 async function openRecordContext(page: Page, title: string) {
   await row(page, title).getByLabel('기록 더 보기').click();
-  await row(page, title).getByRole('button', { name: '기록 당시 내용', exact: true }).click();
+  await row(page, title).getByRole('button', { name: '당시 장소 보기', exact: true }).click();
 }
 async function correctNote(page: Page, title: string, note: string) {
   await row(page, title).getByRole('button', { name: '고치기', exact: true }).click();
@@ -118,10 +118,7 @@ test('장소를 고른 기록·장소 없는 기록을 남기고 이름이 바�
   await expect(row(page, '우연히 들른 카페').getByText('장소 · 가상 카페 (기록 당시 이름)')).toBeVisible();
   await expect(row(page, '길가의 벤치').getByText('장소 ·', { exact: false })).toHaveCount(0);
   await row(page, '길가의 벤치').getByLabel('기록 더 보기').click();
-  await expect(row(page, '길가의 벤치').getByRole('button', { name: '기록 당시 내용', exact: true })).toBeVisible();
-  // 장소 없는 기록의 당시 내용은 안내만 보이고 아무것도 이동하지 않는다.
-  await row(page, '길가의 벤치').getByRole('button', { name: '기록 당시 내용', exact: true }).click();
-  await expect(page.getByText('이 기록에는 연결된 장소 본문이 없습니다.', { exact: false })).toBeVisible();
+  await expect(row(page, '길가의 벤치').getByRole('button', { name: '당시 장소 보기', exact: true })).toHaveCount(0);
 
   // 계획은 바뀌지 않고, 예정 외 기록이 일정 항목을 만들지 않는다.
   await ensureDayView(page);
