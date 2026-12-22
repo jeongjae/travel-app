@@ -328,7 +328,7 @@ export default function Recovery({
         </div>
       ) : null}
 
-      {loaded && headers.length === 0 ? (
+      {(loaded ? headers.length === 0 : !tripId) ? (
         <>
           {restoreCard}
           {backupCard}
