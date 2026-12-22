@@ -36,8 +36,11 @@ export function timeLabel(t: TimeSpec) {
 export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
-    return () => ref.current?.close();
+    const dialog = ref.current;
+    dialog?.showModal();
+    // React의 autoFocus는 창이 열리기 전에 실행돼 소용이 없으므로, 표시한 칸으로 직접 초점을 옮긴다(예: 삭제 확인의 취소).
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    return () => dialog?.close();
   }, []);
   return (
     <dialog

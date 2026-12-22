@@ -287,7 +287,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(
-    page.getByText('예정 외 활동을 기록했습니다. 아래 타임라인과 `기록` 탭에서 볼 수 있습니다.'),
+    page.getByText('예정 외 활동을 기록했습니다. 아래 타임라인과 기록 탭에서 볼 수 있습니다.'),
   ).toBeVisible();
   const card = page.locator('article.timeline-record', { hasText: '길가의 벤치' });
   await expect(card).toBeVisible();

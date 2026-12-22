@@ -112,7 +112,7 @@ export function TripDeletePanel({
             </button>
           </div>
           <div className="button-row">
-            <button type="button" autoFocus onClick={() => setConfirming(false)} disabled={busy}>
+            <button type="button" autoFocus data-autofocus onClick={() => setConfirming(false)} disabled={busy}>
               취소
             </button>
             <button type="button" className="danger" onClick={() => void remove()} disabled={busy}>
