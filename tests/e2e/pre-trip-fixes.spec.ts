@@ -86,9 +86,14 @@ test('U19: 시간대 없는 여행에도 지금·다음 카드가 뜨고, 방문
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByText('가상 아침 시장 방문을 기기 시각 10:00에 기록했습니다.', { exact: false })).toBeVisible();
   await expect(card).toContainText('가상 전망대');
-  // 이미 기록한 활동의 타임라인 행에는 방문 기록 단추가 다시 나오지 않는다(두 번 기록 방지).
-  const visitButtons = page.locator('.activity-actions').getByRole('button', { name: '방문 기록', exact: true });
-  await expect(visitButtons).toHaveCount(1);
+  // 이미 기록한 활동의 타임라인 행에는 방문 기록 단추가 다시 나오지 않고, 현재 다음 일정은 지금·다음 카드에서 기록한다.
+  await expect(
+    page.locator('article.timeline-stop', { hasText: '가상 아침 시장' }).getByRole('button', {
+      name: '방문 기록',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(card.getByRole('button', { name: '방문 기록', exact: true })).toHaveCount(1);
 });
 
 test('U18: 브라우저 뒤로 가기는 앱 안에서 한 단계씩 돌아가고, 맨 처음 화면에서는 앱 밖으로 나간다', async ({

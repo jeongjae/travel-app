@@ -68,8 +68,12 @@ test('U27: 시간순 자리 옮김(G4-02), 전체 일정 제목 중복 제거(G4
   await page.getByRole('dialog').getByRole('button', { name: '계획 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 
-  const orderedTitles = await page.locator('article.timeline-stop h3').allInnerTexts();
-  expect(orderedTitles).toEqual(['아침 산책', '오후 미술관', '점심 식당', '자유 시간']);
+  await expect(page.locator('article.timeline-stop h3')).toHaveText([
+    '아침 산책',
+    '오후 미술관',
+    '점심 식당',
+    '자유 시간',
+  ]);
 
   // G4-07: 숙박 수정, 공식 안내, 편집 위/아래 단추 모두 44px 이상.
   const stayEditBox = (await page.locator('.day-stay .text-button').first().boundingBox())!;

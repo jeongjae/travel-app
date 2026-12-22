@@ -18,7 +18,11 @@ async function shot(page: Page, name: string) {
   });
 }
 async function saveRecord(page: Page) {
-  await page.getByLabel('날짜', { exact: true }).fill(first);
+  const dateField = page.getByLabel('날짜', { exact: true });
+  if (!(await dateField.isVisible())) {
+    await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+  }
+  await dateField.fill(first);
   await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
   await page.getByLabel('종료 시각 (선택)').fill('11:20');
   await page.getByRole('button', { name: '저장', exact: true }).click();
