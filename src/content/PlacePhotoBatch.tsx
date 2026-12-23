@@ -30,13 +30,17 @@ export function PlacePhotoBatch({
   tripId,
   onClose,
   onSaved,
+  onMakePlaces,
 }: {
   repo: ContentRepository;
   tripId: string;
   onClose: () => void;
   onSaved: (count: number) => void;
+  /** 일정에서 장소를 만드는 AI 요청 창을 연다. */
+  onMakePlaces: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [placeCount, setPlaceCount] = useState(0);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [auth, setAuth] = useState<AuthState>('checking');
   const [phase, setPhase] = useState<'ready' | 'searching' | 'saving'>('ready');
@@ -47,8 +51,11 @@ export function PlacePhotoBatch({
 
   useEffect(() => {
     closedRef.current = false;
-    placesWithoutPhoto(repo, tripId)
-      .then((list) => setRows(list.map((item) => ({ ...item, status: 'waiting', keep: true }))))
+    Promise.all([repo.catalog(tripId, 'place'), placesWithoutPhoto(repo, tripId)])
+      .then(([places, list]) => {
+        setPlaceCount(places.length);
+        setRows(list.map((item) => ({ ...item, status: 'waiting', keep: true })));
+      })
       .catch((e) => setError(errorText(e)));
     void photoSearchAvailable().then(setAvailable);
     void readAuthState().then(setAuth);
@@ -122,7 +129,13 @@ export function PlacePhotoBatch({
 
   return (
     <Modal title="장소 사진 일괄 넣기" onClose={onClose}>
-      {rows && list.length === 0 ? <p role="status">사진이 없는 장소가 없습니다.</p> : null}
+      {rows && placeCount === 0 ? (
+        <p role="status">
+          이 여행에는 아직 장소가 없습니다. &lsquo;AI로 장소 만들기&rsquo;에서 요청서를 복사해 챗봇에 붙여 넣고, 받은
+          답을 &lsquo;AI 결과 붙여넣기&rsquo;로 적용하면 일정의 장소가 만들어집니다.
+        </p>
+      ) : null}
+      {rows && placeCount > 0 && list.length === 0 ? <p role="status">모든 장소에 사진이 있습니다.</p> : null}
       {available === false ? (
         <p className="notice">
           지금은 자동 검색을 쓸 수 없습니다. 인터넷 연결을 확인하거나, 장소의 &lsquo;사진 넣기&rsquo;에서 하나씩
@@ -173,6 +186,11 @@ export function PlacePhotoBatch({
             onClick={() => void search()}
           >
             {`사진 ${toSearch}곳 찾기`}
+          </button>
+        ) : null}
+        {rows && list.length === 0 ? (
+          <button type="button" className={placeCount === 0 ? 'primary' : undefined} onClick={onMakePlaces}>
+            AI로 장소 만들기
           </button>
         ) : null}
         <button type="button" disabled={phase === 'saving'} onClick={onClose}>

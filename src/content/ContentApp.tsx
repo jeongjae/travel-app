@@ -203,6 +203,7 @@ export function ContentApp() {
     [planPaste, setPlanPaste] = useState(false),
     [updateExport, setUpdateExport] = useState(false),
     [exportDate, setExportDate] = useState<string | undefined>(undefined),
+    [exportKind, setExportKind] = useState<'places' | undefined>(undefined),
     [placeMarks, setPlaceMarks] = useState(false),
     [photoBatchTripId, setPhotoBatchTripId] = useState<string | null>(null),
     [planBrief, setPlanBrief] = useState(false),
@@ -2558,9 +2559,14 @@ export function ContentApp() {
           places={catalogPlaces}
           regions={catalogRegions}
           initialDate={exportDate}
-          onClose={() => setUpdateExport(false)}
+          initialKind={exportKind}
+          onClose={() => {
+            setUpdateExport(false);
+            setExportKind(undefined);
+          }}
           onPaste={() => {
             setUpdateExport(false);
+            setExportKind(undefined);
             setPlanPaste(true);
           }}
         />
@@ -2574,6 +2580,12 @@ export function ContentApp() {
           onSaved={(count) => {
             setPhotoBatchTripId(null);
             setNotice(`장소 사진 ${count}장을 넣었습니다.`);
+          }}
+          onMakePlaces={() => {
+            setPhotoBatchTripId(null);
+            setExportDate(undefined);
+            setExportKind('places');
+            setUpdateExport(true);
           }}
         />
       ) : null}
