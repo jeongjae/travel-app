@@ -1,3 +1,6 @@
+import { RecordPhotos } from './RecordPhotos';
+import { canHavePhotos } from './record-photo-rules';
+import type { ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ContentRepository } from '../repository';
 import type { PlanVersion, RevisionRef, TripDataset } from '../contracts/v2';
@@ -163,6 +166,7 @@ export function Retrospective({
                   entries.map((entry) => (
                     <ActualEntryView
                       key={entry.latest.recordId}
+                      photos={recordPhotoStrip(repo, trip, entry)}
                       entry={entry}
                       date={date}
                       hasPlace={hasLinkedPlace(trip, entry.latest)}
@@ -180,7 +184,7 @@ export function Retrospective({
           ))}
         </div>
       )}
-      <ActualSection trip={trip} view={{ ...view, entries: pairing.outside }} onOpenPlace={onOpenPlace} />
+      <ActualSection repo={repo} trip={trip} view={{ ...view, entries: pairing.outside }} onOpenPlace={onOpenPlace} />
       {view.unknownDate ? null : (
         <details className="retro-full-plan" key={view.selectedPlanVersionId} open={view.columns.length > 1}>
           <summary>계획 전체 보기</summary>
@@ -285,10 +289,12 @@ function PlanColumnView({
 }
 
 function ActualSection({
+  repo,
   trip,
   view,
   onOpenPlace,
 }: {
+  repo: ContentRepository;
   trip: TripDataset;
   view: ReturnType<typeof buildRetrospective>;
   onOpenPlace: (record: ActualEntry['latest']) => void;
@@ -301,6 +307,7 @@ function ActualSection({
       {entries.map((entry) => (
         <ActualEntryView
           key={entry.latest.recordId}
+          photos={recordPhotoStrip(repo, trip, entry)}
           entry={entry}
           date={view.date}
           hasPlace={hasLinkedPlace(trip, entry.latest)}
@@ -335,8 +342,10 @@ function ActualEntryView({
   hasPlace,
   planLabel,
   onOpenPlace,
+  photos,
 }: {
   entry: ActualEntry;
+  photos: ReactNode;
   date: string;
   hasPlace: boolean;
   planLabel: string;
@@ -351,6 +360,7 @@ function ActualEntryView({
         {recordTimeLabel(latest.payload.time) || timeLabel(latest.payload.time.start)}
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
+      {photos}
       {planLink.kind === 'none' ? (
         <p className="muted">계획 연결 없음 · 당시 계획을 추정하지 않습니다.</p>
       ) : (
@@ -520,4 +530,8 @@ function EvidenceItem({
       </button>
     </li>
   );
+}
+
+function recordPhotoStrip(repo: ContentRepository, trip: TripDataset, entry: ActualEntry) {
+  return canHavePhotos(entry.latest) ? <RecordPhotos repo={repo} record={entry.latest} records={trip.records} /> : null;
 }

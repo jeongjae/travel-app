@@ -39,6 +39,14 @@ import * as recovery from './recovery';
 import { applyContentBatch } from './content-batch';
 import { guardContentUpdate } from './content-update';
 import { guardActualRecord } from './field-guard';
+import {
+  MAX_RECORD_PHOTOS,
+  RECORD_PHOTO_PREFIX,
+  RECORD_THUMBNAIL_PREFIX,
+  canHavePhotos,
+  isRecordPhotoAsset,
+  recordPhotos,
+} from '../content/record-photo-rules.ts';
 import { dayRegionsFromStays, isProblem, stayRange, type StayRange } from '../plan/manual-stays';
 import {
   prepareAssetRecord,
@@ -520,7 +528,7 @@ export class ContentRepository {
     const m = await this.meta();
     return this.db.transaction('r', [this.db.table('content_heads'), this.db.table('content_revisions')], async () => {
       const heads = await this.rows<TripDataset['heads'][number]>('content_heads', m.activeSpaceId, tripId);
-      return Promise.all(
+      const refs = await Promise.all(
         heads.map(async (h) => {
           const asset =
             h.targetKind === 'asset'
@@ -528,6 +536,9 @@ export class ContentRepository {
                   .table<Stored<Extract<ContentRevision, { kind: 'asset' }>>>('content_revisions')
                   .get([m.activeSpaceId, tripId, 'asset', h.entityId, h.revisionId])
               : undefined;
+          if (asset && isRecordPhotoAsset(asset)) {
+            return undefined;
+          }
           return {
             tripId,
             targetKind: h.targetKind,
@@ -537,6 +548,7 @@ export class ContentRepository {
           };
         }),
       );
+      return refs.filter((ref) => ref !== undefined);
     });
   }
   async asset(tripId: string, assetId: string, context?: RevisionRef[]) {
@@ -1090,7 +1102,7 @@ export class ContentRepository {
     for (const row of [...p.days, ...p.items, ...p.legs, ...p.stays]) {
       row.planVersionId = p.planVersionId;
     }
-    p.contextRefs = t.heads.map((h) => {
+    p.contextRefs = contextHeads(t).map((h) => {
       const c = t.contents.find(
         (c) => c.kind === h.targetKind && c.entityId === h.entityId && c.revisionId === h.revisionId,
       )!;
@@ -1213,6 +1225,44 @@ export class ContentRepository {
           '사진 저장은 장소의 사진 목록만 바꿉니다.',
         );
         putContent(next, c.payload.expectedRevisionId);
+        break;
+      }
+      case 'AddRecordPhoto': {
+        const record = t.records.find((r) => r.recordId === c.payload.recordId);
+        must(record && canHavePhotos(record), 'INVALID_INPUT', '사진은 방문·예정 외 기록에만 붙입니다.');
+        must(
+          recordPhotos(t.records, t.contents, t.heads, record.recordId).length < MAX_RECORD_PHOTOS,
+          'LIMIT_EXCEEDED',
+          `사진은 기록 하나에 ${MAX_RECORD_PHOTOS}장까지 붙입니다.`,
+        );
+        const [original, thumbnail] = c.payload.assets.map((input) =>
+          contentRevisionSchema.parse({ ...(input as object), commitSeq: seq, recordedAt: now(), actor: 'user' }),
+        );
+        must(
+          original.kind === 'asset' &&
+            thumbnail.kind === 'asset' &&
+            original.payload.usage === `${RECORD_PHOTO_PREFIX}${record.recordId}` &&
+            thumbnail.payload.usage === `${RECORD_THUMBNAIL_PREFIX}${original.entityId}`,
+          'INVALID_INPUT',
+          '기록 사진의 원본과 썸네일이 필요합니다.',
+        );
+        for (const asset of [original, thumbnail]) {
+          must(
+            !asset.previousRevisionId &&
+              !t.heads.some((h) => h.targetKind === 'asset' && h.entityId === asset.entityId),
+            'CONFLICT',
+            '이미 있는 첨부 ID입니다.',
+          );
+          t.contents.push(asset);
+          t.heads.push({
+            tripId: t.header.tripId,
+            targetKind: 'asset',
+            entityId: asset.entityId,
+            revisionId: asset.revisionId,
+            status: 'active',
+          });
+          refs.push({ kind: 'asset', id: asset.entityId, revisionId: asset.revisionId });
+        }
         break;
       }
       case 'DeactivateContent': {
@@ -1490,7 +1540,7 @@ export class ContentRepository {
     }
     if (newPlan) {
       newPlan.items = retarget(newPlan.items, t) as PlanVersion['items'];
-      newPlan.contextRefs = t.heads.map((h) => {
+      newPlan.contextRefs = contextHeads(t).map((h) => {
         const row = t.contents.find(
           (r) => r.kind === h.targetKind && r.entityId === h.entityId && r.revisionId === h.revisionId,
         )!;
@@ -1505,4 +1555,10 @@ export class ContentRepository {
     }
     await this.importRows(space, t, job.provenance, seq, selected);
   }
+}
+
+/** 계획이 맥락으로 고정하는 콘텐츠. 방문 기록 사진은 기록에만 속하므로 뺀다. */
+function contextHeads(t: TripDataset) {
+  const photos = new Set(t.contents.filter(isRecordPhotoAsset).map((c) => c.revisionId));
+  return t.heads.filter((h) => !photos.has(h.revisionId));
 }
