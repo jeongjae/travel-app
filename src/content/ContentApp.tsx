@@ -2401,6 +2401,10 @@ export function ContentApp() {
             openDay(newDayId);
             setNotice('날짜를 더했습니다.');
           }}
+          onRemoved={() => {
+            setAddDayOpen(false);
+            setNotice('날짜를 뺐습니다.');
+          }}
         />
       ) : null}
       {feedbackOpen ? <AppFeedback tripName={header?.name} onClose={() => setFeedbackOpen(false)} /> : null}
