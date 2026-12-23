@@ -50,6 +50,9 @@ test('새 여행의 장소는 지도·길찾기로 열리고, 예약 칸은 예�
   await expect(
     page.getByRole('region', { name: '지금·다음 일정' }).getByRole('link', { name: '가상 신사 길찾기' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: '가상 신사 참배 더보기 메뉴' }).click();
+  await expect(page.getByRole('link', { name: '지도에서 보기' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await openMore(page, '지도');
   await expect(page.getByRole('link', { name: '가상 신사 지도' })).toHaveAttribute(

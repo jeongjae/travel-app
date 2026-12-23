@@ -1,3 +1,4 @@
+import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -1362,6 +1363,18 @@ export function ContentApp() {
                                     }),
                                 },
                                 ...(mapUrl ? [{ label: '외부 지도 열기', href: mapUrl }] : []),
+                                ...(!mapUrl && targetPlace
+                                  ? [
+                                      {
+                                        label: '지도에서 보기',
+                                        href: mapSearchUrl(placeQuery(targetPlace, catalogRegionContents)),
+                                      },
+                                      {
+                                        label: '길찾기',
+                                        href: mapDirectionsUrl(placeQuery(targetPlace, catalogRegionContents)),
+                                      },
+                                    ]
+                                  : []),
                                 ...(placeId && meta?.mode === 'v2'
                                   ? [
                                       {
