@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { openScheduleDay, addFromDay } from './helpers/nav';
+import { openScheduleDay, addFromDay, menuAction } from './helpers/nav';
 
 const capture = process.env.HIG_CAPTURE;
 
@@ -121,7 +121,7 @@ test('U9 GD1·GD2·GD3 가이드 검색·+ 메뉴·방문/일정 부제·현재 
 
   // 방문 기록(1-tap 저장) 후 '방문함' 우선
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('button', { name: '오늘', exact: true }).click();
-  await page.getByRole('button', { name: '방문 기록', exact: true }).click();
+  await menuAction(page.locator('.timeline-stop', { hasText: '찻집 들르기' }), '방문 기록');
   await expect(page.getByText('방문 12:00')).toBeVisible();
 
   await page

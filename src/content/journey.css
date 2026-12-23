@@ -634,7 +634,7 @@ body:has(.journey-bottomnav) .update-bar {
 .activity-actions {
   position: absolute;
   top: 0;
-  right: 0;
+  right: 4px;
 }
 .content-app .activity-actions .menu-toggle {
   border-color: transparent;
