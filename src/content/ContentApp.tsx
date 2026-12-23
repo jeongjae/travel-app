@@ -22,7 +22,8 @@ import { markReturnSpot, restoreReturnSpot, type ReturnSpot } from './return-spo
 import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import { PlaceLinkDialog, PlaceSchedule } from './PlaceLink';
-import { suggestPlace } from './place-links';
+import { matchPlace } from './place-match';
+import { useAutoPlaceLink } from './auto-place-link';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { PlanBriefDialog } from './PlanBrief';
@@ -440,6 +441,20 @@ export function ContentApp() {
     new Map<string, string>(),
   );
   const historical = Boolean(planId);
+  useAutoPlaceLink({
+    repo,
+    tripId: header?.tripId ?? '',
+    plan,
+    places: activePlaces.filter((place) => place.tripId === plan?.tripId),
+    enabled:
+      meta?.mode === 'v2' &&
+      !historical &&
+      !busy &&
+      !orderDraft &&
+      plan?.tripId === header?.tripId &&
+      (tab === '일정' || tab === '전체 일정' || tab === '장소·지역'),
+    onLinked: (count) => setNotice(`일정 ${count}건을 장소에 연결했습니다.`),
+  });
   // 날짜를 고르지 않았으면 여행 중에는 오늘, 그 밖에는 첫째 날. 과거 계획은 늘 첫째 날부터 본다.
   const openingDayId = plan && header && !historical ? todayDayId(plan, header, openedAt) : undefined;
   const activeDay = plan?.days.find((d) => d.dayId === (dayId || openingDayId)) ?? plan?.days[0],
@@ -1334,11 +1349,14 @@ export function ContentApp() {
                               const photoActionLabel = hasPlacePhoto ? '장소 사진 바꾸기' : '장소 사진 넣기';
                               const isCurrentCard = i.activityId === nextId;
                               const canLinkPlace = !placeId && !historical && meta?.mode === 'v2';
-                              const suggestion = canLinkPlace ? suggestPlace(i.title, activePlaces) : undefined;
+                              // 확실한 것은 자동으로 잇는다. 여럿이거나 불확실한 것만 카드에서 묻는다.
+                              const match = canLinkPlace ? matchPlace(i, activePlaces) : undefined;
+                              const unsure = match && 'candidates' in match ? match.candidates : [];
                               const openPlaceLink = () =>
                                 setLinkTarget({ header: { ...header }, item: i, dayRegionId: activeDay.regionIds[0] });
                               const menuActions = [
                                 { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
+                                ...(canLinkPlace ? [{ label: '장소 연결', onSelect: () => openPlaceLink() }] : []),
                                 ...(showBackToSchedule
                                   ? [
                                       {
@@ -1425,14 +1443,14 @@ export function ContentApp() {
                                         {placeName}
                                         <span aria-hidden="true"> ›</span>
                                       </button>
-                                    ) : canLinkPlace ? (
+                                    ) : unsure.length ? (
                                       <button
                                         type="button"
                                         className="place-chip place-chip-empty"
-                                        aria-label={`${i.title} 장소 연결`}
+                                        aria-label={`${i.title} 장소 확인`}
                                         onClick={openPlaceLink}
                                       >
-                                        {suggestion ? `+ ‘${suggestion.payload.name}’ 장소 연결` : '+ 장소 연결'}
+                                        장소 확인: {unsure.map((place) => place.payload.name).join(' · ')}
                                       </button>
                                     ) : null}
                                     {isCurrentCard ? (
