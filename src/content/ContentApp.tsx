@@ -98,6 +98,16 @@ import { TimeFields } from './TimeFields';
 import { AppFeedback } from './AppFeedback';
 import { closeOpenDialog, hasOpenDialog, useBrowserBack } from './browser-back';
 import { confirmedZone, nextDay, recordFormDefault, visitFormDefault, visitNowTimeOrDevice } from './quick-time';
+import { RetimeDialog } from './RetimeDialog';
+import {
+  assertUnchanged,
+  followingEndClock,
+  overlapWarnings,
+  retimeForEdit,
+  retimeForOrder,
+  type Retiming,
+  type TimeChange,
+} from './retime';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
 import { notesForTarget, SavedNotes } from './Notes';
 import { AiResearchPanel, AiTestToolsPanel, ProposalPanel, ReimportReview } from './Workflows';
@@ -181,6 +191,7 @@ export function ContentApp() {
   const [scheduleDayOpen, setScheduleDayOpen] = useState(false);
   const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [orderProposal, setOrderProposal] = useState<{ draft: PlanVersion['items']; retiming: Retiming } | null>(null);
   const [bookingHighlightId, setBookingHighlightId] = useState('');
   // 사용자가 직접 펼치거나 접은 값(여행별). 없으면 아래 기본값을 쓴다.
   const [aiLiveToggle, setAiLiveToggle] = useState<{ tripId: string; open: boolean } | null>(null);
@@ -577,29 +588,46 @@ export function ContentApp() {
       setBusy(false);
     }
   }
-  async function saveOrderDraft() {
-    if (!plan || !header || !orderDraft) {
+  /** 순서를 바꿀 때 시각도 바뀌거나 새로 겹치면 먼저 확인받는다. */
+  function proposeOrder(draft: PlanVersion['items']) {
+    if (!activeDay) {
       return;
     }
-    const draft = orderDraft;
+    const recorded = new Set(dayRecords?.byActivity.keys() ?? []);
+    const retiming = retimeForOrder(dayItems, draft, activeDay.date, recorded);
+    const before = overlapWarnings(dayItems, activeDay.date);
+    const newWarning = overlapWarnings(draft, activeDay.date).some((warning) => !before.includes(warning));
+    if (retiming.changes.length || newWarning) {
+      setOrderProposal({ draft, retiming });
+    } else {
+      void saveOrder(draft, []);
+    }
+  }
+  async function saveOrder(draft: PlanVersion['items'], changes: TimeChange[]) {
+    if (!plan || !header) {
+      return;
+    }
     await action(
       () =>
         runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
           const latestDayItems = latestPlan.items
-            .filter((i) => i.dayId === activeDay?.dayId)
+            .filter((i) => i.dayId === draft[0]?.dayId)
             .toSorted((a, b) => a.order - b.order);
+          assertUnchanged(latestDayItems, changes);
           const targetOrders = latestDayItems.map((i) => i.order);
           const operations = draft.flatMap((item, idx) => {
             const current = latestDayItems.find((i) => i.activityId === item.activityId);
             const nextOrder = targetOrders[idx];
-            return current && nextOrder !== undefined && current.order !== nextOrder
-              ? [{ type: 'upsert-item' as const, item: { ...current, order: nextOrder } }]
+            const time = changes.find((change) => change.activityId === item.activityId)?.after;
+            return current && nextOrder !== undefined && (current.order !== nextOrder || time)
+              ? [{ type: 'upsert-item' as const, item: { ...current, order: nextOrder, time: time ?? current.time } }]
               : [];
           });
           return operations.length ? { operations, reason: '사용자가 일정 순서 변경' } : null;
         }),
-      '일정 순서를 바꿨습니다.',
+      changes.length ? '일정 순서와 시간을 바꿨습니다.' : '일정 순서를 바꿨습니다.',
     );
+    setOrderProposal(null);
     setOrderDraft(null);
     setDragIndex(null);
   }
@@ -617,6 +645,7 @@ export function ContentApp() {
     });
     setDragIndex(to);
   }
+  /** 확인 대화상자에서 누른 뒤에만 호출한다. 연결된 이동은 저장소가 함께 제거하고 이전 계획 버전에는 남는다. */
   async function removeItem(item: PlanVersion['items'][number]) {
     if (!plan || !header) {
       return;
@@ -1231,7 +1260,7 @@ export function ContentApp() {
                             type="button"
                             className="primary"
                             disabled={busy}
-                            onClick={() => void saveOrderDraft()}
+                            onClick={() => proposeOrder(orderDraft)}
                           >
                             완료
                           </button>
@@ -2299,6 +2328,24 @@ export function ContentApp() {
           })}
         </nav>
       ) : null}
+      {orderProposal && plan && activeDay ? (
+        <RetimeDialog
+          retiming={orderProposal.retiming}
+          items={orderProposal.draft}
+          dayDate={activeDay.date}
+          legCount={connectedLegCount(plan, [
+            ...orderProposal.retiming.changes.map((change) => change.activityId),
+            ...orderProposal.draft
+              .filter((i, idx) => dayItems[idx]?.activityId !== i.activityId)
+              .map((i) => i.activityId),
+          ])}
+          busy={busy}
+          keepLabel="순서만 바꾸기"
+          onApply={(changes) => void saveOrder(orderProposal.draft, changes)}
+          onKeep={() => void saveOrder(orderProposal.draft, [])}
+          onClose={() => setOrderProposal(null)}
+        />
+      ) : null}
       {removeTarget && plan ? (
         <RemoveItemDialog
           item={removeTarget}
@@ -2738,6 +2785,7 @@ export function ContentApp() {
           repo={repo}
           places={catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place')}
           editor={planEditor}
+          recorded={new Set(dayRecords?.byActivity.keys() ?? [])}
           onClose={() => setPlanEditor(null)}
           onSaved={() => {
             setPlanEditor(null);
@@ -2770,6 +2818,11 @@ function stayClock(time: TimeSpec) {
   }
   return '';
 }
+function connectedLegCount(plan: PlanVersion, activityIds: string[]) {
+  const ids = new Set(activityIds);
+  return plan.legs.filter((leg) => ids.has(leg.fromActivityId) || ids.has(leg.toActivityId)).length;
+}
+
 function RemoveItemDialog({
   item,
   connectedLegs,
@@ -2927,12 +2980,15 @@ function PlanEditor({
   repo,
   places,
   editor,
+  recorded,
   onClose,
   onSaved,
 }: {
   repo: ContentRepository;
   places: Extract<ContentRevision, { kind: 'place' }>[];
   editor: { header: TripDataset['header']; plan: PlanVersion; item?: PlanVersion['items'][number]; dayId?: string };
+  /** 방문·건너뜀 기록이 있어 시각을 옮기지 않는 활동. */
+  recorded: ReadonlySet<string>;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -2942,6 +2998,7 @@ function PlanEditor({
     [time, setTime] = useState<TimeSpec>(item?.time.start ?? { precision: 'unspecified' }),
     [endClock, setEndClock] = useState(clockOfTime(item?.time.end)),
     [endTouched, setEndTouched] = useState(false),
+    [endTyped, setEndTyped] = useState(false),
     [askNextDay, setAskNextDay] = useState(false),
     [reason, setReason] = useState(''),
     [placeId, setPlaceId] = useState(item?.placeLinks[0]?.placeId ?? ''),
@@ -2953,6 +3010,11 @@ function PlanEditor({
     [optional, setOptional] = useState(item?.optional ?? false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [proposal, setProposal] = useState<{
+    spansMidnight: boolean;
+    items: PlanVersion['items'];
+    retiming: Retiming;
+  } | null>(null);
   const categoryOptions = activityCategoryOptions(item?.category);
   const dayDate = editor.plan.days.find((d) => d.dayId === day)?.date ?? '';
   const startClock = 'localTime' in time ? time.localTime.slice(0, 5) : '';
@@ -2976,7 +3038,17 @@ function PlanEditor({
     }
     return endTimeSpec(start, endClock, dayDate, spansMidnight);
   }
-  async function save(spansMidnight: boolean) {
+  /** 저장된 일정의 시작을 옮기면 종료 칸도 같은 길이로 따라간다. 종료를 직접 고쳤으면 그대로 둔다. */
+  function changeStart(next: TimeSpec) {
+    const nextClock = 'localTime' in next ? next.localTime.slice(0, 5) : '';
+    if (item?.time.end && !endTyped && startClock && endClock && nextClock && nextClock !== startClock) {
+      setEndClock(followingEndClock(startClock, endClock, nextClock));
+      setEndTouched(true);
+      setAskNextDay(false);
+    }
+    setTime(next);
+  }
+  async function save(spansMidnight: boolean, changes?: TimeChange[]) {
     if (busy) {
       return;
     }
@@ -2991,6 +3063,7 @@ function PlanEditor({
         if (item && !latestItem) {
           throw new Error(FRIENDLY_CONFLICT_MESSAGE);
         }
+        assertUnchanged(latestPlan.items, changes ?? []);
         const base: PlanVersion['items'][number] = latestItem ?? {
           tripId: editor.header.tripId,
           planVersionId: latestPlan.planVersionId,
@@ -3034,8 +3107,19 @@ function PlanEditor({
         if (latestItem && latestItem.dayId !== day) {
           next.order = Math.max(-1, ...latestPlan.items.filter((i) => i.dayId === day).map((i) => i.order)) + 1;
         }
-        const operations =
-          latestItem && latestItem.dayId === day
+        // 뒤 일정까지 함께 옮기면 순서가 유지되므로 이 활동만 시간순 자리로 옮기지 않는다.
+        const operations = changes?.length
+          ? [
+              { type: 'upsert-item' as const, item: next },
+              ...changes.map((change) => ({
+                type: 'upsert-item' as const,
+                item: {
+                  ...latestPlan.items.find((i) => i.activityId === change.activityId)!,
+                  time: change.after,
+                },
+              })),
+            ]
+          : latestItem && latestItem.dayId === day
             ? reorderEditedActivity(next, latest.header, latestPlan)
             : [{ type: 'upsert-item' as const, item: next }];
         return { operations, reason: reason.trim() || '사용자 일정 수정' };
@@ -3046,6 +3130,46 @@ function PlanEditor({
     } finally {
       setBusy(false);
     }
+  }
+  /** 같은 날 일정의 길이를 바꾼 저장이면 뒤 일정의 새 시각을 먼저 보여 준다. */
+  async function submit(spansMidnight: boolean) {
+    if (item && item.dayId === day) {
+      try {
+        const start = alignedStart();
+        const end = endSpec(start, spansMidnight);
+        const edited = { ...item, title, reservationText, time: { start, ...(end ? { end } : {}) } };
+        const dayItems = editor.plan.items.filter((i) => i.dayId === day).toSorted((a, b) => a.order - b.order);
+        const retiming = retimeForEdit(dayItems, edited, dayDate, recorded);
+        if (retiming.changes.length || retiming.pastMidnight.length) {
+          const items = dayItems.map((i) => (i.activityId === item.activityId ? edited : i));
+          setProposal({ spansMidnight, items, retiming });
+          return;
+        }
+      } catch (err) {
+        setError(planErrorText(err));
+        return;
+      }
+    }
+    await save(spansMidnight);
+  }
+  if (proposal) {
+    return (
+      <RetimeDialog
+        retiming={proposal.retiming}
+        items={proposal.items}
+        dayDate={dayDate}
+        legCount={connectedLegCount(
+          editor.plan,
+          proposal.retiming.changes.map((change) => change.activityId),
+        )}
+        busy={busy}
+        error={error}
+        keepLabel="이 일정만 저장"
+        onApply={(changes) => void save(proposal.spansMidnight, changes)}
+        onKeep={() => void save(proposal.spansMidnight)}
+        onClose={() => setProposal(null)}
+      />
+    );
   }
   return (
     <Modal title={item ? '일정 수정' : '활동 추가'} onClose={onClose}>
@@ -3059,7 +3183,7 @@ function PlanEditor({
             setAskNextDay(true);
             return;
           }
-          await save(endTouched && endBeforeStart);
+          await submit(endTouched && endBeforeStart);
         }}
       >
         <label>
@@ -3101,7 +3225,7 @@ function PlanEditor({
         </label>
         <TimeFields
           value={time}
-          onChange={setTime}
+          onChange={changeStart}
           defaultZone={confirmedZone(editor.header)}
           fixedDate={dayDate}
           emptyAs="unspecified"
@@ -3116,6 +3240,7 @@ function PlanEditor({
                   onChange={(e) => {
                     setEndClock(e.target.value);
                     setEndTouched(true);
+                    setEndTyped(true);
                     setAskNextDay(false);
                   }}
                 />

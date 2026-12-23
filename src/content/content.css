@@ -957,3 +957,21 @@ dialog th {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.retime-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.retime-list label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+.retime-list input {
+  width: auto;
+}
+.retime-times {
+  display: block;
+}
