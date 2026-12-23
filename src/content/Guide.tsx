@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { googleAiSearchUrl } from './place-links';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -387,6 +388,8 @@ export function GuideDetail({
       });
     }
   }
+  const guideRegionName = (place: { payload: { regionIds: string[] } }, all: typeof regions) =>
+    all.find((region) => place.payload.regionIds.includes(region.entityId))?.payload.name;
   // 장소 화면은 대표 사진을 요약·회화·목차 뒤, 본문 앞에 둔다. 지역 화면은 맨 위에 둔다.
   const hero =
     owner.kind === 'place' ? (
@@ -444,11 +447,25 @@ export function GuideDetail({
         <>
           <p>{owner.payload.summary}</p>
           <PhraseContext repo={repo} tripId={header.tripId} placeType={owner.payload.placeKind} context={context} />
-          {owner.payload.wikiRef ? (
-            <a href={owner.payload.wikiRef} target="_blank" rel="noreferrer">
-              위키 자료
+          <div className="button-row place-links">
+            <a
+              href={googleAiSearchUrl([owner.payload.name, guideRegionName(owner, regions)].filter(Boolean).join(' '))}
+              target="_blank"
+              rel="noreferrer"
+            >
+              AI 검색으로 자세히 보기
             </a>
-          ) : null}
+            {owner.payload.wikiRef ? (
+              <a href={owner.payload.wikiRef} target="_blank" rel="noreferrer">
+                저장한 링크 보기
+              </a>
+            ) : null}
+            {context ? null : (
+              <button type="button" onClick={() => setDialog('info')}>
+                {owner.payload.wikiRef ? '링크 바꾸기' : '링크 저장'}
+              </button>
+            )}
+          </div>
         </>
       ) : null}
       {owner.kind === 'region' ? (

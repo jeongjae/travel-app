@@ -1708,6 +1708,38 @@ dialog form details summary {
   object-fit: cover;
 }
 
+/* 일정 카드의 장소 링크: 제목 바로 아래에서 방문 장소를 알려 주고 바로 연다. */
+.place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 2px 0 6px;
+  text-align: left;
+}
+.place-chip-empty {
+  border-style: dashed;
+}
+.place-links {
+  margin-bottom: 12px;
+}
+.place-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.place-schedule ul {
+  list-style: none;
+  padding: 0;
+}
+.place-schedule li button {
+  min-height: 44px;
+  width: 100%;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
 .photo-batch-list {
   list-style: none;
   margin: 0;

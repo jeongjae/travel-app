@@ -21,6 +21,8 @@ import { PlanPasteDialog } from './PlanPaste';
 import { markReturnSpot, restoreReturnSpot, type ReturnSpot } from './return-spot';
 import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
+import { PlaceLinkDialog, PlaceSchedule } from './PlaceLink';
+import { suggestPlace } from './place-links';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { PlanBriefDialog } from './PlanBrief';
@@ -187,6 +189,9 @@ export function ContentApp() {
     [hiddenTrips, setHiddenTrips] = useState<string[]>([]),
     [regionAssign, setRegionAssign] = useState(false),
     [photoPlace, setPhotoPlace] = useState<Extract<ContentRevision, { kind: 'place' }> | undefined>(undefined),
+    [linkTarget, setLinkTarget] = useState<
+      { header: TripDataset['header']; item: PlanVersion['items'][number]; dayRegionId?: string } | undefined
+    >(undefined),
     [tab, setTab] = useState<Tab>('일정'),
     [target, setTarget] = useState<Target | null>(null),
     [recordContext, setRecordContext] = useState<RevisionRef[] | undefined>(),
@@ -1327,6 +1332,10 @@ export function ContentApp() {
                               );
                               const photoActionLabel = hasPlacePhoto ? '장소 사진 바꾸기' : '장소 사진 넣기';
                               const isCurrentCard = i.activityId === nextId;
+                              const canLinkPlace = !placeId && !historical && meta?.mode === 'v2';
+                              const suggestion = canLinkPlace ? suggestPlace(i.title, activePlaces) : undefined;
+                              const openPlaceLink = () =>
+                                setLinkTarget({ header: { ...header }, item: i, dayRegionId: activeDay.regionIds[0] });
                               const menuActions = [
                                 { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
                                 ...(showBackToSchedule
@@ -1403,6 +1412,28 @@ export function ContentApp() {
                                         })()
                                       : null}
                                     <h3>{i.title}</h3>
+                                    {placeId ? (
+                                      <button
+                                        type="button"
+                                        className="place-chip"
+                                        aria-label={`장소 안내 · ${placeName}`}
+                                        data-return={`activity-${i.activityId}`}
+                                        onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
+                                      >
+                                        <span aria-hidden="true">📍 </span>
+                                        {placeName}
+                                        <span aria-hidden="true"> ›</span>
+                                      </button>
+                                    ) : canLinkPlace ? (
+                                      <button
+                                        type="button"
+                                        className="place-chip place-chip-empty"
+                                        aria-label={`${i.title} 장소 연결`}
+                                        onClick={openPlaceLink}
+                                      >
+                                        {suggestion ? `+ ‘${suggestion.payload.name}’ 장소 연결` : '+ 장소 연결'}
+                                      </button>
+                                    ) : null}
                                     {isCurrentCard ? (
                                       <p className="muted timeline-current-marker">지금·다음 카드에 표시 중</p>
                                     ) : (
@@ -1465,15 +1496,6 @@ export function ContentApp() {
                                           방문 기록
                                         </button>
                                       )}
-                                      {!isCurrentCard && placeId ? (
-                                        <button
-                                          aria-label={`장소 안내 · ${placeName}`}
-                                          data-return={`activity-${i.activityId}`}
-                                          onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
-                                        >
-                                          장소
-                                        </button>
-                                      ) : null}
                                       <ActionMenu label={`${i.title} 더보기 메뉴`} actions={menuActions}>
                                         <MapLink
                                           target={catalog.find(
@@ -1880,6 +1902,9 @@ export function ContentApp() {
                     onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
                     onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
                   />
+                  {plan && target.kind === 'place' ? (
+                    <PlaceSchedule plan={plan} placeId={target.id} onOpenDay={openScheduleDay} />
+                  ) : null}
                   {backTrail.at(-1)?.tab === '준비' ? (
                     <button className="back-to-more back-link" onClick={goBack}>
                       ‹ 준비
@@ -2496,6 +2521,21 @@ export function ContentApp() {
             </button>
           </div>
         </Modal>
+      ) : null}
+      {linkTarget ? (
+        <PlaceLinkDialog
+          repo={repo}
+          header={linkTarget.header}
+          item={linkTarget.item}
+          places={activePlaces}
+          regions={regionList}
+          dayRegionId={linkTarget.dayRegionId}
+          onClose={() => setLinkTarget(undefined)}
+          onSaved={(name) => {
+            setLinkTarget(undefined);
+            setNotice(`‘${name}’ 장소를 연결했습니다.`);
+          }}
+        />
       ) : null}
       {photoPlace ? (
         <PlacePhotoSheet

@@ -175,6 +175,7 @@ export function PlaceInfoEditor({
   const [name, setName] = useState(initial.name),
     [placeKind, setPlaceKind] = useState(initial.placeKind),
     [summary, setSummary] = useState(initial.summary),
+    [link, setLink] = useState(initial.wikiRef ?? ''),
     [checked, setChecked] = useState(initial.regionIds.filter((id) => activeIds.includes(id))),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -194,14 +195,27 @@ export function PlaceInfoEditor({
           // 활성 목록에 없는 기존 연결은 건드리지 않고, 목록에 있는 지역만 선택에 따라 더하거나 뺀다.
           const kept = initial.regionIds.filter((id) => !activeIds.includes(id) || checked.includes(id));
           const regionIds = [...kept, ...checked.filter((id) => !initial.regionIds.includes(id))];
+          const address = link.trim();
+          if (address && !/^https?:\/\/\S+$/i.test(address)) {
+            throw new Error('참고 링크는 http:// 또는 https:// 로 시작하는 주소를 넣으세요.');
+          }
+          const { wikiRef: _wikiRef, ...rest } = initial;
+          const nextLink = optionalText(initial.wikiRef, link);
           const next = {
-            ...initial,
+            ...rest,
+            ...(nextLink === undefined ? {} : { wikiRef: nextLink }),
             name: name === initial.name ? initial.name : name.trim(),
             placeKind: placeKind === initial.placeKind ? initial.placeKind : placeKind.trim(),
             summary: summary === initial.summary ? initial.summary : summary.trim(),
             regionIds,
           };
-          if (JSON.stringify(next) === JSON.stringify(initial)) {
+          const unchanged =
+            next.name === initial.name &&
+            next.placeKind === initial.placeKind &&
+            next.summary === initial.summary &&
+            nextLink === initial.wikiRef &&
+            JSON.stringify(regionIds) === JSON.stringify(initial.regionIds);
+          if (unchanged) {
             throw new Error('바뀐 내용이 없습니다.');
           }
           await save(next);
@@ -224,6 +238,16 @@ export function PlaceInfoEditor({
       <label>
         한 줄 요약
         <input value={summary} onChange={(e) => setSummary(e.target.value)} />
+      </label>
+      <label>
+        참고 링크 (선택)
+        <input
+          type="url"
+          inputMode="url"
+          placeholder="찾은 페이지 주소를 붙여 넣기"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+        />
       </label>
       <fieldset>
         <legend>속한 지역 (선택)</legend>
