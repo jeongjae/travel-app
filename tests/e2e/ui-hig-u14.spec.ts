@@ -71,8 +71,14 @@ test('U14 준비 화면 통합·체크박스·완료 아래로·지도 제외·�
   await page.getByRole('button', { name: /할 일 \d+개 남음/ }).click();
 
   await expect(page.getByRole('heading', { name: '준비', exact: true, level: 2 })).toBeVisible();
-  // 섹션 순서: 할 일 -> 예약 -> 회화 -> AI 준비 자료, 지도·동선 링크 없음
-  await expect(page.locator('.prep-page h3.prep-group-heading')).toHaveText(['할 일', '예약', '회화', 'AI 준비 자료']);
+  // 섹션 순서: 할 일 -> 예약 -> 회화 -> 가이드 -> AI 준비 자료, 지도·동선 링크 없음
+  await expect(page.locator('.prep-page h3.prep-group-heading')).toHaveText([
+    '할 일',
+    '예약',
+    '회화',
+    '가이드',
+    'AI 준비 자료',
+  ]);
   await expect(page.getByRole('heading', { name: '지도·동선 링크' })).toHaveCount(0);
 
   // 체크박스 44px 이상 및 완료 토글 시 완료 상태 유지

@@ -490,6 +490,9 @@ body:has(.journey-bottomnav) .update-bar {
   bottom: calc(82px + env(safe-area-inset-bottom));
 }
 @media (max-width: 700px) {
+  .content-app:has(.journey-topbar-badges) {
+    --journey-topbar-height: 85px;
+  }
   .journey-topbar {
     flex-wrap: wrap;
     gap: 4px 8px;

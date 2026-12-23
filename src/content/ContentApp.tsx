@@ -204,6 +204,27 @@ export function ContentApp() {
     { tab: Tab; target: Target | null; context?: RevisionRef[]; spot?: ReturnSpot }[]
   >([]);
   const returnSpot = useRef<ReturnSpot | null>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = topbarRef.current;
+    const root = el?.parentElement;
+    if (!el || !root) {
+      return;
+    }
+    const sync = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) {
+        root.style.setProperty('--journey-topbar-height', `${h}px`);
+      }
+    };
+    sync();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // 자식(날짜 띠)의 효과가 먼저 돌고 난 뒤 자리를 되돌린다.
   useEffect(() => {
     const spot = returnSpot.current;
@@ -869,7 +890,7 @@ export function ContentApp() {
   );
   return (
     <div className="content-app journey-layout">
-      <header className="journey-topbar">
+      <header ref={topbarRef} className="journey-topbar">
         <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
           travel-app
         </a>
