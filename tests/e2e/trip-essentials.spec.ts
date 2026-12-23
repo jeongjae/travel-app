@@ -105,3 +105,24 @@ test('예약과 할 일을 직접 더하고 고치고 지운다', async ({ page 
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /가상 여권 확인/ })).toHaveCount(0);
 });
+
+test('전체 일정에 하루 요약이 보이고, 메일 표로 예약을 넣고, 가까운 날짜는 날씨를 연다', async ({ page }) => {
+  await createFromPlan(page);
+  await tab(page, '오늘');
+  await expect(page.getByRole('link', { name: /날씨 예보$/ })).toBeVisible();
+
+  await tab(page, '일정');
+  await expect(page.locator('.day-summary').first()).toContainText('일정 2개 · 14:00 시작 · 숙소 가상 여관 · 예약');
+
+  await openMore(page, '준비');
+  await page.getByRole('button', { name: '메일에서 가져오기', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByLabel('챗봇이 만든 표')
+    .fill(
+      '| 종류 | 이름 | 날짜 | 시각 | 예약 번호 |\n|---|---|---|---|---|\n| 항공 | 가상 귀국편 | 2027-04-09 | 18:00 | TEST9 |',
+    );
+  await dialog.getByRole('button', { name: '예약 1건 저장', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('예약 번호: TEST9')).toBeVisible();
+});

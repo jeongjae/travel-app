@@ -1,3 +1,6 @@
+import { BookingImportDialog } from './BookingImportDialog';
+import { DayOuting } from './DayOuting';
+import { looseBookings, staysOn } from './day-summary';
 import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -233,6 +236,7 @@ export function ContentApp() {
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [taskDialog, setTaskDialog] = useState(false),
     [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
+    [bookingImport, setBookingImport] = useState(false),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
     [stayEditor, setStayEditor] = useState<StayEditorState | null>(null),
     [legEditor, setLegEditor] = useState<LegEditorState | null>(null),
@@ -1145,12 +1149,7 @@ export function ContentApp() {
                       : undefined
                     : '없음'
                   : overnightName || undefined;
-                const dayStays = plan.stays.filter(
-                  (stay) =>
-                    stay.time.start.date &&
-                    stay.time.start.date <= activeDay.date &&
-                    (!stay.time.end?.date || activeDay.date < stay.time.end.date),
-                );
+                const dayStays = staysOn(plan, activeDay.date);
                 const dayMenuActions: MenuAction[] = [
                   ...(!historical && dayItems.length > 1
                     ? [{ label: '순서 바꾸기', onSelect: () => setOrderDraft([...dayItems]) }]
@@ -1594,17 +1593,29 @@ export function ContentApp() {
                     </div>
                     <DayBookings
                       items={dayItems}
-                      bookings={catalog.filter(
-                        (c): c is BookingContent =>
-                          c.kind === 'booking' &&
-                          c.payload.time.start.date === activeDay.date &&
-                          !c.payload.activityIds.some((id) => dayItems.some((item) => item.activityId === id)),
+                      bookings={looseBookings(
+                        catalog.filter((c): c is BookingContent => c.kind === 'booking'),
+                        dayItems,
+                        activeDay.date,
                       )}
                       onSelectBooking={(bid) => {
                         openTab('준비');
                         setBookingHighlightId(bid);
                       }}
                     />
+                    {(() => {
+                      const places = dayItems
+                        .toSorted((a, b) => a.order - b.order)
+                        .flatMap((item) => item.placeLinks)
+                        .flatMap((link) => activePlaces.find((p) => p.entityId === link.placeId) ?? []);
+                      const stops = places
+                        .map((place) => ({ name: place.payload.name, query: placeQuery(place, catalogRegionContents) }))
+                        .filter((stop, index, all) => stop.query !== all[index - 1]?.query);
+                      // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
+                      const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
+                      const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
+                      return <DayOuting date={activeDay.date} region={region} stops={stops} />;
+                    })()}
                     <DayDetails
                       repo={repo}
                       day={activeDay}
@@ -1652,7 +1663,12 @@ export function ContentApp() {
                     scheduleDayOpen ? (
                       renderDayView(true)
                     ) : (
-                      <ScheduleOverview plan={plan} onSelect={openScheduleDay} regionName={regionName} />
+                      <ScheduleOverview
+                        plan={plan}
+                        onSelect={openScheduleDay}
+                        regionName={regionName}
+                        bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+                      />
                     )
                   ) : null}
                   {tab === '일정' && plan ? (
@@ -2051,6 +2067,9 @@ export function ContentApp() {
                             onClick={() => setBookingDialog({ booking: undefined })}
                           >
                             + 예약
+                          </button>
+                          <button type="button" disabled={!canEditPrep} onClick={() => setBookingImport(true)}>
+                            메일에서 가져오기
                           </button>
                         </div>
                         {bookings.length ? (
@@ -2752,6 +2771,15 @@ export function ContentApp() {
             setBookingDialog(undefined);
             setNotice(message);
           }}
+        />
+      ) : null}
+      {bookingImport && header ? (
+        <BookingImportDialog
+          repo={repo}
+          header={header}
+          bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+          onClose={() => setBookingImport(false)}
+          onSaved={setNotice}
         />
       ) : null}
       {actualEditor ? (

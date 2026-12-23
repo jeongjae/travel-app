@@ -1,5 +1,6 @@
 import type { ContentRevision, PlanVersion } from '../contracts/v2';
 import { formatLongDate } from './date-format';
+import { DayOuting } from './DayOuting';
 import { placeQuery } from './map-links';
 import { PlaceMapLinks } from './PlaceMapLinks';
 
@@ -43,6 +44,11 @@ export function TripPlaceMaps({
       {days.map(({ day, stops }) => (
         <section key={day.dayId} className="map-day" aria-label={formatLongDate(day.date)}>
           <h3>{formatLongDate(day.date)}</h3>
+          <DayOuting
+            stops={stops.map((place) => ({ name: place.payload.name, query: placeQuery(place, regions) }))}
+            region=""
+            date={day.date}
+          />
           <ol>
             {stops.map((place) => (
               <li key={place.entityId}>

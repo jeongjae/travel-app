@@ -1,3 +1,4 @@
+import { daySummary } from './day-summary';
 import { mapDirectionsUrl, placeQuery } from './map-links';
 import { displayMemo } from './memo-display';
 import { bookingClock } from './prep-items';
@@ -365,9 +366,11 @@ export function ScheduleOverview({
   plan,
   onSelect,
   regionName,
+  bookings = [],
 }: {
   plan: PlanVersion;
   onSelect: (id: string) => void;
+  bookings?: Extract<ContentRevision, { kind: 'booking' }>[];
   regionName?: (regionId: string) => string;
 }) {
   return (
@@ -391,6 +394,7 @@ export function ScheduleOverview({
                 </button>
               </h3>
               {day.cityText && day.title && day.title !== day.cityText ? <p>{day.title}</p> : null}
+              <p className="day-summary">{daySummary(plan, day, bookings)}</p>
               {regionName && (day.regionIds.length || plan.legs.some((leg) => leg.dayId === day.dayId)) ? (
                 <p className="muted">
                   {[
