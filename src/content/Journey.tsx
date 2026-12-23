@@ -172,6 +172,8 @@ export function DayLead({
   const nextRecord = next ? recordOf(next.activityId) : undefined;
   const inboundLeg = next ? legs.find((leg) => leg.toActivityId === next.activityId) : undefined;
   const nextSummary = next?.summary?.trim().split('\n')[0];
+  const nextMenu = next?.menuText?.trim();
+  const nextExecutionNote = next?.executionNote?.trim();
   const title = day.title && day.title !== day.date && day.title !== headingRegion ? day.title : '';
   const detail = [
     day.dayType ? (dayTypeLabels[day.dayType] ?? day.dayType) : '',
@@ -202,7 +204,9 @@ export function DayLead({
           </p>
           {inboundLeg ? <p className="action-detail">{legSummary(inboundLeg)}</p> : null}
           {nextSummary ? <p className="action-detail">{nextSummary}</p> : null}
+          {nextMenu ? <p className="action-detail-wrap">식사·메뉴: {nextMenu}</p> : null}
           {next.reservationText ? <p className="action-detail">예약: {next.reservationText}</p> : null}
+          {nextExecutionNote ? <p className="action-detail-wrap">{nextExecutionNote}</p> : null}
           <RecordBadge record={nextRecord} planDate={day.date} />
           <div className="button-row">
             {nextRecord ? null : (

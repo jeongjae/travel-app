@@ -21,7 +21,14 @@ import {
   type PrepLibraryContent,
 } from '../contracts/v2/index';
 import { storesV3, type Stored, type Workspace } from './schema';
-import { blocksPrependDay, emptyPlanDay, MAX_TRIP_DAYS, PREPEND_DAY_BLOCKED, shiftDate } from '../plan-day';
+import {
+  blocksPrependDay,
+  emptyPlanDay,
+  MAX_TRIP_DAYS,
+  PREPEND_DAY_BLOCKED,
+  removeDayProblem,
+  shiftDate,
+} from '../plan-day';
 import * as prep from './prep-library';
 import { convertLegacy, legacyId, legacyCanonical } from './legacy';
 import type { Trip } from '../domain';
@@ -939,6 +946,24 @@ export class ContentRepository {
     p.days.unshift(emptyPlanDay({ tripId: t.header.tripId, planVersionId: p.planVersionId, dayId, ordinal: 1, date }));
     t.header.startDate = date;
   }
+  /**
+   * 새 계획 버전 `p`의 맨 앞이나 맨 끝의 빈 날짜 하루를 빼고, 같은 저장 안에서 여행 머리의 기간을 줄인다.
+   * 앞에서 빼면 새 버전의 남은 날짜 순번을 1부터 다시 매긴다. 이전 계획 버전은 손대지 않는다.
+   */
+  private removeDay(t: TripDataset, p: PlanVersion, position: 'start' | 'end', dayId: string) {
+    const problem = removeDayProblem(t, p, position, dayId);
+    must(!problem, 'INVALID_INPUT', problem ?? '');
+    p.days = p.days.filter((day) => day.dayId !== dayId);
+    const remaining = p.days.toSorted((a, b) => a.ordinal - b.ordinal);
+    if (position === 'start') {
+      remaining.forEach((day, index) => {
+        day.ordinal = index + 1;
+      });
+      t.header.startDate = remaining[0].date;
+      return;
+    }
+    t.header.endDate = remaining[remaining.length - 1].date;
+  }
   private newPlan(
     t: TripDataset,
     operations: Extract<Command, { kind: 'ChangePlan' }>['payload']['operations'],
@@ -969,15 +994,23 @@ export class ContentRepository {
     const dropLegsOf = (activityId: string) => {
       p.legs = p.legs.filter((l) => l.fromActivityId !== activityId && l.toActivityId !== activityId);
     };
+    const addDayCount = operations.filter((op) => op.type === 'add-day').length;
+    const removeDayCount = operations.filter((op) => op.type === 'remove-day').length;
+    must(addDayCount <= 1, 'INVALID_INPUT', '날짜 더하기는 한 번에 하루만 할 수 있습니다.');
+    must(removeDayCount <= 1, 'INVALID_INPUT', '날짜 빼기는 한 번에 하루만 할 수 있습니다.');
     must(
-      operations.filter((op) => op.type === 'add-day').length <= 1,
+      addDayCount === 0 || removeDayCount === 0,
       'INVALID_INPUT',
-      '날짜 더하기는 한 번에 하루만 할 수 있습니다.',
+      '날짜 더하기와 날짜 빼기는 함께 저장할 수 없습니다.',
     );
     for (const op of operations) {
       switch (op.type) {
         case 'add-day': {
           this.addDay(t, p, op.position, op.dayId);
+          break;
+        }
+        case 'remove-day': {
+          this.removeDay(t, p, op.position, op.dayId);
           break;
         }
         case 'remove-item': {
