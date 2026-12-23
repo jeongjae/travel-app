@@ -937,3 +937,9 @@ dialog th {
     flex: 1 1 100%;
   }
 }
+.next-action .action-detail-wrap {
+  margin: 2px 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
