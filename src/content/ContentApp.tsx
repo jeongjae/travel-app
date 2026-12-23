@@ -48,6 +48,7 @@ import { bookingClock, bookingWhen, removePrepItem, type BookingContent, type Ta
 import { TripPlaceMaps } from './TripMap';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
+import { PlaceBodyFillDialog } from './PlaceBodyFill';
 import { isReadingGuide } from './guide-rules';
 import {
   bookingStatusChoices,
@@ -197,6 +198,7 @@ export function ContentApp() {
   const [renameTarget, setRenameTarget] = useState<TripDataset['header'] | null>(null);
   const [dayInfoOpen, setDayInfoOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [placeBodyOpen, setPlaceBodyOpen] = useState(false);
   const [addDayOpen, setAddDayOpen] = useState(false);
   const [scheduleDayOpen, setScheduleDayOpen] = useState(false);
   const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
@@ -1960,6 +1962,11 @@ export function ContentApp() {
                           disabled: historical || meta?.mode !== 'v2',
                           onSelect: () => setPhotoBatchTripId(header?.tripId ?? null),
                         },
+                        {
+                          label: '장소 본문 채우기',
+                          disabled: historical || meta?.mode !== 'v2',
+                          onSelect: () => setPlaceBodyOpen(true),
+                        },
                       ]}
                     />
                   </div>
@@ -2849,6 +2856,17 @@ export function ContentApp() {
               return;
             }
             navigate('place', placeId);
+          }}
+        />
+      ) : null}
+      {placeBodyOpen && header ? (
+        <PlaceBodyFillDialog
+          repo={repo}
+          header={header}
+          onClose={() => setPlaceBodyOpen(false)}
+          onSaved={(count) => {
+            setPlaceBodyOpen(false);
+            setNotice(`장소 본문 ${count}곳을 저장했습니다.`);
           }}
         />
       ) : null}
