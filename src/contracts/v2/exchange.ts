@@ -141,6 +141,15 @@ export const commandSchema = z.discriminatedUnion('kind', [
     }),
     update,
   ),
+  // G1-08: 방문·예정 외 기록에 사진 한 장(원본·썸네일) 붙이기. 빼기는 DeactivateContent를 쓴다.
+  command(
+    'AddRecordPhoto',
+    z.strictObject({
+      recordId: id,
+      assets: z.array(contentInputSchema.refine((content) => content.kind === 'asset')).length(2),
+    }),
+    update,
+  ),
 ]);
 export type Command = z.infer<typeof commandSchema>;
 export function validateCommand(raw: unknown): Command {

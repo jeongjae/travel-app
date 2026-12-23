@@ -410,6 +410,7 @@ describe('P-01 명령/교환 입력 경계', () => {
         payload: { target: { targetKind: 'place', entityId: 'shared-source-slug', revisionId: 'r1' } },
       },
       { kind: 'SetPlacePhoto', ...write, payload: { expectedRevisionId: 'r1', place, assets: [asset] } },
+      { kind: 'AddRecordPhoto', ...write, payload: { recordId: 'actual-1', assets: [asset, asset] } },
     ];
     for (const input of cases) {
       expect(validateCommand({ ...env, ...input }).kind).toBe(input.kind);

@@ -1641,3 +1641,23 @@ dialog form details summary {
 .content-app .record-segment-control button {
   min-height: 44px;
 }
+
+/* 방문 기록 사진 줄 */
+.record-photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.content-app .record-photo-thumb {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+}
+.record-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

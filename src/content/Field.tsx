@@ -1,7 +1,9 @@
 import { recordTimeLabel } from './today-view';
 import { formatLongDate, zoneDisplayLabel } from './date-format';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { RecordPhotos } from './RecordPhotos';
+import { canHavePhotos } from './record-photo-rules';
 import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRepository } from '../repository';
 import {
@@ -382,6 +384,11 @@ export function ActualTimeline({
       onCorrect={onCorrect}
       onContext={onContext}
       defaultZone={defaultZone}
+      photos={
+        repo && canHavePhotos(entry.latest) ? (
+          <RecordPhotos repo={repo} record={entry.latest} records={records} editable />
+        ) : null
+      }
     />
   );
   return (
@@ -459,6 +466,7 @@ function ActualRowView({
   defaultZone,
   onCorrect,
   onContext,
+  photos,
 }: {
   entry: ActualChainEntry;
   links: Map<string, ChainLink>;
@@ -467,6 +475,7 @@ function ActualRowView({
   defaultZone?: string | undefined;
   onCorrect: (record: ActualRow) => void;
   onContext: (record: ActualRow) => void;
+  photos: ReactNode;
 }) {
   const { latest, chain } = entry;
   const corrections = chain.length - 1;
@@ -488,6 +497,7 @@ function ActualRowView({
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
       <p className="muted record-aux">{aux.join(' · ')}</p>
+      {photos}
       <div className="button-row">
         <button onClick={() => onCorrect(latest)}>고치기</button>
         <details className="row-more">
