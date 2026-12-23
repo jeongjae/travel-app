@@ -30,9 +30,10 @@ export function setAutoPhotos(enabled: boolean) {
   }
 }
 
-/** 서버에 검색 키가 있는지. 연결이 안 되거나 옛 서버면 false. */
+/** 서버에 검색 키가 있는지. 오프라인이거나 연결이 안 되거나 옛 서버면 false. */
 export async function photoSearchAvailable() {
-  if (!aiApiAvailable) {
+  // 오프라인에서는 묻지 않는다(실패한 요청이 콘솔 오류로 남는다).
+  if (!aiApiAvailable || !navigator.onLine) {
     return false;
   }
   try {
