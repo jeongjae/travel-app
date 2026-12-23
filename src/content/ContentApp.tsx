@@ -1549,7 +1549,7 @@ export function ContentApp() {
                           </h2>
                           <div className="button-row">
                             <button type="button" onClick={() => openTab('준비')}>
-                              할 일 {remainingTasks}개 남음
+                              {remainingTasks > 0 ? `할 일 ${remainingTasks}개 남음` : '준비 보기'}
                             </button>
                           </div>
                         </article>
@@ -2696,13 +2696,18 @@ function Booking({
             )
             .join(' · ')}
         </p>
-        <p className="muted">원천 표기: {booking.payload.sourceStatusRaw}</p>
+        <p className="muted">원천 표기: {bookingStatusLabel(booking.payload.sourceStatusRaw)}</p>
         {booking.payload.stageText ? <p className="muted">원천 단계: {booking.payload.stageText}</p> : null}
-        {booking.sourceRefs.map((ref, index) => (
-          <p key={index} className="muted">
-            {ref.sourcePath} · {ref.locator}
-          </p>
-        ))}
+        {booking.sourceRefs.length ? (
+          <details>
+            <summary>원천 위치</summary>
+            {booking.sourceRefs.map((ref, index) => (
+              <p key={index} className="muted">
+                {ref.sourcePath} · {ref.locator}
+              </p>
+            ))}
+          </details>
+        ) : null}
       </details>
       {booking.payload.privateDetails ? (
         <details>
