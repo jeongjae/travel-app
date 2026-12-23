@@ -130,8 +130,8 @@ test('활동 카드는 방문 기록·장소·⋯만 보이고 나머지는 ⋯ 
   await addActivity(page, '가상 식사');
   const card = page.locator('article.timeline-stop', { hasText: '가상 산책' });
 
-  // 장소 연결이 없으면 `장소` 단추도 없다. 보이는 단추는 방문 기록과 ⋯ 뿐이다.
-  await expect(card.getByRole('button')).toHaveText(['방문 기록', '⋯']);
+  // 장소 연결이 없으면 제목 아래에 `+ 장소 연결`이 있다. 그 밖에 보이는 단추는 방문 기록과 ⋯ 뿐이다.
+  await expect(card.getByRole('button')).toHaveText(['+ 장소 연결', '방문 기록', '⋯']);
   for (const hidden of ['건너뜀 기록', '일정 수정', '메모', '일정에서 제거']) {
     await expect(card.getByRole('button', { name: hidden, exact: true })).toHaveCount(0);
   }
