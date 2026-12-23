@@ -165,6 +165,7 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await expect(page.getByText('과거 계획', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(await openAddMenu(page, '숙박')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await selectDay(page, '2032-06-02');
   await expect(regionLine(page).locator('h2')).toContainText('가상 동네');
   await (await planVersionSelect(page)).selectOption({ label: '현재 계획' });
