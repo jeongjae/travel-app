@@ -17,6 +17,7 @@ export function AddDayDialog({
   startBlocked,
   onClose,
   onSaved,
+  onRemoved,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
@@ -24,6 +25,7 @@ export function AddDayDialog({
   startBlocked: boolean;
   onClose: () => void;
   onSaved: (dayId: string) => void;
+  onRemoved: () => void;
 }) {
   const [mode, setMode] = useState<Mode>('add');
   const [position, setPosition] = useState<Position>('end');
@@ -84,8 +86,7 @@ export function AddDayDialog({
           reason: position === 'end' ? '사용자 날짜 빼기: 뒤에서 하루' : '사용자 날짜 빼기: 앞에서 하루',
         };
       });
-      // ContentApp.tsx의 onSaved는 '날짜를 더했습니다.' 알림을 띄우므로 빼기 성공 시 창만 닫고 실시간 조회로 갱신한다.
-      onClose();
+      onRemoved();
     } catch (err) {
       setError(planErrorText(err));
     } finally {
