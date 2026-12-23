@@ -48,7 +48,7 @@ export function PhraseContext({
         <p key={phrase.id}>
           <strong>{phrase.text}</strong>
           <br />
-          {phrase.translation} · {phrase.pronunciationHint}
+          {[phrase.translation, phrase.pronunciationHint].filter(Boolean).join(' · ')}
         </p>
       ))}
     </details>
