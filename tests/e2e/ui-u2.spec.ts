@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { dayMenu, ensureDayView, menuAction, openMore, openTripMenu } from './helpers/nav';
+import { dayMenu, ensureDayView, menuAction, openMore, openTripMenu, addFromDay } from './helpers/nav';
 
 /**
  * C-10〔U2〕 입력 폼 정리. 가상 여행만 쓴다. 저장 명령·스키마는 그대로이고 폼의 칸 구성만 바뀐다.
@@ -114,7 +114,7 @@ test('(a) 방문 기록은 한 번 누르면 여행 시간대의 현재 시각�
   await addActivity(page, '가상 산책', '14:00');
   await expect(page.getByRole('dialog')).not.toBeVisible();
 
-  await stop(page, '가상 산책').getByRole('button', { name: '방문 기록', exact: true }).click();
+  await menuAction(stop(page, '가상 산책'), '방문 기록');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const toast = page.getByRole('status').filter({ hasText: '가상 산책 방문을 14:20에 기록했습니다.' });
   await expect(toast).toBeVisible();
@@ -224,7 +224,7 @@ test('숙박 폼: 날짜·시각 순서를 맞추고 시간대는 여행 기본�
   await page.goto(space('u2-stay'));
   await createTrip(page, '가상 숙박 여행');
   await ensureDayView(page);
-  await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
+  await addFromDay(page, '숙박');
   const dialog = page.getByRole('dialog');
   const labels = await dialog
     .locator('form > label')

@@ -72,12 +72,12 @@ test('U24 390px 배지 분리(G3-08), 195px 리플로우(G3-06), 44px 터치 영
   expect(topMetrics.switchClipped).toBe(false);
   expect(topMetrics.badgesTopMin).toBeGreaterThanOrEqual(topMetrics.switchBottom - 2);
 
-  // G1-13: travel-app 링크, 숙박 수정 단추 모두 44px 이상이다.
+  // G1-13: travel-app 링크, 날짜 메뉴 단추 모두 44px 이상이다.
   const brandBox = (await page.locator('.journey-topbar .brand').boundingBox())!;
   expect(brandBox.height).toBeGreaterThanOrEqual(44);
-  const stayBox = (await page.locator('.day-stay .text-button').first().boundingBox())!;
-  expect(stayBox.width).toBeGreaterThanOrEqual(44);
-  expect(stayBox.height).toBeGreaterThanOrEqual(44);
+  const dayMenuBox = (await page.getByRole('button', { name: '이 날 메뉴', exact: true }).boundingBox())!;
+  expect(dayMenuBox.width).toBeGreaterThanOrEqual(44);
+  expect(dayMenuBox.height).toBeGreaterThanOrEqual(44);
 
   // G3-06: 195px(200% 확대)에서 여행 이름 칸이 쪼그라들지 않고 하단 탭이 두 줄로 깨지지 않는다.
   await page.setViewportSize({ width: 195, height: 422 });

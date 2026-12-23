@@ -10,6 +10,7 @@ import {
   openUnplannedRecord,
   planVersionSelect,
   selectDayByDate,
+  addFromDay,
 } from './helpers/nav';
 
 /** U6: 오늘 화면. 여행 중에는 오늘로 열고, 지금·다음 카드에서 바로 기록한다. 가상 여행만 쓴다. `UI_U6_SHOTS=1`이면 docs/design/u6에 화면을 남긴다. */
@@ -86,7 +87,7 @@ async function addActivity(page: Page, activity: Activity) {
 }
 
 async function addLeg(page: Page, from: string, to: string, mode: string, duration: string) {
-  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
+  await addFromDay(page, '이동');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('출발 활동').selectOption({ label: from });
   await dialog.getByLabel('도착 활동').selectOption({ label: to });
@@ -126,8 +127,10 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await expect(card.locator('.action-detail')).toHaveText(['도보 · 10분', '가상 전시를 본다', '예약: 가상 예약 10시']);
 
   // 이어지는 이동은 이름 없이 한 행, 이어지지 않는 이동은 양 끝 이름이 남는다.
-  await expect(legRow(page, '가상 아침 산책', '가상 미술관').locator('p')).toHaveText('↓ 다음 활동까지 도보 · 10분');
-  await expect(legRow(page, '가상 미술관', '가상 강변').locator('p')).toHaveText(
+  await expect(legRow(page, '가상 아침 산책', '가상 미술관').locator('.timeline-leg-edit > span').first()).toHaveText(
+    '↓ 다음 활동까지 도보 · 10분',
+  );
+  await expect(legRow(page, '가상 미술관', '가상 강변').locator('.timeline-leg-edit > span').first()).toHaveText(
     '이동 가상 미술관 → 가상 강변 · 버스 · 20분',
   );
 

@@ -18,6 +18,7 @@ import {
   openUnplannedRecord,
   legRow,
   ensureDayView,
+  addFromDay,
 } from './helpers/nav';
 
 /**
@@ -225,7 +226,7 @@ async function addActivity(page: Page, title: string, options: { place?: string;
 async function addLeg(page: Page, date: string, from: string, to: string, mode: string, duration: string, why: string) {
   await ensureDayView(page);
   await selectDay(page, date);
-  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
+  await addFromDay(page, '이동');
   await page.getByLabel('출발 활동').selectOption({ label: from });
   await page.getByLabel('도착 활동').selectOption({ label: to });
   await page.getByLabel('이동 수단').fill(mode);
@@ -251,7 +252,7 @@ const SCHEDULE: [string, string, { place?: string; date: string; time?: string }
 /** `방문 기록`은 한 번 누르면 지금 시각으로 바로 저장한다(폼 없음). `건너뜀 기록`은 폼을 연다. */
 async function visitNow(page: Page, title: string, at: string) {
   await page.clock.setFixedTime(new Date(at));
-  await stop(page, title).getByRole('button', { name: '방문 기록', exact: true }).click();
+  await menuAction(stop(page, title), '방문 기록');
   await expect(page.getByText(`${title} 방문을`, { exact: false })).toBeVisible();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 }
@@ -420,7 +421,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await selectDay(page, START);
     await expect.poll(() => timelineTitles(page)).toEqual(['공항 도착', '호텔 체크인', '카운트다운 산책']);
     await expect(page.locator('article.timeline-stop .timeline-time')).toHaveText(['14:00', '시각 미정', '23:30']);
-    await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
+    await addFromDay(page, '숙박');
     await page.getByLabel('숙박 이름·거점').fill('가상 시내 호텔');
     await page.getByLabel('지역 (선택)').selectOption({ label: '삿포로' });
     await page.getByLabel('입실 날짜').fill(START);

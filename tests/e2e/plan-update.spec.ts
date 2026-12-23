@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { ensureDayView, openMore, openNewAiPaste, openUpdateAiPaste, skipPlaceStage } from './helpers/nav';
+import { ensureDayView, openMore, openNewAiPaste, openUpdateAiPaste, skipPlaceStage, addFromDay } from './helpers/nav';
 
 /**
  * T-E2 A2·A4: "AI로 수정하기"로 내보내고, 글을 고쳐 "AI 결과 붙여넣기"로 비교·적용한다.
@@ -204,15 +204,15 @@ test('이동이 연결된 활동도 시각을 늦추면 마지막으로 옮기�
   await page.goto('/?workspace=content');
   await importTrip(page, T1, T1_NAME);
   await ensureDayView(page);
-  await page.getByRole('button', { name: '+ 이동', exact: true }).first().click();
+  await addFromDay(page, '이동');
   await page.getByLabel('이동 수단').fill('버스');
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   // 활동이 옮겨지면 표시가 `↓ 버스`에서 `이동 A → B · 버스`로 바뀌므로, 양 끝 이름이 든 행의 메뉴로 같은 이동인지 본다.
-  const legMenu = page.locator('.timeline-leg').first().locator('.menu-toggle');
+  const legMenu = page.locator('.timeline-leg').first().locator('.timeline-leg-edit');
   await expect(legMenu).toBeVisible();
   const legName = (await legMenu.getAttribute('aria-label')) ?? '';
-  expect(legName).toMatch(/^이동 .+ → .+ 메뉴$/);
+  expect(legName).toMatch(/^이동 .+ → .+ 수정$/);
   const text = await exportedText(page);
   const [firstRow, secondRow] = rowsOf(text);
   const cells = firstRow.split(' | ');

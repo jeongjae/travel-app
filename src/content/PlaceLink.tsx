@@ -3,7 +3,7 @@ import type { ContentRevision, PlanVersion, TripDataset } from '../contracts/v2'
 import { buildPlaceContent, placeKindOf } from '../plan-update';
 import type { ContentRepository } from '../repository';
 import { planTimeLabel } from './today-view';
-import { suggestPlace } from './place-links';
+import { matchPlace } from './place-match';
 import { planErrorText, runFreshChangePlan } from './plan-save';
 import { command, ErrorText, Modal } from './ui';
 
@@ -34,14 +34,21 @@ export function PlaceLinkDialog({
   onClose: () => void;
   onSaved: (placeName: string) => void;
 }) {
-  const suggested = suggestPlace(item.title, places);
-  const [placeId, setPlaceId] = useState(suggested?.entityId ?? NEW_PLACE),
+  const match = matchPlace(item, places);
+  const suggested = match ? ('sure' in match ? [match.sure] : match.candidates) : [];
+  const [placeId, setPlaceId] = useState(suggested[0]?.entityId ?? NEW_PLACE),
     [name, setName] = useState(item.title),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   /** 장소는 만들었는데 연결이 실패한 경우, 다시 눌러도 장소를 두 번 만들지 않는다. */
   const created = useRef<{ entityId: string; name: string }>(undefined);
-  const sorted = places.toSorted((a, b) => a.payload.name.localeCompare(b.payload.name, 'ko'));
+  // 일정 글에 이름이 나온 장소를 목록 맨 앞에 둔다.
+  const sorted = [
+    ...suggested,
+    ...places
+      .filter((place) => !suggested.includes(place))
+      .toSorted((a, b) => a.payload.name.localeCompare(b.payload.name, 'ko')),
+  ];
 
   async function createPlace() {
     const trimmed = name.trim();

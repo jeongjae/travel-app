@@ -42,7 +42,9 @@ test('mobile: 짧은 날짜의 마지막 카드 ⋯ 메뉴가 하단 탭 줄 위
   await expect(panel).toBeVisible();
   const navTop = (await page.getByRole('navigation', { name: '주요 메뉴' }).boundingBox())!.y;
   const panelBox = (await panel.boundingBox())!;
-  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(navTop);
+  // 좁은 화면에서는 아래 시트가 하단 탭을 덮고, 넓은 화면에서는 탭 위에서 열린다.
+  const { width, height } = page.viewportSize()!;
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(width <= 700 ? height : navTop);
   expect(panelBox.y).toBeGreaterThanOrEqual(0);
   // 일반 클릭(가림 검사 포함)으로 누를 수 있어야 한다.
   await panel.getByRole('button', { name: '일정 수정', exact: true }).click();

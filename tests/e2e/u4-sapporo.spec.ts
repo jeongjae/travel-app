@@ -16,6 +16,7 @@ import {
   dayMenu,
   openUnplannedRecord,
   ensureDayView,
+  addFromDay,
 } from './helpers/nav';
 
 /**
@@ -224,7 +225,7 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await expect(page.locator('article.timeline-stop .timeline-time')).toHaveText(['14:00', '23:30 ~ 00:30 (다음 날)']);
     await shot(page, 's3-plan-day');
 
-    await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
+    await addFromDay(page, '숙박');
     await page.getByLabel('숙박 이름·거점').fill('가상 시내 호텔');
     await page.getByLabel('지역 (선택)').selectOption({ label: '삿포로' });
     await page.getByLabel('입실 날짜').fill(START);
@@ -252,10 +253,10 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
     await ensureDayView(page);
     await selectDayByDate(page, START);
     await page.clock.setFixedTime(new Date('2026-12-31T05:20:00Z'));
-    await stop(page, '공항 도착').getByRole('button', { name: '방문 기록', exact: true }).click();
+    await menuAction(stop(page, '공항 도착'), '방문 기록');
     await expect(page.getByText('공항 도착 방문을 14:20에 기록했습니다.', { exact: false })).toBeVisible();
     await page.clock.setFixedTime(new Date('2026-12-31T14:30:00Z'));
-    await stop(page, '카운트다운 산책').getByRole('button', { name: '방문 기록', exact: true }).click();
+    await menuAction(stop(page, '카운트다운 산책'), '방문 기록');
     await expect(stop(page, '카운트다운 산책').locator('.record-badge-pill')).toHaveText('방문 23:30');
 
     await openTab(page, '기록');

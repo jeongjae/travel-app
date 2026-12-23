@@ -116,7 +116,9 @@ test('Codex 오프라인: 새 여행→지역·장소 작성→일정 연결·�
   await addActivity(page, '', '가상 카페', '09:30');
   await addActivity(page, '가상 산책');
   await expect.poll(() => titles(page)).toEqual(['가상 카페', '가상 산책']);
-  await menuAction(page.locator('.timeline-stop', { hasText: '가상 산책' }), '가상 산책 위로');
+  await dayMenu(page, '순서 바꾸기');
+  await page.getByRole('button', { name: '가상 산책 위로', exact: true }).click();
+  await page.getByRole('button', { name: '완료', exact: true }).click();
   await expect.poll(() => titles(page)).toEqual(['가상 산책', '가상 카페']);
 
   // 재실행 뒤 같은 순서·연결·본문을 다시 읽는다.

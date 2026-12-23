@@ -44,7 +44,7 @@ test('순서 변경과 길이 변경은 새 시각을 확인받고 적용한다'
   await addActivity(page, '가상 카페', '10:30', '10:45');
   await addActivity(page, '가상 저녁', '18:00', '19:00', '18시 예약');
 
-  await page.getByRole('button', { name: '편집', exact: true }).click();
+  await dayMenu(page, '순서 바꾸기');
   await page.getByRole('button', { name: '가상 카페 위로' }).click();
   await page.getByRole('button', { name: '완료', exact: true }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '시간 조정 확인' });

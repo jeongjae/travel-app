@@ -126,7 +126,7 @@ test('방문 기록을 남긴 여행은 앞에 더하기가 꺼져 있고 이유
   await dialog.getByLabel('활동 제목').fill('가상 기록 활동');
   await dialog.getByRole('button', { name: '계획 저장', exact: true }).click();
   const card = page.locator('article.timeline-stop').filter({ hasText: '가상 기록 활동' });
-  await card.getByRole('button', { name: '방문 기록', exact: true }).click();
+  await menuAction(card, '방문 기록');
   // 시간대를 정하지 않은 여행도 기기 시각으로 바로 저장한다(U19).
   await expect(page.getByRole('status').filter({ hasText: '가상 기록 활동 방문을 기기 시각' })).toBeVisible();
   await expect(dialog).toBeHidden();
