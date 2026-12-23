@@ -1,3 +1,5 @@
+import { placeQuery } from './map-links';
+import { PlaceMapLinks } from './PlaceMapLinks';
 import { useEffect, useState, type ReactNode } from 'react';
 import { googleAiSearchUrl } from './place-links';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -455,6 +457,7 @@ export function GuideDetail({
             >
               AI 검색으로 자세히 보기
             </a>
+            <PlaceMapLinks name={owner.payload.name} query={placeQuery(owner, regions)} />
             {owner.payload.wikiRef ? (
               <a href={owner.payload.wikiRef} target="_blank" rel="noreferrer">
                 저장한 링크 보기

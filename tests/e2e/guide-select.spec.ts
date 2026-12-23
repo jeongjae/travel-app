@@ -241,7 +241,8 @@ test('⑦ 오프라인에서도 붙여넣기·고르기·요청서가 된다', a
   await context.setOffline(false);
 });
 
-test('새 여행을 저장해도 초안은 자동으로 지워지지 않고, 지우기를 제안한다', async ({ page }) => {
+// 2026-12-23 P0(사용자 승인): 저장 뒤 화면마다 뜨던 지우기 제안을 없앴다. 초안은 남고 AI 요청서 ⋯에서 지운다.
+test('새 여행을 저장해도 초안은 자동으로 지워지지 않고, 안내 없이 요청서에서 지운다', async ({ page }) => {
   const plan = readFileSync('tests/fixtures/plan-format/chatgpt-t1-run2.md', 'utf8');
   await openBrief(page);
   await page.getByLabel('여행지 (여러 곳은 쉼표로)').fill('후쿠오카');
@@ -253,7 +254,9 @@ test('새 여행을 저장해도 초안은 자동으로 지워지지 않고, 지
   await skipPlaceStage(page);
   await expect(page.getByRole('heading', { level: 1, name: '후쿠오카 봄 여행 3박 4일' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('travel-app.prep-draft.v1'))).not.toBeNull();
-  await page.getByRole('button', { name: '준비 초안 지우기', exact: true }).click();
+  await expect(page.getByRole('button', { name: '준비 초안 지우기', exact: true })).toHaveCount(0);
+  await openBrief(page);
+  await openBriefTool(page, '준비 초안 지우기');
   expect(await page.evaluate(() => localStorage.getItem('travel-app.prep-draft.v1'))).toBeNull();
 });
 

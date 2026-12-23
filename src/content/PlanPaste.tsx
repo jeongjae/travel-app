@@ -1,3 +1,4 @@
+import { bookingsFromPlan, createPrepItems } from './prep-items';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { TripDataset } from '../contracts/v2';
@@ -265,7 +266,17 @@ export function PlanPastePanel({
           ...prepRecord,
         }),
       );
-      const resultText = `활동 ${preview.activityCount}개 · 숙소 ${preview.stayCount}곳`;
+      let resultText = `활동 ${preview.activityCount}개 · 숙소 ${preview.stayCount}곳`;
+      const bookings = bookingsFromPlan(trip.header.tripId, trip.initialPlan, preview.file.stays);
+      if (bookings.length) {
+        // 여행은 이미 저장됐다. 예약 옮기기가 실패해도 다시 저장하지 않고 알리기만 한다.
+        try {
+          await createPrepItems(repo, trip.header.tripId, bookings);
+          resultText += ` · 예약 ${bookings.length}건`;
+        } catch {
+          resultText += ' · 예약은 옮기지 못했습니다(준비에서 직접 추가하세요)';
+        }
+      }
       const hasPlaces = collectPlaceCandidates(preview.file, { places: [], regions: [] }).candidates.length > 0;
       if (hasPlaces) {
         const nextCreated = { tripId: trip.header.tripId, resultText, file: preview.file };
