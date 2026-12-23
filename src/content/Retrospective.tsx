@@ -19,6 +19,8 @@ import {
 } from './retro-rules';
 import { HelpNote, timeLabel } from './ui';
 import { formatChipDate, formatLongDate } from './date-format';
+import { formatCurrencyTotals, formatExpenseCost, summarizeExpenses } from './expense-summary';
+import './expense.css';
 import { planTimeLabel, recordTimeLabel, legModeLabel } from './today-view';
 
 const outcomeLabel = { visited: '방문', skipped: '건너뜀', unplanned: '예정 외 활동' } as const;
@@ -91,6 +93,8 @@ export function Retrospective({
   const selected = view.columns.find((c) => c.planVersionId === view.selectedPlanVersionId);
   const pairing = pairRetrospectiveActivities(selected, view.entries);
   const firstDate = trip.header.startDate;
+  const expenses = summarizeExpenses(trip.records);
+  const dayExpenses = expenses.byDate.get(date) ?? [];
   return (
     <section aria-label="날짜별 회고" className="retro">
       <h2>날짜별 회고</h2>
@@ -143,6 +147,16 @@ export function Retrospective({
           {view.summary.skipped} · 예정 외 {view.summary.unplanned} · 정정됨 {view.summary.corrected}
         </p>
       </details>
+      {expenses.count > 0 ? (
+        <section className="retro-expense-summary" aria-label="경비 합계">
+          <p>
+            <strong>이 날 경비 합계:</strong> {dayExpenses.length > 0 ? formatCurrencyTotals(dayExpenses) : '없음'}
+          </p>
+          <p>
+            <strong>여행 전체 경비 합계:</strong> {formatCurrencyTotals(expenses.total)}
+          </p>
+        </section>
+      ) : null}
       {view.unknownDate ? (
         <p className="notice">
           날짜를 알 수 없는 기록입니다. 계획일이나 저장 시각으로 날짜를 정하지 않고 따로 모았습니다.
@@ -362,6 +376,7 @@ function ActualEntryView({
         {recordTimeLabel(latest.payload.time) || timeLabel(latest.payload.time.start)}
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
+      {latest.payload.cost ? <p className="expense-line">경비: {formatExpenseCost(latest.payload.cost)}</p> : null}
       {photos}
       {planLink.kind === 'none' ? (
         <p className="muted">계획 연결 없음 · 당시 계획을 추정하지 않습니다.</p>
