@@ -631,15 +631,30 @@ body:has(.journey-bottomnav) .update-bar {
 .timeline-current-marker {
   font-size: 0.875rem;
 }
-.content-row .button-row.activity-actions {
-  align-items: center;
-  margin-top: 8px;
+.activity-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
-.content-row .button-row.activity-actions button {
-  font-size: 0.9375rem;
+.content-app .activity-actions .menu-toggle {
+  border-color: transparent;
+  background: transparent;
 }
-.activity-actions > .action-menu {
-  margin-inline: auto 8px;
+.timeline-stop > h3,
+.timeline-stop > .timeline-time,
+.timeline-stop > .activity-category {
+  padding-right: 52px;
+}
+.day-intro-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.action-menu .menu-toggle.menu-toggle-text {
+  padding: 4px 12px;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 dialog .dialog-footer .footer-actions {
   display: flex;
@@ -668,9 +683,22 @@ dialog .dialog-footer .footer-actions {
   padding: 2px 10px;
   font-size: 0.8125rem;
 }
-.content-app .timeline-leg .menu-toggle {
+.content-app .timeline-leg-edit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 0;
   border-color: transparent;
   background: transparent;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .stay-leg-actions {
   display: flex;
@@ -716,6 +744,45 @@ dialog .dialog-footer .footer-actions {
 .action-menu-panel .journey-map-link {
   border-radius: 8px;
   border-color: transparent;
+}
+.action-menu-panel button small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.action-menu-panel .menu-divider {
+  margin-top: 6px;
+  border-top-color: var(--line);
+  border-radius: 0;
+}
+.action-sheet-title,
+.action-sheet-backdrop {
+  display: none;
+}
+@media (max-width: 700px) {
+  .action-sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 34;
+    background: rgb(0 0 0 / 40%);
+  }
+  .action-menu-panel.sheet,
+  .action-menu-panel.sheet.opens-up {
+    position: fixed;
+    z-index: 35;
+    inset: auto 0 0;
+    max-height: 80dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+  .action-sheet-title {
+    display: block;
+    margin: 0 8px 4px;
+    font-weight: 700;
+  }
 }
 .dialog-actions {
   display: flex;

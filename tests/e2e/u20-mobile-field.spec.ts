@@ -1,3 +1,4 @@
+import { addFromDay } from './helpers/nav';
 import { expect, test, type Page } from '@playwright/test';
 
 const space = (name: string) => `/?workspace=content&review=${name}-${test.info().project.name}`;
@@ -19,7 +20,7 @@ async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
 }
 
 async function addActivity(page: Page, title: string, start: string) {
-  await page.locator('.day-add-actions').getByRole('button', { name: '+ 활동', exact: true }).click();
+  await addFromDay(page, '활동');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('활동 제목').fill(title);
   await dialog.getByLabel('시각 (선택)', { exact: true }).fill(start);

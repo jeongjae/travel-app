@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { openScheduleDay } from './helpers/nav';
+import { openScheduleDay, addFromDay } from './helpers/nav';
 
 const capture = process.env.HIG_CAPTURE;
 
@@ -106,7 +106,7 @@ test('U9 GD1·GD2·GD3 가이드 검색·+ 메뉴·방문/일정 부제·현재 
 
   // 일정에 추가 후 '일정 1일차' 부제 우선
   await openScheduleDay(page, 0);
-  await page.getByRole('button', { name: '+ 활동', exact: true }).click();
+  await addFromDay(page, '활동');
   await page.getByLabel('연결할 장소').selectOption({ label: '가상 찻집' });
   await page.getByLabel('활동 제목').fill('찻집 들르기');
   await page.getByRole('button', { name: '계획 저장', exact: true }).click();

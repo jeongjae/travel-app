@@ -1,5 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu, planVersionSelect, removeActivity, dayMenu, openUnplannedRecord } from './helpers/nav';
+import {
+  openTripMenu,
+  planVersionSelect,
+  removeActivity,
+  dayMenu,
+  openUnplannedRecord,
+  menuAction,
+} from './helpers/nav';
 
 /**
  * C-12〔U3〕 읽기 화면 정리. 가상 여행만 쓴다. 데이터·저장 명령은 그대로이고 표시만 바뀐다.
@@ -330,10 +337,7 @@ test('C8 오늘: 예정 외 기록은 타임라인에 기록 카드로, 방문 �
   expect(await planCount()).toBe(versionsBefore);
 
   // 방문 기록은 계획 카드의 한 줄 배지로 보인다(기록 카드가 더 생기지 않는다).
-  await page
-    .locator('article.timeline-stop', { hasText: '가상 산책' })
-    .getByRole('button', { name: '방문 기록', exact: true })
-    .click();
+  await menuAction(page.locator('article.timeline-stop', { hasText: '가상 산책' }), '방문 기록');
   await expect(
     page.locator('article.timeline-stop', { hasText: '가상 산책' }).locator('.record-badge-pill'),
   ).toHaveText(/^방문( \d+\/\d+)? \d\d:\d\d$/);

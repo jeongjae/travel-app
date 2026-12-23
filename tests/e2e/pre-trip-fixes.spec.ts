@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openMore, openTripMenu } from './helpers/nav';
+import { openMore, openTripMenu, addFromDay } from './helpers/nav';
 
 /**
  * 여행 전 개선(U18 뒤로 가기, U19 지금·다음 카드, U29 불편 메모). 가상 여행만 쓴다.
@@ -62,7 +62,7 @@ async function tripWithoutZone(page: Page, name: string) {
     ['가상 아침 시장', '09:00', '11:00'],
     ['가상 전망대', '15:00', '16:00'],
   ]) {
-    await page.getByRole('button', { name: '+ 활동', exact: true }).click();
+    await addFromDay(page, '활동');
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('활동 제목').fill(title);
     await dialog.getByLabel('시각 (선택)', { exact: true }).fill(start);
