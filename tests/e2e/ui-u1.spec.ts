@@ -143,7 +143,7 @@ test('활동 카드에는 ⋯만 보이고 나머지는 ⋯ 메뉴에서 쓴다.
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  for (const item of ['방문 기록', '건너뜀 기록', '메모', '가상 산책 장소 연결', '일정 수정', '일정에서 제거']) {
+  for (const item of ['방문 기록', '건너뜀 기록', '메모', '장소 연결', '일정 수정', '일정에서 제거']) {
     await expect(card.getByRole('button', { name: item, exact: true })).toBeVisible();
   }
   await page.keyboard.press('Escape');
