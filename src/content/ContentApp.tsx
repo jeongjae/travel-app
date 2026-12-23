@@ -32,6 +32,8 @@ import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup
 import { TripDeletePanel } from './TripDelete';
 import { RegionAssign } from './RegionAssign';
 import { PlacePhotoSheet } from './PlacePhoto';
+import { PlacePhotoBatch } from './PlacePhotoBatch';
+import { autoPhotosEnabled, photoSearchAvailable, placesWithoutPhoto } from './photo-batch';
 import { THUMBNAIL_PREFIX } from './place-photo';
 import { defaultRegionName, newRegionContent } from './regions';
 import { readPrepDraft } from './prep-state';
@@ -207,6 +209,7 @@ export function ContentApp() {
     [updateExport, setUpdateExport] = useState(false),
     [exportDate, setExportDate] = useState<string | undefined>(undefined),
     [placeMarks, setPlaceMarks] = useState(false),
+    [photoBatchTripId, setPhotoBatchTripId] = useState<string | null>(null),
     [planBrief, setPlanBrief] = useState(false),
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [draftOffer, setDraftOffer] = useState(false),
@@ -638,6 +641,15 @@ export function ContentApp() {
           : null,
       ),
     );
+  }
+  /** AI 계획으로 장소가 생긴 뒤, 검색을 쓸 수 있고 사진 없는 장소가 있으면 일괄 넣기 창을 연다. */
+  async function offerPlacePhotos(id: string) {
+    if (!autoPhotosEnabled() || !(await photoSearchAvailable())) {
+      return;
+    }
+    if ((await placesWithoutPhoto(repo, id)).length > 0) {
+      setPhotoBatchTripId(id);
+    }
   }
   function select(id: string) {
     setSelected(id);
@@ -1766,6 +1778,13 @@ export function ContentApp() {
                       >
                         메모 속 장소 이름 정리
                       </button>
+                      <button
+                        type="button"
+                        disabled={!header || meta?.mode !== 'v2' || historical}
+                        onClick={() => setPhotoBatchTripId(header?.tripId ?? null)}
+                      >
+                        장소 사진 일괄 넣기
+                      </button>
                       <p className="muted">메모에 적힌 장소 이름과 안내 연결을 정리합니다.</p>
                       <button type="button" onClick={() => openTab('가져오기 기록')}>
                         가져오기 기록
@@ -1902,6 +1921,11 @@ export function ContentApp() {
                       actions={[
                         { label: '지역 작성', disabled: historical, onSelect: () => setAuthoring('region') },
                         { label: '장소 작성', disabled: historical, onSelect: () => setAuthoring('place') },
+                        {
+                          label: '장소 사진 일괄 넣기',
+                          disabled: historical || meta?.mode !== 'v2',
+                          onSelect: () => setPhotoBatchTripId(header?.tripId ?? null),
+                        },
                       ]}
                     />
                   </div>
@@ -2565,6 +2589,7 @@ export function ContentApp() {
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
             setDraftOffer(readPrepDraft() !== undefined);
+            void offerPlacePhotos(id);
           }}
         />
       ) : null}
@@ -2579,6 +2604,18 @@ export function ContentApp() {
           onPaste={() => {
             setUpdateExport(false);
             setPlanPaste(true);
+          }}
+        />
+      ) : null}
+      {photoBatchTripId ? (
+        <PlacePhotoBatch
+          key={photoBatchTripId}
+          repo={repo}
+          tripId={photoBatchTripId}
+          onClose={() => setPhotoBatchTripId(null)}
+          onSaved={(count) => {
+            setPhotoBatchTripId(null);
+            setNotice(`장소 사진 ${count}장을 넣었습니다.`);
           }}
         />
       ) : null}
@@ -2610,6 +2647,9 @@ export function ContentApp() {
           }
           onUpdated={(resultText) => {
             setPlanPaste(false);
+            if (header) {
+              void offerPlacePhotos(header.tripId);
+            }
             setNotice(`계획을 고쳤습니다. ${resultText}. 이전 버전은 버전 목록에 남아 있습니다.`);
           }}
           onSaved={(id, resultText) => {
@@ -2617,6 +2657,7 @@ export function ContentApp() {
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
             setDraftOffer(readPrepDraft() !== undefined);
+            void offerPlacePhotos(id);
           }}
         />
       ) : null}
