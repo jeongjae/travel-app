@@ -29,11 +29,12 @@ export function parseExpenseInput(
   if (!cleaned) {
     return { ok: true, cost: null };
   }
-  const amount = Number(cleaned);
+  // 숫자와 소수점만 받는다(`1e3`, `0x10` 같은 표기는 오타로 본다). 반올림한 뒤에 0보다 큰지 본다.
+  const amount = /^\d+(\.\d*)?$|^\.\d+$/.test(cleaned) ? Math.round(Number(cleaned) * 100) / 100 : Number.NaN;
   if (!Number.isFinite(amount) || amount <= 0) {
     return { ok: false, error: '금액은 0보다 큰 숫자로 입력하세요.' };
   }
-  return { ok: true, cost: { amount: Math.round(amount * 100) / 100, currency } };
+  return { ok: true, cost: { amount, currency } };
 }
 
 export function formatExpenseCost(cost: ExpenseCost): string {

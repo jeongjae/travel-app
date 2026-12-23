@@ -49,6 +49,8 @@ describe('expense', () => {
     expect(parseExpenseInput('', 'KRW')).toEqual({ ok: true, cost: null });
     expect(parseExpenseInput('1,500', 'JPY')).toEqual({ ok: true, cost: { amount: 1500, currency: 'JPY' } });
     expect(parseExpenseInput('-5', 'USD').ok).toBe(false);
+    expect(parseExpenseInput('0.001', 'USD').ok).toBe(false);
+    expect(parseExpenseInput('1e3', 'USD').ok).toBe(false);
 
     const repo = await setup();
     const tripId = await createTrip(repo);
