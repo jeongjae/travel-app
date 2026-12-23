@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRevision, FieldRecord, PlanVersion, TimeSpec, TripDataset } from '../contracts/v2/index';
 import { actualChains, type ActualRecord } from './field-rules';
 import { formatLongDate } from './date-format';
-import { timeLabel } from './ui';
+import { planTimeLabel } from './today-view';
 import { recordPhotos, type RecordPhoto } from './record-photo-rules';
 import { isProblem, stayRange } from '../plan/manual-stays';
 
@@ -161,9 +161,8 @@ export function buildPrintableSchedule(trip: TripDataset, options: ExportOptions
         const privateNotes = options.includePrivate ? notesFor(trip.records, 'activity', item.activityId) : [];
         return {
           activityId: item.activityId,
-          timeLabel: item.time.end
-            ? `${timeLabel(item.time.start)}~${timeLabel(item.time.end)}`
-            : timeLabel(item.time.start),
+          // 날짜는 묶음 제목에 있으므로 화면의 일정 카드처럼 시각만 쓴다.
+          timeLabel: planTimeLabel({ start: item.time.start, end: item.time.end }),
           title: item.title,
           places: placeNames,
           ...(item.summary?.trim() ? { summary: item.summary.trim() } : {}),

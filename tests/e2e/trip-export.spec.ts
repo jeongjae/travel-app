@@ -278,6 +278,8 @@ test('더보기 → 내보내기: 일정 인쇄(A4), 캘린더(.ics), 여행 요
   await page.getByLabel('예약 확인번호·개인 메모 포함').uncheck();
 
   await page.emulateMedia({ media: 'print' });
+  // 하단 탭은 인쇄물에 나오지 않는다.
+  await expect(page.locator('.journey-bottomnav')).toBeHidden();
   expect(await page.locator('.export-sheet').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await page.emulateMedia({ media: 'screen' });
   if (process.env.EXPORT_CAPTURE === '1' && (page.viewportSize()?.width ?? 0) < 600) {
