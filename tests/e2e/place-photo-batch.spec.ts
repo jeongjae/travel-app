@@ -66,7 +66,18 @@ test('장소를 만든 뒤 일괄 넣기 창이 열리고, 찾은 사진만 저�
 
   // 다시 열면 사진이 없는 장소만 남는다.
   await openMore(page, '장소 사진 일괄 넣기');
-  await expect(dialog).toContainText('사진이 없는 장소 1곳');
+  await expect(dialog).toContainText('사진 없는 장소 1곳');
+
+  // 사진 있는 장소는 직접 고른 것만, 고친 검색어로 다시 찾아 바꾼다.
+  await dialog.getByLabel('가상 공원', { exact: true }).uncheck();
+  await expect(dialog.getByRole('button', { name: /곳 찾기/ })).toHaveCount(0);
+  await dialog.getByText('사진 있는 장소 1곳 바꾸기').click();
+  await dialog.getByLabel('가상 라멘집', { exact: true }).check();
+  await dialog.getByLabel('가상 라멘집 검색어').fill('가상 라멘집 외관');
+  await dialog.getByRole('button', { name: '사진 1곳 찾기' }).click();
+  expect(queries.at(-1)).toBe('가상 라멘집 외관');
+  await dialog.getByRole('button', { name: '사진 1장 저장' }).click();
+  await expect(page.getByText('장소 사진 1장을 넣었습니다.')).toBeVisible();
 });
 
 const NO_PLACE_PLAN = PLAN.slice(0, PLAN.indexOf('## 장소'))
