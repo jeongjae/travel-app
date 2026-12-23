@@ -1881,13 +1881,15 @@ export function ContentApp() {
                   <button className="back-to-more back-link" onClick={goBack}>
                     {backTrail.at(-1)?.tab === '준비'
                       ? '‹ 준비'
-                      : backTrail.at(-1)?.tab === '일정' || backTrail.at(-1)?.tab === '전체 일정'
-                        ? '‹ 일정'
-                        : backTrail.at(-1)?.tab === '실제 기록'
-                          ? '‹ 기록'
-                          : backTrail.at(-1)?.target
-                            ? '‹ 이전'
-                            : '‹ 가이드'}
+                      : backTrail.at(-1)?.tab === '일정'
+                        ? '‹ 오늘'
+                        : backTrail.at(-1)?.tab === '전체 일정'
+                          ? '‹ 일정'
+                          : backTrail.at(-1)?.tab === '실제 기록'
+                            ? '‹ 기록'
+                            : backTrail.at(-1)?.target
+                              ? '‹ 이전'
+                              : '‹ 가이드'}
                   </button>
                   <GuideDetail
                     key={`${header.tripId}-${target.kind}-${target.id}`}
@@ -2325,7 +2327,9 @@ export function ContentApp() {
       {header ? (
         <nav className="journey-bottomnav" aria-label="주요 메뉴">
           {journeyTabs.map((item) => {
-            const navTab = tab === '준비' && prepReturnTab === '일정' ? '일정' : tab;
+            // 다른 화면에서 연 장소·지역은 출발한 탭에 머문 것으로 보인다.
+            const openTabName = tab === '장소·지역' && target ? (backTrail[0]?.tab ?? tab) : tab;
+            const navTab = openTabName === '준비' && prepReturnTab === '일정' ? '일정' : openTabName;
             const current = item.tab === '더보기' ? moreTabs.includes(navTab) : navTab === item.tab;
             return (
               <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openTab(item.tab)}>

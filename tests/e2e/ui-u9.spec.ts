@@ -201,6 +201,7 @@ test('긴 일정의 아래 활동에서 장소를 열고 돌아오면 같은 날
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await button.click();
   await expect(page.getByRole('heading', { name: PLACE, exact: true, level: 2 })).toBeVisible();
+  await expect(mainTab(page, '일정')).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
   await expect(days(page).nth(1)).toHaveAttribute('aria-current', 'date');
   await expect(button).toBeFocused();
@@ -216,7 +217,9 @@ test('지금·다음의 장소 안내도 원래 단추로 돌아오고, 가이�
     .getByRole('region', { name: '지금·다음 일정' })
     .getByRole('button', { name: '장소 안내', exact: true });
   await next.click();
-  await page.getByRole('button', { name: '‹ 일정', exact: true }).click();
+  // 오늘에서 연 장소 화면은 오늘 탭에 머문 것으로 보이고, 뒤로 이름도 오늘이다.
+  await expect(mainTab(page, '오늘')).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: '‹ 오늘', exact: true }).click();
   await expect(next).toBeFocused();
   await expect(days(page).nth(1)).toHaveAttribute('aria-current', 'date');
 
