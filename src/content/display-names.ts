@@ -137,6 +137,9 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
   cancelled: '취소됨',
 };
 
+/** 예약 상태 입력칸의 제안 목록(한국어). 입력은 자유 글이므로 고른 값 밖의 글도 저장된다. */
+export const bookingStatusChoices = Object.values(BOOKING_STATUS_LABELS);
+
 export function bookingStatusLabel(status: string): string {
   return BOOKING_STATUS_LABELS[status] ?? status;
 }

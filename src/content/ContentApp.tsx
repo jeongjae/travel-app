@@ -36,6 +36,7 @@ import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
 import { isReadingGuide } from './guide-rules';
 import {
+  bookingStatusChoices,
   bookingStatusLabel,
   guideLabels,
   isSampleTrip,
@@ -1554,7 +1555,7 @@ export function ContentApp() {
                         </article>
                         {firstDay ? (
                           <section className="today-preview" aria-label="첫째 날 일정 미리보기">
-                            <h3>첫째 날 · {firstDay.title || firstDay.date}</h3>
+                            <h3>첫째 날 · {firstDay.title || formatLongDate(firstDay.date)}</h3>
                             {firstDayItems.length ? (
                               <ul className="today-preview-list">
                                 {firstDayItems.slice(0, 3).map((item) => (
@@ -2510,7 +2511,7 @@ export function ContentApp() {
             setActualEditor(null);
             setNotice(
               savedUnplannedToday
-                ? '예정 외 활동을 기록했습니다. 아래 타임라인과 `기록` 탭에서 볼 수 있습니다.'
+                ? '예정 외 활동을 기록했습니다. 아래 타임라인과 기록 탭에서 볼 수 있습니다.'
                 : '실제 기록을 저장했습니다.',
             );
           }}
@@ -2668,7 +2669,7 @@ function Booking({
   onSaved: () => void;
 }) {
   const [edit, setEdit] = useState(false),
-    [status, setStatus] = useState(booking.payload.status),
+    [status, setStatus] = useState(bookingStatusLabel(booking.payload.status)),
     [expected, setExpected] = useState({ domain: header.domainRevision, revision: booking.revisionId }),
     [error, setError] = useState('');
   return (
@@ -2747,7 +2748,12 @@ function Booking({
         >
           <label>
             새 예약 상태
-            <input required value={status} onChange={(e) => setStatus(e.target.value)} />
+            <input required list="booking-status-options" value={status} onChange={(e) => setStatus(e.target.value)} />
+            <datalist id="booking-status-options">
+              {bookingStatusChoices.map((choice) => (
+                <option key={choice} value={choice} />
+              ))}
+            </datalist>
           </label>
           <ErrorText error={error} />
           <button>예약 상태 저장</button>
@@ -2759,7 +2765,7 @@ function Booking({
         <button
           onClick={() => {
             setExpected({ domain: header.domainRevision, revision: booking.revisionId });
-            setStatus(booking.payload.status);
+            setStatus(bookingStatusLabel(booking.payload.status));
             setEdit(true);
           }}
         >

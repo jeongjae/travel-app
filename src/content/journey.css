@@ -913,7 +913,7 @@ dialog form details summary {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(82px + env(safe-area-inset-bottom));
+  top: calc(12px + env(safe-area-inset-top));
   z-index: 40;
   width: min(calc(100% - 32px), 520px);
   margin: 0;
@@ -1033,11 +1033,16 @@ dialog form details summary {
 }
 .trip-list-groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .trip-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+}
+.trip-row {
+  min-width: 0;
 }
 .trip-row {
   display: flex;
