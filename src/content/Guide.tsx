@@ -214,7 +214,7 @@ function PlacePhotoFrame({
     return onAdd ? (
       <figure className="place-photo">
         <button type="button" className="place-photo-frame place-photo-empty" onClick={onAdd}>
-          + 사진 넣기
+          + 장소 사진 넣기
         </button>
       </figure>
     ) : null;
@@ -241,7 +241,7 @@ function PlacePhotoFrame({
       {onAdd ? (
         <div className="place-photo-actions">
           <button type="button" onClick={onAdd}>
-            사진 바꾸기
+            장소 사진 바꾸기
           </button>
           {confirmRemove ? null : (
             <button type="button" onClick={() => setConfirmRemove(true)}>

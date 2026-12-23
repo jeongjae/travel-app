@@ -58,10 +58,6 @@ test('U9 GD1·GD2·GD3 가이드 검색·+ 메뉴·방문/일정 부제·현재 
   await page.goto(`/?workspace=content&review=u9-verify-${test.info().project.name}`);
 
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
   await page.getByLabel('여행 이름').fill('가상 U9 가이드 여행');
   await page.getByLabel('시작 날짜').fill('2026-10-31');
   await page.getByLabel('종료 날짜').fill('2026-11-02');

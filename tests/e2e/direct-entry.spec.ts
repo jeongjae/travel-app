@@ -33,10 +33,24 @@ async function newTrip(page: Page) {
   await page.goto('/?workspace=content');
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('직접 입력 가상 여행');
   await page.getByLabel('시작 날짜').fill('2032-05-01');
   await page.getByLabel('종료 날짜').fill('2032-05-02');
@@ -127,14 +141,23 @@ test('여행 이름을 바꾸면 머리글에 새 이름이 보이고 빈 이름
   await newTrip(page);
   await openMore(page, '여행 정보');
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: '취소', exact: true })).toBeVisible();
   const save = dialog.getByRole('button', { name: '이름 저장', exact: true });
   await expect(save).toBeDisabled();
-  await dialog.getByLabel('여행 이름').fill(' ');
-  await expect(save).toBeDisabled();
-  await dialog.getByLabel('여행 이름').fill('이름을 바꾼 가상 여행');
-  await capture(page, 'rename');
-  await save.click();
+  await dialog.getByLabel('여행 이름').fill('바꾸다 말 이름');
+  await dialog.getByRole('button', { name: '취소', exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: '직접 입력 가상 여행', exact: true, level: 1 })).toBeVisible();
+
+  await openMore(page, '여행 정보');
+  const reopened = page.getByRole('dialog');
+  const reopenedSave = reopened.getByRole('button', { name: '이름 저장', exact: true });
+  await reopened.getByLabel('여행 이름').fill(' ');
+  await expect(reopenedSave).toBeDisabled();
+  await reopened.getByLabel('여행 이름').fill('이름을 바꾼 가상 여행');
+  await capture(page, 'rename');
+  await reopenedSave.click();
+  await expect(reopened).toBeHidden();
   await expect(page.getByRole('heading', { name: '이름을 바꾼 가상 여행', exact: true, level: 1 })).toBeVisible();
   await openTripMenu(page);
   await expect(page.locator('.journey-library').getByText('이름을 바꾼 가상 여행').first()).toBeVisible();

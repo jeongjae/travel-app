@@ -32,10 +32,24 @@ async function tripWithoutZone(page: Page, name: string) {
   await page.goto(space(name));
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('가상 무시간대 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -72,9 +86,14 @@ test('U19: 시간대 없는 여행에도 지금·다음 카드가 뜨고, 방문
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.getByText('가상 아침 시장 방문을 기기 시각 10:00에 기록했습니다.', { exact: false })).toBeVisible();
   await expect(card).toContainText('가상 전망대');
-  // 이미 기록한 활동의 타임라인 행에는 방문 기록 단추가 다시 나오지 않는다(두 번 기록 방지).
-  const visitButtons = page.locator('.activity-actions').getByRole('button', { name: '방문 기록', exact: true });
-  await expect(visitButtons).toHaveCount(1);
+  // 이미 기록한 활동의 타임라인 행에는 방문 기록 단추가 다시 나오지 않고, 현재 다음 일정은 지금·다음 카드에서 기록한다.
+  await expect(
+    page.locator('article.timeline-stop', { hasText: '가상 아침 시장' }).getByRole('button', {
+      name: '방문 기록',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(card.getByRole('button', { name: '방문 기록', exact: true })).toHaveCount(1);
 });
 
 test('U18: 브라우저 뒤로 가기는 앱 안에서 한 단계씩 돌아가고, 맨 처음 화면에서는 앱 밖으로 나간다', async ({
@@ -85,10 +104,24 @@ test('U18: 브라우저 뒤로 가기는 앱 안에서 한 단계씩 돌아가�
   await page.goto(appUrl);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('가상 뒤로 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -124,10 +157,24 @@ test('U29: 더보기에서 불편 메모를 남기고, 다시 열어도 남아 �
   await page.goto(space('pre-u29'));
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('가상 메모 여행');
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import { timeSpecSchema, type TimeSpec } from '../contracts/v2';
+import { resolveTimeZoneInput, zoneDisplayLabel } from './date-format';
 import { ErrorText } from './ui';
 
 type Precision = TimeSpec['precision'];
@@ -17,6 +18,8 @@ export function TimeFields({
   fixedDate,
   emptyAs,
   afterTime,
+  compact = false,
+  extraDetails,
 }: {
   value: TimeSpec;
   onChange: (value: TimeSpec) => void;
@@ -26,13 +29,18 @@ export function TimeFields({
   fixedDate?: string;
   /** 시각 칸이 비었을 때: 계획은 시각 미정, 기록은 날짜만 확인. */
   emptyAs: 'unspecified' | 'date';
-  /** 시각 칸 바로 아래(자세히 접기 앞)에 놓을 칸. 계획의 종료 시각. */
+  /** 시각 칸 바로 아래(자세히 접기 앞)에 놓을 칸. 계획의 종료 시각 또는 기록 메모. */
   afterTime?: ReactNode;
+  /** 한 손 현장 기록처럼 시각과 `afterTime`만 먼저 보이고 날짜·정밀도는 `자세히`에 접는다. */
+  compact?: boolean;
+  /** `자세히` 접기 맨 위에 추가로 넣을 칸. */
+  extraDetails?: ReactNode;
 }) {
+  const initialZone = 'timeZone' in value ? (value.timeZone ?? '') : (defaultZone ?? '');
   const [precision, setPrecision] = useState<Precision>(value.precision),
     [date, setDate] = useState(value.date ?? fixedDate ?? ''),
     [localTime, setLocalTime] = useState('localTime' in value ? value.localTime.slice(0, 5) : ''),
-    [zone, setZone] = useState('timeZone' in value ? (value.timeZone ?? '') : (defaultZone ?? '')),
+    [zone, setZone] = useState(zoneDisplayLabel(initialZone) || initialZone),
     [offset, setOffset] = useState('offset' in value ? value.offset : ''),
     [raw, setRaw] = useState(value.rawText ?? ''),
     [error, setError] = useState('');
@@ -54,7 +62,7 @@ export function TimeFields({
   }) {
     const d = fields.date ?? date,
       l = fields.localTime ?? localTime,
-      z = fields.zone ?? zone,
+      z = resolveTimeZoneInput(fields.zone ?? zone),
       o = fields.offset ?? offset,
       r = fields.raw ?? raw;
     const manual = ['text', 'instant'].includes(fields.precision ?? precision);
@@ -94,21 +102,22 @@ export function TimeFields({
     }
   }
   const needsZone = precision === 'local' || precision === 'instant';
+  const dateField = showDate ? (
+    <label>
+      날짜
+      <input
+        type="date"
+        value={date}
+        onChange={(e) => {
+          setDate(e.target.value);
+          update({ date: e.target.value });
+        }}
+      />
+    </label>
+  ) : null;
   return (
     <>
-      {showDate ? (
-        <label>
-          날짜
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              update({ date: e.target.value });
-            }}
-          />
-        </label>
-      ) : null}
+      {compact ? null : dateField}
       <label>
         시각 (선택)
         <input
@@ -122,20 +131,22 @@ export function TimeFields({
       </label>
       {needsZone && !zoneIsDefault ? (
         <label>
-          시간대 (예: Asia/Tokyo)
+          시간대 (예: 도쿄)
           <input
             value={zone}
             onChange={(e) => {
               setZone(e.target.value);
               update({ zone: e.target.value });
             }}
-            placeholder="Asia/Tokyo"
+            placeholder="예: 도쿄, 서울, 파리"
           />
         </label>
       ) : null}
       {afterTime}
       <details>
         <summary>자세히</summary>
+        {compact ? dateField : null}
+        {extraDetails}
         <label>
           시각 정밀도
           <select value={precision} onChange={(e) => update({ precision: e.target.value as Precision })}>
@@ -174,9 +185,10 @@ export function TimeFields({
         ) : null}
         {zoneIsDefault ? (
           <label>
-            {`시간대: ${defaultZone} (여행 기본)`}
+            {`시간대: ${zoneDisplayLabel(defaultZone)} (여행 기본)`}
             <input
               value={zone}
+              placeholder="예: 도쿄, 서울, 파리"
               onChange={(e) => {
                 setZone(e.target.value);
                 update({ zone: e.target.value });

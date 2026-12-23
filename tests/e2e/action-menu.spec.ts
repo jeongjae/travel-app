@@ -7,10 +7,24 @@ test('mobile: 짧은 날짜의 마지막 카드 ⋯ 메뉴가 하단 탭 줄 위
   await page.goto('/?workspace=content');
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('메뉴 확인 가상 여행');
   await page.getByLabel('시작 날짜').fill('2032-07-01');
   await page.getByLabel('종료 날짜').fill('2032-07-02');

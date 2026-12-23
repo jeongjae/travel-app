@@ -287,8 +287,9 @@
   font-size: 0.875rem;
 }
 .content-app .day-stay .text-button {
-  min-height: 36px;
-  padding: 2px 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
   border-color: transparent;
   background: transparent;
   font-size: 0.8125rem;
@@ -348,6 +349,12 @@
   font-size: 0.9375rem;
   font-weight: 700;
   background: var(--surface);
+}
+.content-app .official-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
 }
 .day-bookings {
   border-top: 1px solid var(--line);
@@ -571,6 +578,12 @@ body:has(.journey-bottomnav) .update-bar {
 }
 .timeline-stop .timeline-time {
   margin: 0;
+  font-size: 0.875rem;
+}
+.timeline-stop.timeline-current {
+  padding-bottom: 10px;
+}
+.timeline-current-marker {
   font-size: 0.875rem;
 }
 .content-row .button-row.activity-actions {
@@ -1142,8 +1155,8 @@ dialog form details summary {
   gap: 4px;
 }
 .content-app .drag-step-buttons button {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
 }
 .today-phase-page {

@@ -74,12 +74,9 @@ test('U15 AI 1→3단계 재진입·새 여행 2선택·더보기 정리·칩 �
   // A5: 시작 화면·여행 목록에는 `AI로 일정 고치기`가 없다
   await expect(page.getByRole('button', { name: 'AI로 일정 고치기', exact: true })).toHaveCount(0);
 
-  // S6: 새 여행 → 직접 만들기 / AI로 계획 만들기 2선택
+  // G6-02: 시작 화면 새 여행 → 선택 창 없이 바로 새 여행 만들기 열림
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  const choiceDialog = page.getByRole('dialog');
-  await expect(choiceDialog.getByRole('button', { name: /^직접 만들기/ })).toBeVisible();
-  await expect(choiceDialog.getByRole('button', { name: /^AI로 계획 만들기/ })).toBeVisible();
-  await choiceDialog.getByRole('button', { name: /^직접 만들기/ }).click();
+  await expect(page.getByRole('button', { name: /^직접 만들기/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '새 여행 만들기', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 

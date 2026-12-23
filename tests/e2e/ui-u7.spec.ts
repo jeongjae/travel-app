@@ -18,7 +18,11 @@ async function shot(page: Page, name: string) {
   });
 }
 async function saveRecord(page: Page) {
-  await page.getByLabel('날짜', { exact: true }).fill(first);
+  const dateField = page.getByLabel('날짜', { exact: true });
+  if (!(await dateField.isVisible())) {
+    await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+  }
+  await dateField.fill(first);
   await page.getByLabel('시각 (선택)', { exact: true }).fill('10:00');
   await page.getByLabel('종료 시각 (선택)').fill('11:20');
   await page.getByRole('button', { name: '저장', exact: true }).click();
@@ -38,10 +42,24 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
   await expect(page).toHaveTitle(/travel|여행/i);
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill('가상 U7 회고 여행');
   await page.getByLabel('시작 날짜').fill(first);
   await page.getByLabel('종료 날짜').fill('2032-01-02');

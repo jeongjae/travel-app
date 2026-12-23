@@ -68,7 +68,10 @@ export function TripRenameDialog({
           기간: {formatDateRange(header.startDate, header.endDate)} (일정 날짜 수로 정해지며 여기서는 바꿀 수 없습니다.)
         </p>
         <ErrorText error={error} />
-        <div className="form-actions">
+        <div className="button-row form-actions">
+          <button type="button" onClick={onClose} disabled={busy}>
+            취소
+          </button>
           <button className="primary" disabled={busy || sample || !trimmed || unchanged}>
             이름 저장
           </button>

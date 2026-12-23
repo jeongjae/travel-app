@@ -117,13 +117,20 @@ async function captureU1(page: Page) {
 async function setLocalTime(page: Page, date: string, time: string) {
   const dateField = page.getByLabel('날짜', { exact: true });
   if (await dateField.count()) {
+    if (!(await dateField.isVisible())) {
+      await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+    }
     await dateField.fill(date);
   }
   await page.getByLabel('시각 (선택)', { exact: true }).fill(time);
 }
 /** 날짜만 확인: 시각 칸을 비운다. */
 async function setDateOnly(page: Page, date: string) {
-  await page.getByLabel('날짜', { exact: true }).fill(date);
+  const dateField = page.getByLabel('날짜', { exact: true });
+  if (!(await dateField.isVisible())) {
+    await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
+  }
+  await dateField.fill(date);
   await page.getByLabel('시각 (선택)', { exact: true }).fill('');
 }
 
@@ -131,10 +138,24 @@ async function setDateOnly(page: Page, date: string) {
 async function createTrip(page: Page) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(TRIP);
   await page.getByLabel('시작 날짜').fill(START);
   await page.getByLabel('종료 날짜').fill(END);
@@ -209,6 +230,7 @@ async function addLeg(page: Page, date: string, from: string, to: string, mode: 
   await page.getByLabel('도착 활동').selectOption({ label: to });
   await page.getByLabel('이동 수단').fill(mode);
   await page.getByLabel('소요 시간 (선택)').fill(duration);
+  await page.getByRole('dialog').getByText('자세히', { exact: true }).click();
   await page.getByLabel('변경 이유').fill(why);
   await page.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();

@@ -192,7 +192,7 @@ export async function dayMenu(page: Page, item: string) {
 
 /** 계획에 없던 활동의 기록 폼을 연다. */
 export async function openUnplannedRecord(page: Page) {
-  const inline = page.getByRole('button', { name: '+ 기록', exact: true });
+  const inline = page.getByRole('button', { name: '예정 외 기록', exact: true });
   if (await inline.isVisible()) {
     await inline.click();
     return;

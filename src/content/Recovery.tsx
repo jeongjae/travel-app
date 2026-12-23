@@ -221,6 +221,100 @@ export default function Recovery({
   // 복원을 적용하는 순간 여행이 생기므로, 진행 중에는 미리보기를 안내문으로 바꾸지 않는다.
   const restoring = busy && preview !== null;
 
+  const backupCard = (
+    <section className="backup-card" aria-labelledby="backup-heading">
+      <h3 id="backup-heading">백업하기</h3>
+      <p className={needsBackup(lastBackup, now) ? 'notice' : undefined}>{lastBackupText(lastBackup, now)}</p>
+      <button
+        className="primary"
+        disabled={busy || meta?.mode !== 'v2'}
+        onClick={() => void run('backup', createBackup)}
+      >
+        백업 파일 만들기
+      </button>
+      {feedback('backup')}
+      {place === 'backup' && error && missing.length > 0 ? (
+        <p className="notice">사진이 빠져 있으면 아래 `문제 해결·저장 공간`에서 사진을 복구한 뒤 다시 백업하세요.</p>
+      ) : null}
+      {url ? (
+        <p>
+          <a className="file-button file-button-link" href={url} download={filename}>
+            파일이 저장되지 않았으면 여기를 누르세요
+          </a>
+        </p>
+      ) : null}
+    </section>
+  );
+  const restoreCard = (
+    <section className="backup-card" aria-labelledby="restore-heading">
+      <h3 id="restore-heading">복원하기</h3>
+      <p>백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.</p>
+      {occupied && !restoring && restoredTrips === null ? (
+        <div className="notice">
+          <p>
+            {headers.length > 0
+              ? '새 빈 공간에서 복원합니다. 이 기기에는 이미 여행이 있어 새 탭에서 따로 엽니다(지금 여행은 그대로).'
+              : `새 빈 공간에서 복원합니다. 이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어 새 탭에서 엽니다. 보관함 자료는 여기 그대로 남습니다.`}
+          </p>
+          <button className="primary" onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>
+            새 빈 공간에서 복원하기
+          </button>
+        </div>
+      ) : null}
+      {loaded && !occupied && !preview ? (
+        <label className="file-picker">
+          백업 파일 고르기 (travel-app-backup-…zip)
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            disabled={busy || meta?.mode !== 'v2'}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) {
+                void run('restore', (signal) => checkBackupFile(file, signal));
+              }
+            }}
+          />
+        </label>
+      ) : null}
+      {feedback('restore')}
+      {preview && (!occupied || restoring) ? (
+        <div className="notice">
+          <p>
+            여행 {preview.trips}개 · 만든 날 {formatDayTime(new Date(preview.createdAt), now)}
+          </p>
+          {preview.tripNames.length > 0 ? <p>포함된 여행: {preview.tripNames.join(', ')}</p> : null}
+          <div className="button-row">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void run('restore', (signal) => restore(preview, signal))}
+            >
+              복원하기
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setPreview(null);
+                setStatus('');
+                setError('');
+              }}
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {restoredTrips !== null ? (
+        <details>
+          <summary>자세히</summary>
+          <p>복원한 공간: {reviewWorkspace(location.search) ?? '평소 공간'}</p>
+        </details>
+      ) : null}
+    </section>
+  );
+
   return (
     <section className="more-page backup-page">
       <button className="back-to-more" onClick={onBack}>
@@ -234,96 +328,17 @@ export default function Recovery({
         </div>
       ) : null}
 
-      <section className="backup-card" aria-labelledby="backup-heading">
-        <h3 id="backup-heading">백업하기</h3>
-        <p className={needsBackup(lastBackup, now) ? 'notice' : undefined}>{lastBackupText(lastBackup, now)}</p>
-        <button
-          className="primary"
-          disabled={busy || meta?.mode !== 'v2'}
-          onClick={() => void run('backup', createBackup)}
-        >
-          백업 파일 만들기
-        </button>
-        {feedback('backup')}
-        {place === 'backup' && error && missing.length > 0 ? (
-          <p className="notice">사진이 빠져 있으면 아래 `문제 해결·저장 공간`에서 사진을 복구한 뒤 다시 백업하세요.</p>
-        ) : null}
-        {url ? (
-          <p>
-            <a className="file-button file-button-link" href={url} download={filename}>
-              파일이 저장되지 않았으면 여기를 누르세요
-            </a>
-          </p>
-        ) : null}
-      </section>
-
-      <section className="backup-card" aria-labelledby="restore-heading">
-        <h3 id="restore-heading">복원하기</h3>
-        <p>백업 파일로 여행을 되살립니다. 기존 여행은 지우거나 덮어쓰지 않습니다.</p>
-        {occupied && !restoring && restoredTrips === null ? (
-          <div className="notice">
-            <p>
-              {headers.length > 0
-                ? '새 빈 공간에서 복원합니다. 이 기기에는 이미 여행이 있어 새 탭에서 따로 엽니다(지금 여행은 그대로).'
-                : `새 빈 공간에서 복원합니다. 이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어 새 탭에서 엽니다. 보관함 자료는 여기 그대로 남습니다.`}
-            </p>
-            <button className="primary" onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>
-              새 빈 공간에서 복원하기
-            </button>
-          </div>
-        ) : null}
-        {loaded && !occupied && !preview ? (
-          <label className="file-picker">
-            백업 파일 고르기 (travel-app-backup-…zip)
-            <input
-              type="file"
-              accept=".zip,application/zip"
-              disabled={busy || meta?.mode !== 'v2'}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) {
-                  void run('restore', (signal) => checkBackupFile(file, signal));
-                }
-              }}
-            />
-          </label>
-        ) : null}
-        {feedback('restore')}
-        {preview && (!occupied || restoring) ? (
-          <div className="notice">
-            <p>
-              여행 {preview.trips}개 · 만든 날 {formatDayTime(new Date(preview.createdAt), now)}
-            </p>
-            {preview.tripNames.length > 0 ? <p>포함된 여행: {preview.tripNames.join(', ')}</p> : null}
-            <div className="button-row">
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => void run('restore', (signal) => restore(preview, signal))}
-              >
-                복원하기
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setPreview(null);
-                  setStatus('');
-                  setError('');
-                }}
-              >
-                취소
-              </button>
-            </div>
-          </div>
-        ) : null}
-        {restoredTrips !== null ? (
-          <details>
-            <summary>자세히</summary>
-            <p>복원한 공간: {reviewWorkspace(location.search) ?? '평소 공간'}</p>
-          </details>
-        ) : null}
-      </section>
+      {(loaded ? headers.length === 0 : !tripId) ? (
+        <>
+          {restoreCard}
+          {backupCard}
+        </>
+      ) : (
+        <>
+          {backupCard}
+          {restoreCard}
+        </>
+      )}
 
       <details className="backup-card">
         <summary>문제 해결·저장 공간</summary>

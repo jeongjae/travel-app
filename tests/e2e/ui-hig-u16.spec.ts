@@ -8,10 +8,24 @@ test.use({ timezoneId: 'Asia/Seoul' });
 async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -72,7 +86,7 @@ test('U16 화면 캡처', async ({ page }) => {
   await shot(page, 'today-backup');
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  const stop = page.locator('article.timeline-stop').first();
+  const stop = page.getByRole('region', { name: '지금·다음 일정' });
   await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await shot(page, 'visit-modal');
@@ -98,7 +112,8 @@ test('U16 방문 기록 한 번 저장·시각 기본값·여행 중 백업 알�
 
   const stop = page.locator('article.timeline-stop').first();
   const title = await stop.locator('h3').innerText();
-  await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
+  const lead = page.getByRole('region', { name: '지금·다음 일정' });
+  await lead.getByRole('button', { name: '방문 기록', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByRole('status').filter({ hasText: `${title} 방문을 기기 시각 14:30에 기록했습니다.` }),

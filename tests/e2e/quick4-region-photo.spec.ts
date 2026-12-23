@@ -31,10 +31,24 @@ function png(width: number, height: number, rgb: [number, number, number]) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2033-02-01');
   await page.getByLabel('종료 날짜').fill('2033-02-03');
@@ -78,7 +92,7 @@ test('장소 사진: 파일로 넣으면 본문에 사진, 목록에 썸네일�
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가상 탑', exact: true, level: 2 })).toBeVisible();
 
-  await page.getByRole('button', { name: '+ 사진 넣기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 장소 사진 넣기', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('tab', { name: '사진 선택' }).click();
   await sheet.getByLabel('사진 파일').setInputFiles({
@@ -108,7 +122,7 @@ test('장소 사진: 파일로 넣으면 본문에 사진, 목록에 썸네일�
     .click();
   await page.getByRole('button', { name: '사진 빼기', exact: true }).click();
   await page.getByRole('group', { name: '사진 빼기 확인' }).getByRole('button', { name: '빼기', exact: true }).click();
-  await expect(page.getByRole('button', { name: '+ 사진 넣기', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ 장소 사진 넣기', exact: true })).toBeVisible();
 });
 
 test('장소 사진: 구글 이미지를 새 탭으로 열고, 복사해 온 사진을 붙여 넣어 저장한다', async ({ page }) => {
@@ -124,7 +138,7 @@ test('장소 사진: 구글 이미지를 새 탭으로 열고, 복사해 온 사
   await page.getByRole('button', { name: '여행 만들기', exact: true }).click();
   await addPlace(page, '가상 시계탑');
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
-  await page.getByRole('button', { name: '+ 사진 넣기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 장소 사진 넣기', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('tab', { name: '구글 이미지' })).toHaveAttribute('aria-selected', 'true');
   await expect(sheet.getByLabel('검색어')).toHaveValue(/가상 시계탑/);

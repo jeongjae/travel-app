@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ContentRepository } from '../repository';
 import type { PlanVersion, TripDataset } from '../contracts/v2';
-import { command, errorText, ErrorText, Modal } from './ui';
+import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, runFreshChangePlan } from './plan-save';
+import { ErrorText, Modal } from './ui';
 
 type PlanDay = PlanVersion['days'][number];
 
@@ -35,21 +36,18 @@ export function DayInfoDialog({
     setBusy(true);
     setError('');
     try {
-      await repo.execute(
-        command(
-          header.tripId,
-          'ChangePlan',
-          {
-            currentPlanVersionId: plan.planVersionId,
-            operations: [{ type: 'update-day', dayId: day.dayId, title: trimmedTitle, cityText: cityText.trim() }],
-            reason: '사용자 날짜 정보 수정',
-          },
-          header.domainRevision,
-        ),
-      );
+      await runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
+        if (!latestPlan.days.some((d) => d.dayId === day.dayId)) {
+          throw new Error(FRIENDLY_CONFLICT_MESSAGE);
+        }
+        return {
+          operations: [{ type: 'update-day', dayId: day.dayId, title: trimmedTitle, cityText: cityText.trim() }],
+          reason: '사용자 날짜 정보 수정',
+        };
+      });
       onSaved();
     } catch (err) {
-      setError(errorText(err));
+      setError(planErrorText(err));
     } finally {
       setBusy(false);
     }

@@ -43,10 +43,24 @@ async function openRecords(page: Page) {
 async function createTrip(page: Page, name: string) {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -188,7 +202,7 @@ test('새 장소를 먼저 저장하면 쓰던 기록 입력이 남고 그 장�
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
 
   // 장소가 저장된 뒤 기록 폼으로 돌아와 입력과 새 장소 선택이 이어진다.
-  await expect(page.getByRole('heading', { name: '실제 활동 기록' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '예정 외 기록' })).toBeVisible();
   await expect(page.getByLabel('활동 이름')).toHaveValue('새로 알게 된 가게');
   await expect(page.getByLabel('기록 메모')).toHaveValue('입력은 그대로 남아야 한다');
   await page.getByLabel('기록할 장소').selectOption({ label: '새 가게' });

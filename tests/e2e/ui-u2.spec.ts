@@ -29,10 +29,24 @@ const time = (page: Page) => page.getByLabel('시각 (선택)', { exact: true })
 async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
   await openTripMenu(page);
   await page.getByRole('button', { name: '새 여행', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^직접 만들기/ })
-    .click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .or(page.getByRole('dialog').getByLabel('여행 이름'))
+      .first(),
+  ).toBeVisible();
+  if (
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .count()
+  ) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^직접 만들기/ })
+      .click();
+  }
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('시작 날짜').fill('2032-06-01');
   await page.getByLabel('종료 날짜').fill('2032-06-03');
@@ -84,12 +98,12 @@ test('활동 추가 폼: 칸 순서는 제목→장소→날짜→시각→종�
   ]);
   await expect(dialog.getByLabel('발생 날짜')).toHaveCount(0);
   await expect(dialog.getByLabel('IANA 시간대')).toHaveCount(0);
-  await expect(dialog.getByLabel('시간대 (예: Asia/Tokyo)')).toHaveCount(0);
+  await expect(dialog.getByLabel('시간대 (예: 도쿄)')).toHaveCount(0);
   // 정밀도 선택 상자는 `자세히` 접기 안에 있고 열기 전에는 보이지 않는다.
   await expect(dialog.getByLabel('시각 정밀도')).not.toBeVisible();
   await dialog.getByText('자세히', { exact: true }).click();
   await expect(dialog.getByLabel('시각 정밀도')).toBeVisible();
-  await expect(dialog.getByText('시간대: Asia/Tokyo (여행 기본)')).toBeVisible();
+  await expect(dialog.getByText('시간대: 도쿄 시각 (여행 기본)')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('add-form.png') });
 });
 
@@ -112,7 +126,8 @@ test('(a) 방문 기록은 한 번 누르면 여행 시간대의 현재 시각�
   // C-12: 날짜는 날짜 머리(6월 1일)가, 시각은 행 첫 줄이, 시간대는 보조 문구가 보인다.
   await expect(page.getByRole('heading', { name: '6월 1일 (화)' })).toBeVisible();
   await expect(row).toContainText('14:20');
-  await expect(row).toContainText('현지 시각 · Asia/Tokyo');
+  await expect(row).toContainText('현지 시각');
+  await expect(row).not.toContainText('Asia/Tokyo');
   await row.getByRole('button', { name: '고치기', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('날짜', { exact: true })).toHaveValue('2032-06-01');
   await expect(time(page)).toHaveValue('14:20');
@@ -177,16 +192,16 @@ test('(d) 여행 시간대를 모르면 시각을 넣을 때 시간대 칸이 �
   await page.goto(space('u2-zone'));
   await createTrip(page, '가상 시간대 미정 여행', '');
   await openAddForm(page);
-  await expect(page.getByLabel('시간대 (예: Asia/Tokyo)')).toHaveCount(0);
+  await expect(page.getByLabel('시간대 (예: 도쿄)')).toHaveCount(0);
   await time(page).fill('09:00');
-  await expect(page.getByLabel('시간대 (예: Asia/Tokyo)')).toBeVisible();
+  await expect(page.getByLabel('시간대 (예: 도쿄)')).toBeVisible();
   await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   await page.goto(space('u2-zone-known'));
   await createTrip(page, '가상 시간대 확인 여행', 'Asia/Tokyo');
   await openAddForm(page);
   await time(page).fill('09:00');
-  await expect(page.getByLabel('시간대 (예: Asia/Tokyo)')).toHaveCount(0);
+  await expect(page.getByLabel('시간대 (예: 도쿄)')).toHaveCount(0);
 });
 
 test('(e) 긴 폼에서도 저장 버튼과 닫기 버튼이 스크롤 없이 보인다', async ({ page }) => {
