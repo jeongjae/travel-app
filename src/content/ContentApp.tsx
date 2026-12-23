@@ -891,11 +891,15 @@ export function ContentApp() {
         ) : (
           <span className="journey-location">여행 가이드</span>
         )}
-        {header && isSampleTrip(header.tripId) ? <span className="review-badge">체험용</span> : null}
-        {reviewWorkspace(location.search) ? (
-          <span className="review-badge" title="평소 사용하는 여행 저장소와 분리된 검토 공간입니다.">
-            검토 공간
-          </span>
+        {(header && isSampleTrip(header.tripId)) || reviewWorkspace(location.search) ? (
+          <div className="journey-topbar-badges">
+            {header && isSampleTrip(header.tripId) ? <span className="review-badge">체험용</span> : null}
+            {reviewWorkspace(location.search) ? (
+              <span className="review-badge" title="평소 사용하는 여행 저장소와 분리된 검토 공간입니다.">
+                검토 공간
+              </span>
+            ) : null}
+          </div>
         ) : null}
       </header>
       {loadedHeaders !== undefined && tripMenu && header ? (
