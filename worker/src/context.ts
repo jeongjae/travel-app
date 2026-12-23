@@ -19,6 +19,9 @@ export type WorkerVars = {
   E2E_RESET?: string;
   /** 하루 생성 요청 한도. 비우면 20, 값이 있는데 1~20 정수가 아니면 1(비용 쪽으로 안전하게). */
   DAILY_LIMIT?: string;
+  /** 장소 사진 검색(Serper) 키. 없으면 사진 일괄 넣기의 자동 검색만 꺼진다. 비밀값이라 secret으로 넣는다. */
+  SERPER_API_KEY?: string;
+  SERPER_BASE?: string;
 };
 
 export function parseDailyLimit(value: string | undefined) {
@@ -74,6 +77,13 @@ export function createApp(vars: WorkerVars, runtime: AppRuntime): AppContext {
     store,
     auth,
     jobs,
+    photos: {
+      key: vars.SERPER_API_KEY ?? '',
+      base: vars.SERPER_BASE || 'https://google.serper.dev',
+      store,
+      now,
+      fetcher: runtime.fetcher,
+    },
     origins,
     // 초기화 경로는 로컬(rpId=localhost) 시험 설정에서만 열린다. 운영 RP ID에서는 값을 줘도 닫혀 있다.
     allowReset: vars.E2E_RESET === '1' && rpId === 'localhost',

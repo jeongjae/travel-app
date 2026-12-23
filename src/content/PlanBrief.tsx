@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { browserStorage } from '../guide-import/draft';
 import { buildGuideSection } from '../guide-import/guide-request';
 import { PLAN_FORMAT_PROMPT } from '../plan-import/format-prompt';
@@ -24,6 +24,7 @@ import {
   type LastAnswers,
 } from '../plan-import/prep-helpers';
 import { ActionMenu } from './ActionMenu';
+import { autoPhotosEnabled, photoSearchAvailable, setAutoPhotos } from './photo-batch';
 import { GuidePanel } from './GuidePanel';
 import { PlanPastePanel, type CreatedTripStage, type ExistingTrip } from './PlanPaste';
 import type { ContentRepository } from '../storage/content-repository';
@@ -112,6 +113,11 @@ export function PlanBriefDialog({
   const [lastAnswers, setLastAnswers] = useState<LastAnswers | undefined>(() => loadLastAnswers(browserStorage()));
   const [fillNote, setFillNote] = useState('');
   const problem = travelBriefProblem(answers);
+  const [photoSearch, setPhotoSearch] = useState(false);
+  const [autoPhotos, setAutoPhotosState] = useState(autoPhotosEnabled);
+  useEffect(() => {
+    void photoSearchAvailable().then(setPhotoSearch);
+  }, []);
   const guideSection = prep.guide ? buildGuideSection(prep.guide.items, prep.selections) : '';
   const brief = buildTravelBrief(answers, { guideSection });
 
@@ -364,6 +370,19 @@ export function PlanBriefDialog({
           <div className="dialog-footer">
             {status ? <p role="status">{status}</p> : null}
             {fallbackText ? <textarea readOnly rows={4} aria-label="복사할 글" value={fallbackText} /> : null}
+            {photoSearch ? (
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={autoPhotos}
+                  onChange={(event) => {
+                    setAutoPhotos(event.target.checked);
+                    setAutoPhotosState(event.target.checked);
+                  }}
+                />
+                계획을 저장한 뒤 장소 사진도 찾기
+              </label>
+            ) : null}
             <button
               type="button"
               className="primary"

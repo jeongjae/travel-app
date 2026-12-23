@@ -3,12 +3,14 @@ import { aiV2JobLimits } from '../../src/ai-v2-contract.ts';
 import { AiV2RequestError } from '../../src/ai-v2-jobs-core.ts';
 import type { Auth } from './auth.ts';
 import type { WorkerJobs } from './jobs.ts';
+import { findPhoto, type PhotoDeps } from './photos.ts';
 import type { AiStore } from './store.ts';
 
 export type AppContext = {
   store: AiStore;
   auth: Auth;
   jobs: WorkerJobs;
+  photos: PhotoDeps;
   /** CORS·Origin 허용 목록. WebAuthn origin 비교와 같은 값이다. */
   origins: string[];
   /** 로컬 E2E에서만 켠다. 모든 표를 비운다. */
@@ -147,6 +149,10 @@ export async function handleRequest(request: Request, app: AppContext): Promise<
       }
       return reply(404, { error: '없는 v2 API 경로입니다.', code: 'not_found' });
     }
+    if (path === '/api/photos/find' && request.method === 'POST') {
+      await app.auth.verify(request.headers.get('Authorization'));
+      return reply(200, await findPhoto(app.photos, body));
+    }
     // v1(`/api/ai/jobs`)은 Worker로 옮기지 않았다(G13).
     return reply(404, { error: '없는 API 경로입니다.', code: 'not_found' });
   } catch (error) {
@@ -165,7 +171,11 @@ async function routeAuth(request: Request, path: string, body: Record<string, un
   if (request.method === 'GET' && path === '/auth/state') {
     // 잠금 여부만 알린다. 코드·실패 횟수는 내보내지 않는다.
     await app.auth.syncCodeFingerprint();
-    return { registered: app.auth.registered(), locked: app.auth.locked() };
+    return {
+      registered: app.auth.registered(),
+      locked: app.auth.locked(),
+      ...(app.photos.key ? { photoSearch: true } : {}),
+    };
   }
   // 패스키 관리는 로그인한 상태에서만(Bearer 필수, 등록 코드 불필요).
   if (path === '/auth/credentials' || path.startsWith('/auth/credentials/')) {

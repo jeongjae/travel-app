@@ -1,0 +1,87 @@
+// 장소 사진 일괄 넣기: 사진 없는 장소를 모아 서버에서 구글 이미지 첫 사진을 받아 저장한다.
+import type { ContentRevision } from '../contracts/v2';
+import { aiApiAvailable } from '../hosting';
+import type { ContentRepository } from '../repository';
+import { aiFetch } from './ai-client.ts';
+import { preparePhoto } from './photo-resize';
+import { savePlacePhoto } from './place-photo';
+
+export type Place = Extract<ContentRevision, { kind: 'place' }>;
+
+export type FoundImage = { blob: Blob; pageUrl: string };
+
+const AUTO_KEY = 'travel-app-auto-place-photos';
+const QUERY_CHARS = 120;
+
+/** "AI 계획으로 장소를 만든 뒤 사진도 찾기" 설정. 기본은 켬이다. */
+export function autoPhotosEnabled() {
+  try {
+    return localStorage.getItem(AUTO_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoPhotos(enabled: boolean) {
+  try {
+    localStorage.setItem(AUTO_KEY, enabled ? 'on' : 'off');
+  } catch {
+    /* 저장할 수 없으면 기본값(켬)을 쓴다. */
+  }
+}
+
+/** 서버에 검색 키가 있는지. 연결이 안 되거나 옛 서버면 false. */
+export async function photoSearchAvailable() {
+  if (!aiApiAvailable) {
+    return false;
+  }
+  try {
+    const state = await aiFetch<{ photoSearch?: boolean }>('/auth/state');
+    return state.photoSearch === true;
+  } catch {
+    return false;
+  }
+}
+
+/** 사진이 하나도 없는 장소와 검색어("장소 이름 + 지역"). */
+export async function placesWithoutPhoto(repo: ContentRepository, tripId: string) {
+  const [places, regions] = await Promise.all([repo.catalog(tripId, 'place'), repo.catalog(tripId, 'region')]);
+  const regionNames = new Map(
+    regions.flatMap((row) => (row.kind === 'region' ? [[row.entityId, row.payload.name] as const] : [])),
+  );
+  return places
+    .filter((row): row is Place => row.kind === 'place' && row.payload.assetRefs.length === 0)
+    .map((place) => {
+      const region = place.payload.regionIds.map((id) => regionNames.get(id)).find(Boolean);
+      const query = [place.payload.name, region].filter(Boolean).join(' ').slice(0, QUERY_CHARS);
+      return { place, query };
+    });
+}
+
+/** 구글 이미지 첫 사진. 받을 수 없으면 null. */
+export async function findFirstImage(query: string): Promise<FoundImage | null> {
+  const { photo } = await aiFetch<{ photo: { mimeType: string; base64: string; pageUrl: string } | null }>(
+    '/api/photos/find',
+    { query },
+  );
+  if (!photo) {
+    return null;
+  }
+  const bytes = Uint8Array.from(atob(photo.base64), (char) => char.charCodeAt(0));
+  return { blob: new Blob([bytes], { type: photo.mimeType }), pageUrl: photo.pageUrl };
+}
+
+/** 저장 직전에 장소를 다시 읽는다. 그사이 사진이 들어갔으면 덮지 않고 false. */
+export async function saveFoundImage(repo: ContentRepository, place: Place, image: FoundImage) {
+  const current = (await repo.catalog(place.tripId, 'place')).find((row) => row.entityId === place.entityId);
+  if (current?.kind !== 'place' || current.payload.assetRefs.length > 0) {
+    return false;
+  }
+  await savePlacePhoto(repo, current, await preparePhoto(image.blob), {
+    artist: '구글 이미지 검색',
+    license: '',
+    licenseUrl: '',
+    pageUrl: image.pageUrl,
+  });
+  return true;
+}
