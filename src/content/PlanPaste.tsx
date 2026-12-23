@@ -1,4 +1,3 @@
-import { browserStorage, clearDraft } from '../guide-import/draft';
 import { bookingsFromPlan, createPrepItems } from './prep-items';
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -267,10 +266,6 @@ export function PlanPastePanel({
           ...prepRecord,
         }),
       );
-      if ('prepRecord' in prepRecord) {
-        // 답·가이드는 방금 여행에 남겼으므로 기기의 초안은 지운다. 여행의 'AI 준비 자료'에서 다시 불러올 수 있다.
-        clearDraft(browserStorage());
-      }
       let resultText = `활동 ${preview.activityCount}개 · 숙소 ${preview.stayCount}곳`;
       const bookings = bookingsFromPlan(trip.header.tripId, trip.initialPlan, preview.file.stays);
       if (bookings.length) {

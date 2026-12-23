@@ -1,3 +1,4 @@
+import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Temporal } from '@js-temporal/polyfill';
@@ -28,7 +29,6 @@ import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
-import { browserStorage, clearDraft } from '../guide-import/draft';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
 import { TripDeletePanel } from './TripDelete';
 import { RegionAssign } from './RegionAssign';
@@ -37,8 +37,6 @@ import { PlacePhotoBatch } from './PlacePhotoBatch';
 import { autoPhotosEnabled, photoSearchAvailable, photoTargets } from './photo-batch';
 import { THUMBNAIL_PREFIX } from './place-photo';
 import { defaultRegionName, newRegionContent } from './regions';
-import { readPrepDraft } from './prep-state';
-import { hasDraftContent } from './prep-store';
 import { displayMemo } from './memo-display';
 import { BookingDialog, TaskDialog } from './PrepItemEditors';
 import { bookingClock, bookingWhen, removePrepItem, type BookingContent, type TaskContent } from './prep-items';
@@ -219,7 +217,6 @@ export function ContentApp() {
     [photoBatchTripId, setPhotoBatchTripId] = useState<string | null>(null),
     [planBrief, setPlanBrief] = useState(false),
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
-    [draftOffer, setDraftOffer] = useState(false),
     [taskDialog, setTaskDialog] = useState(false),
     [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
@@ -1046,20 +1043,6 @@ export function ContentApp() {
         {notice ? (
           <p role="status" className="toast-notice">
             {notice}
-          </p>
-        ) : null}
-        {draftOffer ? (
-          <p role="status" className="notice">
-            이 기기에 준비 초안(답·가이드·고른 것)이 남아 있습니다. 이 여행에는 쓰지 않으니 필요 없으면 지우세요.
-            <button
-              onClick={() => {
-                clearDraft(browserStorage());
-                setDraftOffer(false);
-              }}
-            >
-              준비 초안 지우기
-            </button>
-            <button onClick={() => setDraftOffer(false)}>남겨 두기</button>
           </p>
         ) : null}
         {!online ? (
@@ -2666,7 +2649,6 @@ export function ContentApp() {
             setPlanBrief(false);
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
-            setDraftOffer(hasDraftContent(readPrepDraft()));
             void offerPlacePhotos(id);
           }}
         />
@@ -2745,7 +2727,6 @@ export function ContentApp() {
             setPlanPaste(false);
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
-            setDraftOffer(hasDraftContent(readPrepDraft()));
             void offerPlacePhotos(id);
           }}
         />
