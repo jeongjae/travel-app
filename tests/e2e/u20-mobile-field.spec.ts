@@ -1,3 +1,4 @@
+import { addFromDay } from './helpers/nav';
 import { expect, test, type Page } from '@playwright/test';
 
 const space = (name: string) => `/?workspace=content&review=${name}-${test.info().project.name}`;
@@ -19,7 +20,7 @@ async function createTrip(page: Page, name: string, zone = 'Asia/Tokyo') {
 }
 
 async function addActivity(page: Page, title: string, start: string) {
-  await page.locator('.day-add-actions').getByRole('button', { name: '+ 활동', exact: true }).click();
+  await addFromDay(page, '활동');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('활동 제목').fill(title);
   await dialog.getByLabel('시각 (선택)', { exact: true }).fill(start);
@@ -47,7 +48,7 @@ test('U20 오늘 중복 축소, 메뉴 분리, 건너뜀/예정 외 기록, 장�
   await expect(firstStop.getByRole('button', { name: '건너뜀 기록', exact: true })).toBeVisible();
   await expect(firstStop.getByRole('button', { name: '일정 수정', exact: true })).toHaveCount(0);
   await expect(firstStop.getByRole('button', { name: '일정에서 제거', exact: true })).toHaveCount(0);
-  await firstStop.locator('.menu-toggle').click();
+  await page.keyboard.press('Escape');
 
   // G1-06: 계획 연계 기록창(건너뜀 기록)은 날짜·활동 이름·종료 시각을 자세히에 접고 저장 단추가 첫 화면 안에 보인다.
   await firstStop.locator('.menu-toggle').click();
@@ -62,7 +63,7 @@ test('U20 오늘 중복 축소, 메뉴 분리, 건너뜀/예정 외 기록, 장�
   await skipDialog.getByRole('button', { name: '닫기', exact: true }).click();
 
   // G1-07 & G1-12: 예정 외 기록 단추·모달·다른 시간대(서울) 입력 시 기록 목록에 `서울 시각`으로 표시된다.
-  await page.getByRole('button', { name: '예정 외 기록', exact: true }).click();
+  await addFromDay(page, '예정 외 기록');
   const unplannedDialog = page.getByRole('dialog');
   await expect(unplannedDialog.getByRole('heading', { name: '예정 외 기록', exact: true })).toBeVisible();
   await expect(unplannedDialog.getByLabel('실행 결과').locator('option[value="unplanned"]')).toHaveText('예정 외 기록');

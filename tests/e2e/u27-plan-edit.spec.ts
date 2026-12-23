@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openScheduleDay } from './helpers/nav';
+import { openScheduleDay, addFromDay, dayMenu } from './helpers/nav';
 
 const space = (name: string) => `/?workspace=content&review=${name}-${test.info().project.name}`;
 
@@ -21,7 +21,7 @@ async function createTrip(page: Page, name: string) {
 }
 
 async function addActivity(page: Page, title: string, clock?: string, url?: string) {
-  await page.getByRole('button', { name: '+ 활동', exact: true }).click();
+  await addFromDay(page, '활동');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('활동 제목').fill(title);
   if (clock) {
@@ -49,7 +49,7 @@ test('U27: 시간순 자리 옮김(G4-02), 전체 일정 제목 중복 제거(G4
   await firstCard.locator('button.journey-card-trigger').click();
 
   // G4-07: 숙박 추가 (2일 걸쳐 1일차에 표시되게 함)
-  await page.getByRole('button', { name: '+ 숙박', exact: true }).click();
+  await addFromDay(page, '숙박');
   await page.getByRole('dialog').getByLabel('숙박 이름·거점').fill('가상 거점 호텔');
   await page.getByRole('dialog').getByLabel('퇴실 날짜').fill('2032-06-02');
   await page.getByRole('dialog').getByRole('button', { name: '숙박 저장', exact: true }).click();
@@ -75,22 +75,22 @@ test('U27: 시간순 자리 옮김(G4-02), 전체 일정 제목 중복 제거(G4
     '자유 시간',
   ]);
 
-  // G4-07: 숙박 수정, 공식 안내, 편집 위/아래 단추 모두 44px 이상.
-  const stayEditBox = (await page.locator('.day-stay .text-button').first().boundingBox())!;
-  expect(stayEditBox.height).toBeGreaterThanOrEqual(44);
-  expect(stayEditBox.width).toBeGreaterThanOrEqual(44);
+  // G4-07: 날짜 메뉴, 공식 안내, 편집 위/아래 단추 모두 44px 이상.
+  const dayMenuBox = (await page.getByRole('button', { name: '이 날 메뉴', exact: true }).boundingBox())!;
+  expect(dayMenuBox.height).toBeGreaterThanOrEqual(44);
+  expect(dayMenuBox.width).toBeGreaterThanOrEqual(44);
 
   const officialBox = (await page.getByRole('link', { name: '공식 안내', exact: true }).first().boundingBox())!;
   expect(officialBox.height).toBeGreaterThanOrEqual(44);
 
-  await page.getByRole('button', { name: '편집', exact: true }).click();
+  await dayMenu(page, '순서 바꾸기');
   const upBox = (await page.locator('.drag-step-buttons button').first().boundingBox())!;
   expect(upBox.width).toBeGreaterThanOrEqual(44);
   expect(upBox.height).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: '취소', exact: true }).click();
 
   // G4-08: + 이동 창에서 변경 이유는 자세히 접힘 안에 있다.
-  await page.getByRole('button', { name: '+ 이동', exact: true }).click();
+  await addFromDay(page, '이동');
   const legDialog = page.getByRole('dialog');
   await expect(legDialog.getByLabel('변경 이유')).toBeHidden();
   await legDialog.getByText('자세히', { exact: true }).click();

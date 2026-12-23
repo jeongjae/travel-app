@@ -175,27 +175,43 @@ export async function currentDate(page: Page) {
     .getAttribute('data-date');
 }
 
-/** 하루 화면의 `이 날 메뉴` 또는 `+ 활동` 단추를 돌려준다. */
+/** 하루 화면 아래 `+ 추가`를 열고 항목(`활동`·`숙박`·`이동`·`예정 외 기록`) 단추를 돌려준다. */
+export async function openAddMenu(page: Page, item: '활동' | '숙박' | '이동' | '예정 외 기록') {
+  const actions = page.locator('.day-add-actions');
+  const toggle = actions.getByRole('button', { name: '추가', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  // 이름 뒤에 `활동이 2개 이상일 때` 같은 설명이 붙을 수 있다.
+  return actions.locator('.action-menu-panel').getByRole('button', { name: new RegExp(`^${item}`) });
+}
+
+/** `+ 추가`에서 항목을 누른다. */
+export async function addFromDay(page: Page, item: '활동' | '숙박' | '이동' | '예정 외 기록') {
+  await (await openAddMenu(page, item)).click();
+}
+
+/** 하루 머리의 `날짜 ⋯`(이 날 메뉴) 또는 `+ 추가`의 활동 단추를 돌려준다. */
 export async function openDayMenu(page: Page, item: string) {
   await ensureDayView(page);
   if (item === '활동 추가' || item === '+ 활동') {
-    return page.locator('.day-add-actions').getByRole('button', { name: '+ 활동', exact: true });
+    return openAddMenu(page, '활동');
   }
-  const toolbar = page.locator('.day-toolbar');
-  await toolbar.getByRole('button', { name: '이 날 메뉴', exact: true }).click();
-  return toolbar.getByRole('button', { name: item, exact: true });
+  const head = page.locator('.day-intro');
+  await head.getByRole('button', { name: '이 날 메뉴', exact: true }).click();
+  return head.getByRole('button', { name: item, exact: true });
 }
 
-/** `이 날 메뉴` 또는 `+ 활동`에서 항목을 누른다. */
+/** `이 날 메뉴` 또는 `+ 추가`에서 항목을 누른다. */
 export async function dayMenu(page: Page, item: string) {
   await (await openDayMenu(page, item)).click();
 }
 
 /** 계획에 없던 활동의 기록 폼을 연다. */
 export async function openUnplannedRecord(page: Page) {
-  const inline = page.getByRole('button', { name: '예정 외 기록', exact: true });
-  if (await inline.isVisible()) {
-    await inline.click();
+  const add = page.locator('.day-add-actions');
+  if (await add.isVisible()) {
+    await addFromDay(page, '예정 외 기록');
     return;
   }
   const plusBtn = page.getByRole('button', { name: '기록 추가', exact: true });
@@ -210,12 +226,12 @@ export async function openUnplannedRecord(page: Page) {
 }
 
 /**
- * 타임라인의 이동 행. 이어지는 두 활동 사이에서는 화면에 이름이 없으므로 행의 메뉴 이름(`이동 A → B 메뉴`)으로 고른다.
+ * 타임라인의 이동 행. 이어지는 두 활동 사이에서는 화면에 이름이 없으므로 행의 단추 이름(`이동 A → B 수정`)으로 고른다.
  */
 export function legRow(page: Page, from: string, to: string) {
   return page
     .locator('.timeline-leg')
-    .filter({ has: page.getByRole('button', { name: `이동 ${from} → ${to} 메뉴`, exact: true }) });
+    .filter({ has: page.getByRole('button', { name: `이동 ${from} → ${to} 수정`, exact: true }) });
 }
 
 /** 하루 지역도 숙박 지역도 없는 날: 날짜 머리는 보이고 지역 줄은 없다. */
@@ -225,11 +241,11 @@ export async function expectNoRegionLine(page: Page) {
   await expect(page.locator('.day-regions')).toHaveCount(0);
 }
 
-/** 이동 행의 `⋯` 메뉴에서 `수정`을 누른다. */
+/** 이동 줄을 눌러 수정 창을 연다. */
 export async function editLeg(page: Page, from: string, to: string) {
-  const row = legRow(page, from, to);
-  await row.locator('.menu-toggle').click();
-  await row.getByRole('button', { name: `이동 ${from} → ${to} 수정`, exact: true }).click();
+  await legRow(page, from, to)
+    .getByRole('button', { name: `이동 ${from} → ${to} 수정`, exact: true })
+    .click();
 }
 
 /** 활동 카드(또는 페이지의 첫 활동 카드)의 `⋯` 메뉴를 열고 항목을 누른다. */

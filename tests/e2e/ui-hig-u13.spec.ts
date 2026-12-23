@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { openTripMenu } from './helpers/nav';
+import { openTripMenu, openAddMenu } from './helpers/nav';
 
 const capture = process.env.HIG_CAPTURE;
 
@@ -94,7 +94,8 @@ test('U13 ③ 여행 전·중·뒤 오늘 탭 내용이 상태에 맞게 바뀐�
   await page.clock.setFixedTime(new Date('2026-11-01T03:00:00Z'));
   await page.reload();
   await expect(page.locator('.day-page')).toBeVisible();
-  await expect(page.getByRole('button', { name: '예정 외 기록', exact: true })).toBeVisible();
+  await expect(await openAddMenu(page, '예정 외 기록')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // 여행 뒤 (2026-11-10) -> 회고 요약 + 회고 단추
   await page.clock.setFixedTime(new Date('2026-11-10T03:00:00Z'));

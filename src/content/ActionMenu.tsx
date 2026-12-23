@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 /** 패널과 단추 사이 간격(`action-menu-panel`의 4px). */
 const PANEL_GAP = 4;
@@ -26,23 +26,31 @@ export type MenuAction = {
   ariaLabel?: string;
   disabled?: boolean;
   danger?: boolean;
-  onSelect: () => void;
-};
+  /** 항목 옆의 작은 설명(쓸 수 없는 이유, 대상 이름 등). */
+  hint?: string;
+  /** 이 항목 위에 구분선을 긋는다. */
+  divider?: boolean;
+} & ({ href: string; onSelect?: undefined } | { href?: undefined; onSelect: () => void });
 
 /**
  * 드문 동작을 한 단계 안에 모으는 `⋯` 메뉴. 열고 닫는 단추(aria-expanded)와 일반 단추 목록으로 구성한다.
  * 바깥을 누르거나 Esc를 누르면 닫히고 초점은 `⋯` 단추로 돌아간다.
+ * `sheet`를 주면 좁은 화면에서는 목록이 화면 아래에서 올라온다.
  */
 export function ActionMenu({
   label,
   icon = 'more',
+  text,
+  sheet,
   actions,
-  children,
 }: {
   label: string;
   icon?: 'more' | 'plus';
+  /** 아이콘 대신 단추에 보일 글. */
+  text?: string;
+  /** 좁은 화면에서 아래 시트로 열 때의 제목. */
+  sheet?: string;
   actions: MenuAction[];
-  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [opensUp, setOpensUp] = useState(false);
@@ -88,39 +96,58 @@ export function ActionMenu({
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [open]);
+  const panelClass = ['action-menu-panel', opensUp ? 'opens-up' : '', sheet ? 'sheet' : ''].filter(Boolean).join(' ');
   return (
     <div className="action-menu" ref={rootRef}>
       <button
         ref={toggleRef}
         type="button"
-        className="menu-toggle"
+        className={text ? 'menu-toggle menu-toggle-text' : 'menu-toggle'}
         aria-label={label}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        {icon === 'plus' ? <span aria-hidden="true">+</span> : <span aria-hidden="true">⋯</span>}
+        {text ?? <span aria-hidden="true">{icon === 'plus' ? '+' : '⋯'}</span>}
       </button>
+      {open && sheet ? (
+        <div className="action-sheet-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+      ) : null}
       {open ? (
-        <div className={opensUp ? 'action-menu-panel opens-up' : 'action-menu-panel'} id={panelId} ref={panelRef}>
-          {children}
+        <div className={panelClass} id={panelId} ref={panelRef}>
+          {sheet ? <p className="action-sheet-title">{sheet}</p> : null}
           {actions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              className={action.danger ? 'danger' : undefined}
-              aria-label={action.ariaLabel}
-              disabled={action.disabled}
-              onClick={() => {
-                setOpen(false);
-                action.onSelect();
-              }}
-            >
-              {action.label}
-            </button>
+            <MenuItem key={action.ariaLabel ?? action.label} action={action} onDone={() => setOpen(false)} />
           ))}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function MenuItem({ action, onDone }: { action: MenuAction; onDone: () => void }) {
+  const className =
+    [action.danger ? 'danger' : '', action.divider ? 'menu-divider' : ''].filter(Boolean).join(' ') || undefined;
+  if (action.href !== undefined) {
+    return (
+      <a className="journey-map-link" href={action.href} target="_blank" rel="noreferrer" onClick={onDone}>
+        {action.label}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={action.ariaLabel}
+      disabled={action.disabled}
+      onClick={() => {
+        onDone();
+        action.onSelect();
+      }}
+    >
+      {action.label}
+      {action.hint ? <small>{action.hint}</small> : null}
+    </button>
   );
 }
