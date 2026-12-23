@@ -38,6 +38,11 @@ import { autoPhotosEnabled, photoSearchAvailable, photoTargets } from './photo-b
 import { THUMBNAIL_PREFIX } from './place-photo';
 import { defaultRegionName, newRegionContent } from './regions';
 import { readPrepDraft } from './prep-state';
+import { hasDraftContent } from './prep-store';
+import { displayMemo } from './memo-display';
+import { BookingDialog, TaskDialog } from './PrepItemEditors';
+import { bookingClock, bookingWhen, removePrepItem, type BookingContent, type TaskContent } from './prep-items';
+import { TripPlaceMaps } from './TripMap';
 import { PlaceAuthoring, RegionAuthoring } from './Authoring';
 import { GuideAuthoring } from './GuideAuthoring';
 import { isReadingGuide } from './guide-rules';
@@ -215,6 +220,8 @@ export function ContentApp() {
     [planBrief, setPlanBrief] = useState(false),
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [draftOffer, setDraftOffer] = useState(false),
+    [taskDialog, setTaskDialog] = useState(false),
+    [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
     [stayEditor, setStayEditor] = useState<StayEditorState | null>(null),
     [legEditor, setLegEditor] = useState<LegEditorState | null>(null),
@@ -441,6 +448,10 @@ export function ContentApp() {
     new Map<string, string>(),
   );
   const historical = Boolean(planId);
+  const canEditPrep = !historical && meta?.mode === 'v2';
+  const catalogRegionContents = catalog.filter(
+    (c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region',
+  );
   useAutoPlaceLink({
     repo,
     tripId: header?.tripId ?? '',
@@ -854,6 +865,12 @@ export function ContentApp() {
     } catch (e) {
       setError(errorText(e));
     }
+  }
+  async function removeItemOfPrep(item: BookingContent | TaskContent) {
+    if (!header || !window.confirm('삭제할까요?')) {
+      return;
+    }
+    await action(() => removePrepItem(repo, header, item), '삭제했습니다.');
   }
   async function toggleTask(task: Extract<ContentRevision, { kind: 'task' }>) {
     if (!header) {
@@ -1487,7 +1504,7 @@ export function ContentApp() {
                                           record={dayRecords?.byActivity.get(i.activityId)}
                                           planDate={activeDay.date}
                                         />
-                                        <p>{i.summary}</p>
+                                        <p>{displayMemo(i.summary)}</p>
                                         {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
                                         {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
                                         {i.executionNote ? <p>{i.executionNote}</p> : null}
@@ -1587,6 +1604,12 @@ export function ContentApp() {
                     </div>
                     <DayBookings
                       items={dayItems}
+                      bookings={catalog.filter(
+                        (c): c is BookingContent =>
+                          c.kind === 'booking' &&
+                          c.payload.time.start.date === activeDay.date &&
+                          !c.payload.activityIds.some((id) => dayItems.some((item) => item.activityId === id)),
+                      )}
                       onSelectBooking={(bid) => {
                         openTab('준비');
                         setBookingHighlightId(bid);
@@ -2002,36 +2025,52 @@ export function ContentApp() {
                     .map((task) => ({ task, completed: latestStateOf(task)?.payload.completed ?? false }))
                     .toSorted((a, b) => Number(a.completed) - Number(b.completed));
                   const remaining = sortedTasks.filter((t) => !t.completed).length;
-                  const bookings = catalog.filter(
-                    (c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking',
-                  );
+                  const bookings = catalog
+                    .filter((c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking')
+                    .toSorted((a, b) =>
+                      `${a.payload.time.start.date ?? '9999'} ${bookingClock(a.payload)}`.localeCompare(
+                        `${b.payload.time.start.date ?? '9999'} ${bookingClock(b.payload)}`,
+                      ),
+                    );
                   return (
                     <>
                       <section className="prep-section-block" aria-label="할 일">
                         <div className="prep-section-head">
                           <h3 className="prep-group-heading">할 일</h3>
                           <span className="muted">{remaining}개 남음</span>
+                          <button type="button" disabled={!canEditPrep} onClick={() => setTaskDialog(true)}>
+                            + 할 일
+                          </button>
                         </div>
                         {sortedTasks.length ? (
                           <div className="task-check-list">
                             {sortedTasks.map(({ task, completed }) => (
-                              <button
-                                key={task.entityId}
-                                type="button"
-                                role="checkbox"
-                                aria-checked={completed}
-                                disabled={busy}
-                                className={`task-check-btn${completed ? ' completed' : ''}`}
-                                onClick={() => void toggleTask(task)}
-                              >
-                                <span className="task-checkbox-box" aria-hidden="true">
-                                  {completed ? '✓' : ''}
-                                </span>
-                                <span className="task-check-text">
-                                  <strong>{task.payload.label}</strong>
-                                  {task.payload.detail ? <span className="muted">{task.payload.detail}</span> : null}
-                                </span>
-                              </button>
+                              <div className="task-row" key={task.entityId}>
+                                <button
+                                  type="button"
+                                  role="checkbox"
+                                  aria-checked={completed}
+                                  disabled={busy}
+                                  className={`task-check-btn${completed ? ' completed' : ''}`}
+                                  onClick={() => void toggleTask(task)}
+                                >
+                                  <span className="task-checkbox-box" aria-hidden="true">
+                                    {completed ? '✓' : ''}
+                                  </span>
+                                  <span className="task-check-text">
+                                    <strong>{task.payload.label}</strong>
+                                    {task.payload.detail ? <span className="muted">{task.payload.detail}</span> : null}
+                                  </span>
+                                </button>
+                                {canEditPrep && !task.sourceRefs.length ? (
+                                  <ActionMenu
+                                    label={`${task.payload.label} 할 일 메뉴`}
+                                    actions={[
+                                      { label: '삭제', danger: true, onSelect: () => void removeItemOfPrep(task) },
+                                    ]}
+                                  />
+                                ) : null}
+                              </div>
                             ))}
                           </div>
                         ) : (
@@ -2039,7 +2078,16 @@ export function ContentApp() {
                         )}
                       </section>
                       <section className="prep-section-block" aria-label="예약">
-                        <h3 className="prep-group-heading">예약</h3>
+                        <div className="prep-section-head">
+                          <h3 className="prep-group-heading">예약</h3>
+                          <button
+                            type="button"
+                            disabled={!canEditPrep}
+                            onClick={() => setBookingDialog({ booking: undefined })}
+                          >
+                            + 예약
+                          </button>
+                        </div>
                         {bookings.length ? (
                           bookings.map((b) => (
                             <Booking
@@ -2049,6 +2097,10 @@ export function ContentApp() {
                               booking={b}
                               highlighted={bookingHighlightId === b.entityId}
                               onSaved={() => setNotice('예약 상태를 저장했습니다.')}
+                              onEdit={canEditPrep ? () => setBookingDialog({ booking: b }) : undefined}
+                              onRemove={
+                                canEditPrep && !b.sourceRefs.length ? () => void removeItemOfPrep(b) : undefined
+                              }
                             />
                           ))
                         ) : (
@@ -2135,6 +2187,7 @@ export function ContentApp() {
                 </button>
                 <h2>지도·동선</h2>
                 <p className="muted">장소·이동 경로를 외부 지도에서 엽니다. 지도 연결에는 인터넷이 필요합니다.</p>
+                {plan ? <TripPlaceMaps plan={plan} places={activePlaces} regions={catalogRegionContents} /> : null}
                 {catalog
                   .filter((c): c is Extract<ContentRevision, { kind: 'map-target' }> => c.kind === 'map-target')
                   .map((m) => (
@@ -2613,7 +2666,7 @@ export function ContentApp() {
             setPlanBrief(false);
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
-            setDraftOffer(readPrepDraft() !== undefined);
+            setDraftOffer(hasDraftContent(readPrepDraft()));
             void offerPlacePhotos(id);
           }}
         />
@@ -2692,8 +2745,31 @@ export function ContentApp() {
             setPlanPaste(false);
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
-            setDraftOffer(readPrepDraft() !== undefined);
+            setDraftOffer(hasDraftContent(readPrepDraft()));
             void offerPlacePhotos(id);
+          }}
+        />
+      ) : null}
+      {taskDialog && header ? (
+        <TaskDialog
+          repo={repo}
+          header={header}
+          onClose={() => setTaskDialog(false)}
+          onSaved={(message) => {
+            setTaskDialog(false);
+            setNotice(message);
+          }}
+        />
+      ) : null}
+      {bookingDialog && header ? (
+        <BookingDialog
+          repo={repo}
+          header={header}
+          booking={bookingDialog.booking}
+          onClose={() => setBookingDialog(undefined)}
+          onSaved={(message) => {
+            setBookingDialog(undefined);
+            setNotice(message);
           }}
         />
       ) : null}
@@ -2864,12 +2940,16 @@ function Booking({
   booking,
   highlighted = false,
   onSaved,
+  onEdit,
+  onRemove,
 }: {
   repo: ContentRepository;
   header: TripDataset['header'];
   booking: Extract<ContentRevision, { kind: 'booking' }>;
   highlighted?: boolean;
   onSaved: () => void;
+  onEdit?: () => void;
+  onRemove?: () => void;
 }) {
   const [edit, setEdit] = useState(false),
     [status, setStatus] = useState(bookingStatusLabel(booking.payload.status)),
@@ -2881,11 +2961,35 @@ function Booking({
       <p>
         <span className="status-badge">{bookingStatusLabel(booking.payload.status)}</span>
       </p>
-      <p>{[timeLabel(booking.payload.time.start), booking.payload.nextActionText].filter(Boolean).join(' · ')}</p>
+      <p>
+        {[
+          booking.sourceRefs.length ? timeLabel(booking.payload.time.start) : bookingWhen(booking.payload),
+          booking.payload.nextActionText,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
       {booking.payload.passNote ? <p>{booking.payload.passNote}</p> : null}
       {booking.payload.planB ? <p>대안: {booking.payload.planB}</p> : null}
       {booking.payload.note && booking.payload.note !== '예약 실행 아님' ? <p>{booking.payload.note}</p> : null}
-      <details>
+      {booking.payload.privateDetails?.confirmationCode && !booking.sourceRefs.length ? (
+        <p>예약 번호: {booking.payload.privateDetails.confirmationCode}</p>
+      ) : null}
+      {onEdit || onRemove ? (
+        <div className="button-row">
+          {onEdit ? (
+            <button type="button" aria-label={`${booking.payload.title} 수정`} onClick={onEdit}>
+              수정
+            </button>
+          ) : null}
+          {onRemove ? (
+            <button type="button" aria-label={`${booking.payload.title} 삭제`} onClick={onRemove}>
+              삭제
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <details hidden={!booking.sourceRefs.length}>
         <summary>자세히</summary>
         {booking.payload.note === '예약 실행 아님' ? <p className="muted">{booking.payload.note}</p> : null}
         <p className="muted">다음 행동 시각: {timeLabel(booking.payload.actionTiming)}</p>
@@ -2912,7 +3016,7 @@ function Booking({
           </details>
         ) : null}
       </details>
-      {booking.payload.privateDetails ? (
+      {booking.payload.privateDetails && booking.sourceRefs.length ? (
         <details>
           <summary>예약 번호·주소·보충 정보</summary>
           <p>{booking.payload.privateDetails.confirmationCode}</p>
