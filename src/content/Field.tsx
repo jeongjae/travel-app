@@ -9,12 +9,15 @@ import type { ContentRepository } from '../repository';
 import {
   timeSpecSchema,
   type ContentRevision,
+  type ExpenseCurrency,
   type FieldRecord,
   type PlanVersion,
   type RevisionRef,
   type TimeSpec,
   type TripDataset,
 } from '../contracts/v2';
+import { EXPENSE_CURRENCIES, formatExpenseCost, parseExpenseInput } from './expense-summary';
+import './expense.css';
 import { TimeFields } from './TimeFields';
 import { confirmedZone } from './quick-time';
 import { clockOfTime, endIsBeforeStart, endTimeSpec, overnightProblem } from './end-time';
@@ -50,6 +53,8 @@ export type RecordDraft = {
   placeId: string;
   /** 사용자가 손댄 종료 시각(HH:MM, 빈 문자열이면 지움). 손대지 않았으면 없다. */
   endClock?: string;
+  costAmount?: string;
+  costCurrency?: ExpenseCurrency;
 };
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 export function ActualEditor({
@@ -82,6 +87,12 @@ export function ActualEditor({
     [placeId, setPlaceId] = useState(editor.draft?.placeId ?? original?.payload.placeRef?.entityId ?? ''),
     [endClock, setEndClock] = useState(editor.draft?.endClock ?? clockOfTime(original?.payload.time.end)),
     [endTouched, setEndTouched] = useState(editor.draft?.endClock !== undefined),
+    [costAmount, setCostAmount] = useState(
+      editor.draft?.costAmount ?? (original?.payload.cost ? String(original.payload.cost.amount) : ''),
+    ),
+    [costCurrency, setCostCurrency] = useState<ExpenseCurrency>(
+      editor.draft?.costCurrency ?? original?.payload.cost?.currency ?? 'KRW',
+    ),
     [askNextDay, setAskNextDay] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -105,9 +116,24 @@ export function ActualEditor({
     setBusy(true);
     try {
       const start = timeSpecSchema.parse(time);
+      const parsedCost =
+        outcome === 'skipped' ? ({ ok: true, cost: null } as const) : parseExpenseInput(costAmount, costCurrency);
+      if (!parsedCost.ok) {
+        setError(parsedCost.error);
+        return;
+      }
       const payload = actualPayload(
         original,
-        { title, outcome, note, start, end: endEdit(start, spansMidnight), placeId, tripId: editor.header.tripId },
+        {
+          title,
+          outcome,
+          note,
+          start,
+          end: endEdit(start, spansMidnight),
+          placeId,
+          tripId: editor.header.tripId,
+          cost: parsedCost.cost,
+        },
         editor.context,
         editor.current,
         editor.item && editor.plan
@@ -186,6 +212,30 @@ export function ActualEditor({
       <textarea value={note} onChange={(e) => setNote(e.target.value)} />
     </label>
   );
+  const costFields =
+    outcome === 'skipped' ? null : (
+      <div className="expense-inputs">
+        <label>
+          금액 (선택)
+          <input
+            inputMode="decimal"
+            placeholder="예: 1500"
+            value={costAmount}
+            onChange={(e) => setCostAmount(e.target.value)}
+          />
+        </label>
+        <label>
+          통화
+          <select value={costCurrency} onChange={(e) => setCostCurrency(e.target.value as ExpenseCurrency)}>
+            {EXPENSE_CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    );
   return (
     <Modal title={titleText} onClose={onClose}>
       <form
@@ -227,7 +277,16 @@ export function ActualEditor({
                     <button
                       type="button"
                       onClick={() =>
-                        onNewPlace({ title, note, outcome, time, placeId, ...(endTouched ? { endClock } : {}) })
+                        onNewPlace({
+                          title,
+                          note,
+                          outcome,
+                          time,
+                          placeId,
+                          costAmount,
+                          costCurrency,
+                          ...(endTouched ? { endClock } : {}),
+                        })
                       }
                     >
                       새 장소 먼저 저장
@@ -244,7 +303,16 @@ export function ActualEditor({
           defaultZone={confirmedZone(editor.header)}
           emptyAs="date"
           compact={plannedQuickMode}
-          afterTime={plannedQuickMode ? noteField : endTimeFields}
+          afterTime={
+            plannedQuickMode ? (
+              <>
+                {noteField}
+                {costFields}
+              </>
+            ) : (
+              endTimeFields
+            )
+          }
           extraDetails={
             plannedQuickMode ? (
               <>
@@ -255,7 +323,12 @@ export function ActualEditor({
             ) : undefined
           }
         />
-        {plannedQuickMode ? null : noteField}
+        {plannedQuickMode ? null : (
+          <>
+            {noteField}
+            {costFields}
+          </>
+        )}
         {askNextDay && !overnightError ? (
           <div className="notice" role="group" aria-label="다음 날 확인">
             <p>
@@ -496,6 +569,7 @@ function ActualRowView({
         {outcomeText[latest.payload.outcome]} · {recordTimeLabel(latest.payload.time) || clockText(time)}
       </p>
       {latest.payload.note ? <p>{latest.payload.note}</p> : null}
+      {latest.payload.cost ? <p className="expense-line">경비: {formatExpenseCost(latest.payload.cost)}</p> : null}
       <p className="muted record-aux">{aux.join(' · ')}</p>
       {photos}
       <div className="button-row">
