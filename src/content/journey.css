@@ -55,6 +55,9 @@
   color: var(--text);
 }
 .journey-topbar .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--green);
   font-size: 1rem;
   font-weight: 700;
@@ -89,6 +92,12 @@
 .journey-location .trip-caret {
   margin-left: 6px;
   color: var(--green);
+}
+.journey-topbar-badges {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
 }
 .review-badge {
   flex: 0 0 auto;
@@ -487,9 +496,18 @@ body:has(.journey-bottomnav) .update-bar {
   bottom: calc(82px + env(safe-area-inset-bottom));
 }
 @media (max-width: 700px) {
+  .content-app:has(.journey-topbar-badges) {
+    --journey-topbar-height: 85px;
+  }
   .journey-topbar {
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding-block: 6px;
     padding-inline: 12px;
+  }
+  .journey-topbar-badges {
+    flex-basis: 100%;
+    justify-content: center;
   }
   .content-app .trip-header {
     flex-direction: row;
@@ -505,6 +523,33 @@ body:has(.journey-bottomnav) .update-bar {
   }
   .journey-card {
     padding: 16px;
+  }
+}
+@media (max-width: 300px) {
+  .journey-topbar .brand {
+    font-size: 0.875rem;
+  }
+  .journey-location {
+    flex: 1 0 100%;
+    order: 2;
+    text-align: left;
+  }
+  .journey-topbar-badges {
+    order: 3;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .journey-bottomnav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-inline: 4px;
+  }
+  .journey-bottomnav button {
+    flex: 1 0 auto;
+    min-width: 44px;
+    padding: 4px 8px;
+    white-space: nowrap;
   }
 }
 
@@ -1639,6 +1684,7 @@ dialog form details summary {
   border-bottom: 1px solid var(--line);
 }
 .content-app .record-segment-control button {
+  min-width: 44px;
   min-height: 44px;
 }
 
