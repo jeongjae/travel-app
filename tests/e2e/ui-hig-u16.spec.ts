@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { dayMenu, openTripMenu } from './helpers/nav';
+import { dayMenu, openTripMenu, menuAction } from './helpers/nav';
 
 test.use({ timezoneId: 'Asia/Seoul' });
 
@@ -87,7 +87,7 @@ test('U16 화면 캡처', async ({ page }) => {
 
   await page.evaluate(() => window.scrollTo(0, 0));
   const stop = page.getByRole('region', { name: '지금·다음 일정' });
-  await stop.getByRole('button', { name: '방문 기록', exact: true }).click();
+  await menuAction(stop, '방문 기록');
   await expect(page.getByRole('dialog')).toBeVisible();
   await shot(page, 'visit-modal');
 });
@@ -125,10 +125,7 @@ test('U16 방문 기록 한 번 저장·시각 기본값·여행 중 백업 알�
   await page.goto(`/?workspace=content&review=${review}-confirmed`);
   await createTrip(page, '확인 여행');
   await addActivity(page, '아침 산책', '09:00');
-  await page
-    .locator('article.timeline-stop', { hasText: '아침 산책' })
-    .getByRole('button', { name: '방문 기록', exact: true })
-    .click();
+  await menuAction(page.locator('article.timeline-stop', { hasText: '아침 산책' }), '방문 기록');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: '아침 산책 방문을' })).toBeVisible();
 });

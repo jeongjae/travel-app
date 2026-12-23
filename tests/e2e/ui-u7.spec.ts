@@ -77,7 +77,7 @@ test('U7 종료한 여행: 요약, 활동별 실제·기록 없음·복수 기�
     await expect(stop(page, title)).toBeVisible();
   }
   for (const title of ['가상 미술관', '가상 재방문']) {
-    await stop(page, title).getByRole('button', { name: '방문 기록', exact: true }).click();
+    await menuAction(stop(page, title), '방문 기록');
     await expect(stop(page, title).locator('.record-badge-pill')).toBeVisible();
   }
   await menuAction(stop(page, '가상 재방문'), '건너뜀 기록');

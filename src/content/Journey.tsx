@@ -54,17 +54,23 @@ export function dayHeading(date: string, dayNumber: number) {
   return `${formatLongDate(date)} · ${dayNumber}일차`;
 }
 
-export function MapLink({ target }: { target?: ContentRevision }) {
+/** 지도 대상의 외부 지도 주소. 지도 대상이 아니면 없다. */
+export function mapHref(target?: ContentRevision) {
   if (target?.kind !== 'map-target') {
-    return null;
+    return undefined;
   }
   const payload = target.payload;
-  const href =
-    payload.mapKind === 'place'
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(payload.query)}`
-      : payload.mapKind === 'route'
-        ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(payload.routeOrigin)}&destination=${encodeURIComponent(payload.routeDestination)}`
-        : undefined;
+  if (payload.mapKind === 'place') {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(payload.query)}`;
+  }
+  if (payload.mapKind === 'route') {
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(payload.routeOrigin)}&destination=${encodeURIComponent(payload.routeDestination)}`;
+  }
+  return undefined;
+}
+
+export function MapLink({ target }: { target?: ContentRevision }) {
+  const href = mapHref(target);
   return href ? (
     <a className="journey-map-link" href={href} target="_blank" rel="noreferrer">
       외부 지도 열기
@@ -136,6 +142,7 @@ export function DayLead({
   headingRegion,
   overnightRegion,
   stays,
+  menu,
   recordOf,
   busy,
   onVisit,
@@ -152,6 +159,8 @@ export function DayLead({
   /** 하루 지역과 다른 숙박 지역이 있을 때만 보조 줄에 보인다. */
   overnightRegion?: string;
   stays: ReactNode;
+  /** 제목 오른쪽의 하루 메뉴. */
+  menu?: ReactNode;
   recordOf: (activityId: string) => ActualRecord | undefined;
   busy: boolean;
   onVisit: (item: PlanVersion['items'][number]) => void;
@@ -198,10 +207,13 @@ export function DayLead({
   return (
     <>
       <header className="day-intro">
-        <h2>
-          {dayHeading(day.date, dayNumber)}
-          {headingRegion ? ` · ${headingRegion}` : ''}
-        </h2>
+        <div className="day-intro-head">
+          <h2>
+            {dayHeading(day.date, dayNumber)}
+            {headingRegion ? ` · ${headingRegion}` : ''}
+          </h2>
+          {menu}
+        </div>
         {stays}
         {title ? <p className="day-summary">{title}</p> : null}
         {detail ? <p className="muted">{detail}</p> : null}
