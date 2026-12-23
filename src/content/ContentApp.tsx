@@ -2023,9 +2023,7 @@ export function ContentApp() {
                                 {c.payload.phrases.map((p) => (
                                   <article className="content-row" key={p.id}>
                                     <h5>{p.text}</h5>
-                                    <p>
-                                      {p.translation} · {p.pronunciationHint}
-                                    </p>
+                                    <p>{[p.translation, p.pronunciationHint].filter(Boolean).join(' · ')}</p>
                                     <p>{p.usageNote}</p>
                                   </article>
                                 ))}
