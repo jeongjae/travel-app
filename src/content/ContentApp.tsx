@@ -216,6 +216,7 @@ export function ContentApp() {
     [actualEditor, setActualEditor] = useState<RecordEditor | null>(null),
     [placeDraft, setPlaceDraft] = useState<RecordDraft | null>(null),
     [retroOpen, setRetroOpen] = useState(false),
+    [prepReturnTab, setPrepReturnTab] = useState<'일정' | '더보기'>('더보기'),
     [retroDate, setRetroDate] = useState(''),
     [retroPlanId, setRetroPlanId] = useState(''),
     [planEditor, setPlanEditor] = useState<{
@@ -479,8 +480,9 @@ export function ContentApp() {
   const todayBackupPrompt = duringTrip
     ? staleBackupNotice(readLastBackup(browserStorage(), location.search), new Date())
     : undefined;
-  function openTab(next: Tab) {
+  function openTab(next: Tab, returnTo: '일정' | '더보기' = '더보기') {
     setTab(next);
+    setPrepReturnTab(next === '준비' ? returnTo : '더보기');
     setTarget(null);
     setRecordContext(undefined);
     setBackTrail([]);
@@ -624,6 +626,7 @@ export function ContentApp() {
     setOpenedAt(Temporal.Now.instant());
     setSearch('');
     setTab('일정');
+    setPrepReturnTab('더보기');
     setBackTrail([]);
     setTripMenu(false);
   }
@@ -655,6 +658,10 @@ export function ContentApp() {
     if (tab === '전체 일정' && scheduleDayOpen) {
       setScheduleDayOpen(false);
       window.scrollTo(0, 0);
+      return true;
+    }
+    if (tab === '준비' && prepReturnTab === '일정') {
+      openTab('일정');
       return true;
     }
     if (tab !== '더보기' && moreTabs.includes(tab)) {
@@ -1548,7 +1555,7 @@ export function ContentApp() {
                             D-{daysUntil} · {formatLongDate(header.startDate)}
                           </h2>
                           <div className="button-row">
-                            <button type="button" onClick={() => openTab('준비')}>
+                            <button type="button" onClick={() => openTab('준비', '일정')}>
                               {remainingTasks > 0 ? `할 일 ${remainingTasks}개 남음` : '준비 보기'}
                             </button>
                           </div>
@@ -1834,8 +1841,8 @@ export function ContentApp() {
             ) : null}
             {tab === '준비' ? (
               <section className="more-page prep-page">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
+                <button className="back-to-more back-link" onClick={() => openTab(prepReturnTab)}>
+                  {prepReturnTab === '일정' ? '‹ 오늘' : '‹ 더보기'}
                 </button>
                 <h2>준비</h2>
                 {(() => {
@@ -1910,6 +1917,33 @@ export function ContentApp() {
                       </section>
                       <section className="prep-section-block" aria-label="회화">
                         <h3 className="prep-group-heading">회화</h3>
+                        {(() => {
+                          const phraseBooks = catalog.filter(
+                            (c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book',
+                          );
+                          return phraseBooks.length ? (
+                            phraseBooks.map((c) => (
+                              <section key={c.entityId}>
+                                <h4>{localeDisplayName(c.payload.locale)}</h4>
+                                <p>{c.payload.note}</p>
+                                {c.payload.phrases.map((p) => (
+                                  <article className="content-row" key={p.id}>
+                                    <h5>{p.text}</h5>
+                                    <p>
+                                      {p.translation} · {p.pronunciationHint}
+                                    </p>
+                                    <p>{p.usageNote}</p>
+                                  </article>
+                                ))}
+                              </section>
+                            ))
+                          ) : (
+                            <p className="muted">저장된 회화가 없습니다.</p>
+                          );
+                        })()}
+                      </section>
+                      <section className="prep-section-block" aria-label="가이드">
+                        <h3 className="prep-group-heading">가이드</h3>
                         <div className="button-row">
                           <button disabled={historical} onClick={() => setAuthoring('guide')}>
                             여행 가이드 작성
@@ -1933,27 +1967,8 @@ export function ContentApp() {
                             </section>
                           ))}
                         </nav>
-                        {catalog
-                          .filter(
-                            (c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book',
-                          )
-                          .map((c) => (
-                            <section key={c.entityId}>
-                              <h4>{localeDisplayName(c.payload.locale)}</h4>
-                              <p>{c.payload.note}</p>
-                              {c.payload.phrases.map((p) => (
-                                <article className="content-row" key={p.id}>
-                                  <h5>{p.text}</h5>
-                                  <p>
-                                    {p.translation} · {p.pronunciationHint}
-                                  </p>
-                                  <p>{p.usageNote}</p>
-                                </article>
-                              ))}
-                            </section>
-                          ))}
                         <details className="source-inspection">
-                          <summary>자세히</summary>
+                          <summary>참고 가이드</summary>
                           {guideLabels(
                             guides
                               .filter(isGuideContent)
@@ -2191,16 +2206,16 @@ export function ContentApp() {
       </main>
       {header ? (
         <nav className="journey-bottomnav" aria-label="주요 메뉴">
-          {journeyTabs.map((item) => (
-            <button
-              key={item.tab}
-              aria-current={(item.tab === '더보기' ? moreTabs.includes(tab) : tab === item.tab) ? 'page' : undefined}
-              onClick={() => openTab(item.tab)}
-            >
-              <JourneyIcon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {journeyTabs.map((item) => {
+            const navTab = tab === '준비' && prepReturnTab === '일정' ? '일정' : tab;
+            const current = item.tab === '더보기' ? moreTabs.includes(navTab) : navTab === item.tab;
+            return (
+              <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openTab(item.tab)}>
+                <JourneyIcon name={item.icon} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
       ) : null}
       {removeTarget && plan ? (
