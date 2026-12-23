@@ -24,6 +24,8 @@ type Props = {
   regions: CatalogRegion[];
   /** 날짜 화면에서 열면 그 날짜 하루로 범위를 채운다. 창에서 넓힐 수 있다. */
   initialDate?: string;
+  /** 처음 골라 둘 요청 종류. */
+  initialKind?: RequestKind;
   onClose: () => void;
   /** 이 창을 닫고 "AI 결과 붙여넣기"를 연다. 복사하지 않고도 넘어갈 수 있다. */
   onPaste: () => void;
@@ -80,7 +82,16 @@ function downloadText(fileName: string, text: string) {
 }
 
 /** "AI로 수정하기": 저장된 계획을 양식 글로 내보내 요청 틀과 함께 복사한다. 서버 호출이 없다. */
-export function UpdateExportDialog({ repo, header, places, regions, initialDate, onClose, onPaste }: Props) {
+export function UpdateExportDialog({
+  repo,
+  header,
+  places,
+  regions,
+  initialDate,
+  initialKind,
+  onClose,
+  onPaste,
+}: Props) {
   const plan = useLiveQuery(
     () => repo.plan(header.tripId, header.currentPlanVersionId),
     [header.tripId, header.currentPlanVersionId],
@@ -88,8 +99,8 @@ export function UpdateExportDialog({ repo, header, places, regions, initialDate,
   const [scope, setScope] = useState<Scope>(initialDate ? 'range' : 'all');
   const [rangeStart, setRangeStart] = useState(initialDate ?? '');
   const [rangeEnd, setRangeEnd] = useState(initialDate ?? '');
-  const [requestKind, setRequestKind] = useState<RequestKind>('free');
-  const [request, setRequest] = useState('');
+  const [requestKind, setRequestKind] = useState<RequestKind>(initialKind ?? 'free');
+  const [request, setRequest] = useState(() => requestTextOf(initialKind ?? 'free'));
   const [includeReservation, setIncludeReservation] = useState(false);
   const [status, setStatus] = useState('');
   const [showText, setShowText] = useState(false);

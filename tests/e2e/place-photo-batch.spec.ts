@@ -68,3 +68,51 @@ test('장소를 만든 뒤 일괄 넣기 창이 열리고, 찾은 사진만 저�
   await openMore(page, '장소 사진 일괄 넣기');
   await expect(dialog).toContainText('사진이 없는 장소 1곳');
 });
+
+const NO_PLACE_PLAN = PLAN.slice(0, PLAN.indexOf('## 장소'))
+  .replace('가상 라멘집 |', ' |')
+  .replace('가상 공원 |', ' |');
+
+test('장소가 없는 여행: 일괄 넣기 → AI로 장소 만들기 → 결과 적용 → 사진 창이 다시 열린다', async ({ page }) => {
+  await fakeSearch(page);
+  await page.goto('/?workspace=content');
+  await openNewAiPaste(page);
+  await page.getByLabel('붙여 넣은 글').fill(NO_PLACE_PLAN);
+  await page.getByRole('button', { name: '미리보기', exact: true }).click();
+  await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '사진 시험 여행', exact: true, level: 1 })).toBeVisible();
+
+  await openMore(page, '장소 사진 일괄 넣기');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('아직 장소가 없습니다');
+  await dialog.getByRole('button', { name: 'AI로 장소 만들기' }).click();
+  await expect(dialog.getByLabel('요청 종류')).toHaveValue('places');
+  const full = await dialog.getByLabel('나가는 글').inputValue();
+  expect(full).toContain('[요청] 일정의 시간·제목·순서·메모는 바꾸지 말고');
+
+  // 챗봇 답: 받은 ID 줄의 장소 칸만 채우고 장소 표를 더한다.
+  const lines = full.slice(full.indexOf('\n# 여행:') + 1).split('\n');
+  const header = lines.slice(0, lines.indexOf('## 일정'));
+  const row = lines.find((line) => line.includes('| 점심 |'))!;
+  const id = row.split('|')[1].trim();
+  const reply = [
+    ...header,
+    '## 일정',
+    '### 2027-03-01 첫날',
+    '| ID | 시간 | 제목 | 종류 | 장소 | 메모 | 예약 | 링크 |',
+    '|---|---|---|---|---|---|---|---|',
+    `| ${id} |  |  |  | 가상 라멘집 |  |  |  |`,
+    '',
+    '## 장소',
+    '| ID | 이름 | 지역 | 설명 | 영업시간 | 링크 |',
+    '|---|---|---|---|---|---|',
+    '|  | 가상 라멘집 | 가상 구역 | 작은 가게 |  |  |',
+    '',
+  ].join('\n');
+  await dialog.getByRole('button', { name: 'AI 결과 붙여넣기' }).click();
+  await page.getByLabel('붙여 넣은 글').fill(reply);
+  await page.getByRole('button', { name: '미리보기', exact: true }).click();
+  await page.getByRole('button', { name: /^장소 1개 만들기/ }).click();
+  await page.getByRole('button', { name: /적용/ }).last().click();
+  await expect(dialog.getByRole('button', { name: '사진 1곳 찾기' })).toBeVisible();
+});

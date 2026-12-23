@@ -13,6 +13,7 @@ export {
   REQUEST_KIND_LABEL,
   REQUEST_PLACEHOLDER,
   requestTextOf,
+  PLACES_REQUEST,
   type RequestKind,
 } from './request-text';
 export { STALE_PLAN_MESSAGE, STALE_REVISION_MESSAGE } from './update-types';

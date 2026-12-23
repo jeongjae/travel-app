@@ -15,7 +15,13 @@ import {
   buildTravelBrief,
   type TravelAnswers,
 } from '../src/plan-import/travel-brief';
-import { buildUpdateRequest, FILL_BLANKS_REQUEST, REQUEST_PLACEHOLDER, requestTextOf } from '../src/plan-update';
+import {
+  buildUpdateRequest,
+  FILL_BLANKS_REQUEST,
+  PLACES_REQUEST,
+  REQUEST_PLACEHOLDER,
+  requestTextOf,
+} from '../src/plan-update';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -155,4 +161,9 @@ describe('빈 칸 채우기 요청문(B)', () => {
     expect(FILL_BLANKS_REQUEST).toMatch(/ID가 있는 장소 줄은 비어 있는 칸만 채우고 이름은 바꾸지 말아/);
     expect(FILL_BLANKS_REQUEST).toMatch(/확인되지 않은 것은 채우지 말고/);
   });
+});
+
+it('장소 만들기 요청은 장소 칸과 장소 표를 채워 달라고 한다', () => {
+  expect(requestTextOf('places')).toBe(PLACES_REQUEST);
+  expect(buildUpdateRequest('# 여행: 가상', requestTextOf('places'))).toContain('## 장소 표');
 });
