@@ -375,7 +375,10 @@ export function validateTripDataset(raw: unknown): TripDataset {
     };
     for (const d of p.days) {
       own(d);
-      ensure(d.date >= t.header.startDate && d.date <= t.header.endDate, 'day.date', '여행 날짜 범위 밖입니다.');
+      // 날짜 빼기(remove-day)로 기간이 줄어도 이전 계획 버전은 불변으로 남으므로 범위 검사는 현재 계획 버전에만 적용한다.
+      if (p.planVersionId === t.header.currentPlanVersionId) {
+        ensure(d.date >= t.header.startDate && d.date <= t.header.endDate, 'day.date', '여행 날짜 범위 밖입니다.');
+      }
       d.regionIds.forEach((i) => pin('region', i));
       pin('region', d.overnightRegionId);
       d.assetRefs.forEach((a) => pin('asset', a.assetId));
