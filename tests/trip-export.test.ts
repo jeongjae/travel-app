@@ -135,7 +135,7 @@ async function syntheticThreeDayTrip(): Promise<TripDataset> {
             order: 1,
             title: '가상 전망대 방문',
             category: '관광',
-            summary: '오전 전망 감상',
+            summary: '오전 전망 감상 [숙소 지역: 가상역]',
             menuText: '전망 카페 커피',
             executionMarkers: [],
             sourceFlags: [],
@@ -322,6 +322,9 @@ describe('trip-export', () => {
     expect(full.days[0].stays[0].bookingSecret).toBe('PRIVATE-CONF-999');
     expect(full.days[0].items[0].bookingSecrets).toEqual(['PRIVATE-CONF-999']);
     expect(full.days[0].items[0].privateNotes).toEqual(['PRIVATE-NOTE-888']);
+    // 저장된 메모의 대괄호 표시는 화면처럼 내보내기에도 나오지 않는다.
+    expect(safe.days[0].items[0].summary).toBe('오전 전망 감상');
+    expect(buildTripIcs(trip, { includePrivate: false }).ics).not.toContain('숙소 지역');
     expect(canonicalJson(trip)).toBe(snapshot);
   });
 

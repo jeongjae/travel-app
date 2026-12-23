@@ -2,6 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRevision, FieldRecord, PlanVersion, TimeSpec, TripDataset } from '../contracts/v2/index';
 import { actualChains, type ActualRecord } from './field-rules';
 import { formatLongDate } from './date-format';
+import { displayMemo } from './memo-display';
 import { planTimeLabel } from './today-view';
 import { recordPhotos, type RecordPhoto } from './record-photo-rules';
 import { isProblem, stayRange } from '../plan/manual-stays';
@@ -165,7 +166,7 @@ export function buildPrintableSchedule(trip: TripDataset, options: ExportOptions
           timeLabel: planTimeLabel({ start: item.time.start, end: item.time.end }),
           title: item.title,
           places: placeNames,
-          ...(item.summary?.trim() ? { summary: item.summary.trim() } : {}),
+          ...(displayMemo(item.summary ?? '') ? { summary: displayMemo(item.summary ?? '') } : {}),
           ...(item.menuText?.trim() ? { menuText: item.menuText.trim() } : {}),
           ...(item.reservationText?.trim() ? { reservationText: item.reservationText.trim() } : {}),
           ...(item.executionNote?.trim() ? { executionNote: item.executionNote.trim() } : {}),
@@ -300,8 +301,9 @@ export function buildTripIcs(trip: TripDataset, options: ExportOptions): IcsExpo
 
     const placeNames = item.placeLinks.map((link) => places.get(link.placeId)?.payload.name ?? '').filter(Boolean);
     const descParts: string[] = [];
-    if (item.summary?.trim()) {
-      descParts.push(item.summary.trim());
+    const summary = displayMemo(item.summary ?? '');
+    if (summary) {
+      descParts.push(summary);
     }
     if (item.menuText?.trim()) {
       descParts.push(`식사·메뉴: ${item.menuText.trim()}`);
