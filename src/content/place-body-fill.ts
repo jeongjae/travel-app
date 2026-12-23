@@ -93,7 +93,9 @@ function parseSources(raw: string | undefined): string[] {
   if (!trimmed || trimmed === UNKNOWN_VALUE) {
     return [];
   }
+  // `[이름](주소)` 꼴의 링크는 주소만 남긴다.
   return trimmed
+    .replace(/\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/gi, '$1')
     .split(/[,\n]+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0 && part !== UNKNOWN_VALUE);
@@ -113,7 +115,11 @@ export function parsePlaceBodyResponse(
     return { ok: false, errors: ['붙여넣은 글이 비어 있습니다.'] };
   }
 
-  const normalized = text.replace(/\r\n?/g, '\n');
+  // 챗봇이 자주 덧붙이는 코드 블록 표시와 굵게(**) 표시는 내용이 아니므로 걷어낸다.
+  const normalized = text
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\s*```.*$/gm, '')
+    .replace(/\*\*/g, '');
   const headingRegex = /^##\s+\[([^\]]+)\]\s*(.*)$/gm;
   const matches = [...normalized.matchAll(headingRegex)];
   if (matches.length === 0) {

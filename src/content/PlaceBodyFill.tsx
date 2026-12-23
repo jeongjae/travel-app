@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { ContentRepository } from '../repository';
 import type { TripDataset } from '../contracts/v2';
 import { command, ErrorText, Modal, errorText } from './ui';
+import { localToday } from './prep-store';
 import {
   activeContentsByKind,
   buildPlaceBodyBatchPayload,
@@ -53,7 +54,7 @@ export function PlaceBodyFillDialog({
   const [busy, setBusy] = useState(false);
 
   const regionName = (id: string) => regions.find((r) => r.entityId === id)?.payload.name ?? '';
-  const todayDate = new Date().toISOString().slice(0, 10);
+  const todayDate = localToday();
 
   const selectedPlaces = useMemo(
     () => candidates.filter((p) => effectiveSelectedIds.includes(p.entityId)),

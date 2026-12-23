@@ -211,6 +211,15 @@ describe('place-body-fill', () => {
       '- 출처: https://example.com/place-3',
     ].join('\n');
 
+    // 챗봇이 코드 블록·굵게·링크 꼴을 섞어 답해도 읽는다.
+    const decorated = parsePlaceBodyResponse(
+      `\`\`\`markdown\n## [${emptyPlaceIds[0]}] 가상 장소 1\n- **소개:** 첫째\n- 출처: [공식](https://example.com/a)\n\`\`\``,
+      places,
+      guides,
+    );
+    expect(decorated.ok && decorated.items[0].intro).toBe('첫째');
+    expect(decorated.ok && decorated.items[0].sources).toEqual(['https://example.com/a']);
+
     const parsed = parsePlaceBodyResponse(reply, places, guides);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
