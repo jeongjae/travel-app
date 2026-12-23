@@ -55,8 +55,9 @@ const command = <K extends string, S extends z.ZodType, P extends z.ZodRawShape 
   payload: S,
   preconditions: P = {} as P,
 ) => z.strictObject({ ...envelope, kind: z.literal(kind), ...preconditions, payload });
-// Authoring batches only create or relink region/place/guide documents; they are not a general content write API.
-const authoredKinds = ['region', 'place', 'guide'];
+// Authoring batches only create or relink region/place/guide documents, or add the user's own bookings and tasks;
+// they are not a general content write API.
+const authoredKinds = ['region', 'place', 'guide', 'booking', 'task'];
 const authoredInput = contentInputSchema.refine((content) => authoredKinds.includes(content.kind));
 const ownerInput = contentInputSchema.refine((content) => content.kind === 'region' || content.kind === 'place');
 const contentBase = z.strictObject({ targetKind: contentKind, entityId: id, revisionId: id });

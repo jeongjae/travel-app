@@ -958,6 +958,51 @@ dialog th {
   overflow-wrap: anywhere;
 }
 
+/* 지도 화면과 예약·할 일 */
+.map-day ol {
+  padding-left: 20px;
+}
+.map-day li {
+  margin-bottom: 4px;
+}
+.map-day-links {
+  display: flex;
+  gap: 8px;
+}
+.map-day-links a,
+.next-action .button-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.task-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.task-row .task-check-btn {
+  flex: 1;
+}
+
+.day-outing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.day-outing a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.booking-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .retime-list {
   margin: 0 0 12px;
   padding: 0;

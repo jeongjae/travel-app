@@ -1,3 +1,4 @@
+import { displayMemo } from './memo-display';
 import { RecordPhotos } from './RecordPhotos';
 import { canHavePhotos } from './record-photo-rules';
 import type { ReactNode } from 'react';
@@ -154,7 +155,7 @@ export function Retrospective({
               <div className="retro-activity-plan">
                 <p className="muted">계획 · {planTimeLabel(item.time)}</p>
                 <h3>{item.title}</h3>
-                {item.summary ? <p className="muted">{item.summary.split(/\r?\n/)[0]}</p> : null}
+                {item.summary ? <p className="muted">{displayMemo(item.summary.split(/\r?\n/)[0])}</p> : null}
                 {item.menuText?.trim() ? <p className="muted">식사·메뉴: {item.menuText.trim()}</p> : null}
                 {(selected?.badges[item.activityId] ?? []).map((badge) => (
                   <span key={badge.kind} className={`retro-badge retro-badge-${badge.kind}`}>

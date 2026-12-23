@@ -1,3 +1,7 @@
+import { daySummary } from './day-summary';
+import { mapDirectionsUrl, placeQuery } from './map-links';
+import { displayMemo } from './memo-display';
+import { bookingClock } from './prep-items';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import type { ContentRevision, PlanVersion, RevisionRef } from '../contracts/v2';
@@ -126,6 +130,10 @@ export function nextDayActivity(
   });
 }
 
+function isRegion(content: ContentRevision): content is Extract<ContentRevision, { kind: 'region' }> {
+  return content.kind === 'region';
+}
+
 export function DayLead({
   day,
   dayNumber,
@@ -180,7 +188,11 @@ export function DayLead({
   const next = nextDayActivity(items, day.date, recordOf, now);
   const nextRecord = next ? recordOf(next.activityId) : undefined;
   const inboundLeg = next ? legs.find((leg) => leg.toActivityId === next.activityId) : undefined;
-  const nextSummary = next?.summary?.trim().split('\n')[0];
+  const nextPlace = catalog.find(
+    (content): content is Extract<ContentRevision, { kind: 'place' }> =>
+      content.kind === 'place' && content.entityId === next?.placeLinks[0]?.placeId,
+  );
+  const nextSummary = displayMemo(next?.summary?.trim().split('\n')[0] ?? '');
   const nextMenu = next?.menuText?.trim();
   const nextExecutionNote = next?.executionNote?.trim();
   const title = day.title && day.title !== day.date && day.title !== headingRegion ? day.title : '';
@@ -229,6 +241,16 @@ export function DayLead({
             <MapLink
               target={catalog.find((content) => content.kind === 'map-target' && content.entityId === next.mapTargetId)}
             />
+            {nextPlace && !next.mapTargetId ? (
+              <a
+                href={mapDirectionsUrl(placeQuery(nextPlace, catalog.filter(isRegion)))}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${nextPlace.payload.name} 길찾기`}
+              >
+                길찾기
+              </a>
+            ) : null}
             {next.placeLinks.slice(0, 1).map((link) => (
               <button key={link.placeId} data-return="next-place" onClick={() => onNavigate('place', link.placeId)}>
                 장소 안내
@@ -265,18 +287,31 @@ export function DayLead({
 
 export function DayBookings({
   items,
+  bookings = [],
   onSelectBooking,
 }: {
   items: PlanVersion['items'];
+  /** 활동에 붙지 않은, 이 날짜의 예약. */
+  bookings?: Extract<ContentRevision, { kind: 'booking' }>[];
   onSelectBooking?: (bookingId: string) => void;
 }) {
   const reservations = items.filter((item) => item.reservationText || item.bookingIds.length);
-  if (!reservations.length) {
+  if (!reservations.length && !bookings.length) {
     return null;
   }
   return (
     <section className="day-bookings" aria-label="오늘 예약">
       <h3>오늘 예약</h3>
+      {bookings.map((booking) => (
+        <p key={booking.entityId}>
+          <button type="button" className="day-booking-link" onClick={() => onSelectBooking?.(booking.entityId)}>
+            <strong>{[bookingClock(booking.payload), booking.payload.title].filter(Boolean).join(' · ')}</strong>
+            <span>
+              {booking.payload.privateDetails?.confirmationCode || booking.payload.note || booking.payload.type}
+            </span>
+          </button>
+        </p>
+      ))}
       {reservations.map((item) => (
         <p key={item.activityId}>
           <button
@@ -331,9 +366,11 @@ export function ScheduleOverview({
   plan,
   onSelect,
   regionName,
+  bookings = [],
 }: {
   plan: PlanVersion;
   onSelect: (id: string) => void;
+  bookings?: Extract<ContentRevision, { kind: 'booking' }>[];
   regionName?: (regionId: string) => string;
 }) {
   return (
@@ -357,6 +394,7 @@ export function ScheduleOverview({
                 </button>
               </h3>
               {day.cityText && day.title && day.title !== day.cityText ? <p>{day.title}</p> : null}
+              <p className="day-summary">{daySummary(plan, day, bookings)}</p>
               {regionName && (day.regionIds.length || plan.legs.some((leg) => leg.dayId === day.dayId)) ? (
                 <p className="muted">
                   {[

@@ -1,0 +1,24 @@
+import type { ContentRevision } from '../contracts/v2';
+
+type Place = Extract<ContentRevision, { kind: 'place' }>;
+type Region = Extract<ContentRevision, { kind: 'region' }>;
+
+/**
+ * Google 지도 URL(https://developers.google.com/maps/documentation/urls). API 키 없이 이름으로 연다.
+ * 좌표를 저장하지 않으므로 장소 이름에 지역 이름을 붙여 같은 이름의 다른 곳이 열리는 일을 줄인다.
+ */
+export function placeQuery(place: Place, regions: readonly Region[]) {
+  const name = place.payload.name.trim();
+  const region = regions.find((candidate) => place.payload.regionIds.includes(candidate.entityId));
+  const regionName = region?.payload.name.trim() ?? '';
+  return regionName && !name.includes(regionName) ? `${name} ${regionName}` : name;
+}
+
+export function mapSearchUrl(query: string) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/** 출발지를 비우면 지도 앱이 현재 위치에서 출발한다. */
+export function mapDirectionsUrl(destination: string) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}
