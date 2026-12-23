@@ -1072,6 +1072,12 @@ dialog form details summary {
   gap: 8px;
   text-align: left;
 }
+.content-app .trip-row .trip-item {
+  border: 2px solid transparent;
+}
+.content-app .trip-row .trip-item.selected {
+  border-color: var(--green);
+}
 .trip-item-name {
   overflow: hidden;
   text-overflow: ellipsis;
