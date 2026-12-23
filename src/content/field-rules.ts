@@ -1,5 +1,5 @@
 import { canonicalJson } from '../contracts/v2/json';
-import type { FieldRecord, RevisionRef, TimeSpec } from '../contracts/v2';
+import type { ExpenseCost, FieldRecord, RevisionRef, TimeSpec } from '../contracts/v2';
 
 export type ActualRecord = Extract<FieldRecord, { kind: 'actual' }>;
 type ActualPayload = ActualRecord['payload'];
@@ -17,6 +17,8 @@ export type ActualEdits = {
   /** 선택한 장소 ID. 빈 문자열이면 장소 없음. */
   placeId: string;
   tripId: string;
+  /** 경비 메모. undefined이면 원본 유지, null이면 삭제, 값이면 저장. 건너뜀 기록에는 넣지 않는다. */
+  cost?: ExpenseCost | null;
 };
 
 /**
@@ -47,12 +49,15 @@ export function actualPayload(
   const planLink = before?.planVersionId
     ? { planVersionId: before.planVersionId, ...(before.activityId ? { activityId: before.activityId } : {}) }
     : (link ?? {});
+  const cost =
+    edits.outcome === 'skipped' ? undefined : edits.cost === undefined ? before?.cost : (edits.cost ?? undefined);
   return {
     title: edits.title,
     targetSummary: before?.targetSummary ?? edits.title,
     outcome: edits.outcome,
     time,
     note: edits.note,
+    ...(cost ? { cost } : {}),
     contextRefs,
     ...planLink,
     ...(placeRef ? { placeRef } : {}),
