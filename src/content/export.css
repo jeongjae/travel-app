@@ -1,0 +1,146 @@
+.export-page {
+  display: grid;
+  gap: 16px;
+}
+
+.export-controls {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.export-privacy-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.export-privacy-toggle input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex: none;
+}
+
+.export-tabs button {
+  min-height: 44px;
+}
+
+.export-sheet {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.export-sheet-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.export-sheet-head h3 {
+  margin: 0 0 4px;
+}
+
+.export-day {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.export-day:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.export-day h4 {
+  margin: 0 0 8px;
+}
+
+.export-item-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 8px;
+}
+
+.export-item-list li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.export-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.export-photo-grid img {
+  width: 100%;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.export-ics-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  .journey-topbar,
+  .journey-library,
+  .journey-bottomnav,
+  .export-page > h2,
+  .back-to-more,
+  .export-controls,
+  .export-actions,
+  .toast-notice,
+  .offline {
+    display: none !important;
+  }
+
+  body,
+  .content-app,
+  main,
+  .more-page,
+  .export-page {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .export-sheet {
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

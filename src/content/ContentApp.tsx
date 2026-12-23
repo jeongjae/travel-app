@@ -35,6 +35,7 @@ import { PlanBriefDialog } from './PlanBrief';
 import { TripPrepRecords } from './TripPrepRecord';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
 import { TripDeletePanel } from './TripDelete';
+import { TripExportPanel } from './TripExport';
 import { RegionAssign } from './RegionAssign';
 import { PlacePhotoSheet } from './PlacePhoto';
 import { PlacePhotoBatch } from './PlacePhotoBatch';
@@ -141,6 +142,7 @@ const tabs = [
   '더보기',
   '계획 버전',
   '백업·복원',
+  '내보내기',
   'AI 시험 도구',
   '여행 삭제',
 ] as const;
@@ -154,6 +156,7 @@ const moreTabs: readonly Tab[] = [
   '계획 버전',
   '가져오기 기록',
   '백업·복원',
+  '내보내기',
   'AI 시험 도구',
   '여행 삭제',
 ];
@@ -1776,6 +1779,9 @@ export function ContentApp() {
                     <button disabled={!ready} aria-describedby="more-last-backup" onClick={() => openTab('백업·복원')}>
                       백업·복원
                     </button>
+                    <button disabled={!ready || !header} onClick={() => openTab('내보내기')}>
+                      내보내기
+                    </button>
                     <p className="muted" id="more-last-backup">
                       {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
                     </p>
@@ -1822,6 +1828,9 @@ export function ContentApp() {
                   </details>
                 </nav>
               </section>
+            ) : null}
+            {tab === '내보내기' && header ? (
+              <TripExportPanel repo={repo} tripId={header.tripId} onBack={() => openTab('더보기')} />
             ) : null}
             {tab === '여행 삭제' ? (
               <section className="more-page">
