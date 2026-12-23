@@ -937,3 +937,23 @@ dialog th {
     flex: 1 1 100%;
   }
 }
+.next-action .action-detail-wrap {
+  margin: 2px 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.day-mode-tabs {
+  margin-bottom: 12px;
+}
+.day-mode-tabs button {
+  min-height: 44px;
+}
+.day-remove-confirm {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
