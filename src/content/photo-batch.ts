@@ -44,18 +44,18 @@ export async function photoSearchAvailable() {
   }
 }
 
-/** 사진이 하나도 없는 장소와 검색어("장소 이름 + 지역"). */
-export async function placesWithoutPhoto(repo: ContentRepository, tripId: string) {
+/** 장소마다 검색어("장소 이름 + 지역")와 지금 사진이 있는지. */
+export async function photoTargets(repo: ContentRepository, tripId: string) {
   const [places, regions] = await Promise.all([repo.catalog(tripId, 'place'), repo.catalog(tripId, 'region')]);
   const regionNames = new Map(
     regions.flatMap((row) => (row.kind === 'region' ? [[row.entityId, row.payload.name] as const] : [])),
   );
   return places
-    .filter((row): row is Place => row.kind === 'place' && row.payload.assetRefs.length === 0)
+    .filter((row): row is Place => row.kind === 'place')
     .map((place) => {
       const region = place.payload.regionIds.map((id) => regionNames.get(id)).find(Boolean);
       const query = [place.payload.name, region].filter(Boolean).join(' ').slice(0, QUERY_CHARS);
-      return { place, query };
+      return { place, query, hasPhoto: place.payload.assetRefs.length > 0 };
     });
 }
 
@@ -72,10 +72,13 @@ export async function findFirstImage(query: string): Promise<FoundImage | null> 
   return { blob: new Blob([bytes], { type: photo.mimeType }), pageUrl: photo.pageUrl };
 }
 
-/** 저장 직전에 장소를 다시 읽는다. 그사이 사진이 들어갔으면 덮지 않고 false. */
+/**
+ * 저장 직전에 장소를 다시 읽는다. 창을 연 뒤 장소가 바뀌었으면(사진이 새로 들어간 경우 포함) 덮지 않고 false.
+ * 사진이 있던 장소는 새 사진이 대표가 되고 옛 대표는 본문 사진으로 남는다("장소 사진 바꾸기"와 같다).
+ */
 export async function saveFoundImage(repo: ContentRepository, place: Place, image: FoundImage) {
   const current = (await repo.catalog(place.tripId, 'place')).find((row) => row.entityId === place.entityId);
-  if (current?.kind !== 'place' || current.payload.assetRefs.length > 0) {
+  if (current?.kind !== 'place' || current.revisionId !== place.revisionId) {
     return false;
   }
   await savePlacePhoto(repo, current, await preparePhoto(image.blob), {

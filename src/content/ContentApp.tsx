@@ -33,7 +33,7 @@ import { TripDeletePanel } from './TripDelete';
 import { RegionAssign } from './RegionAssign';
 import { PlacePhotoSheet } from './PlacePhoto';
 import { PlacePhotoBatch } from './PlacePhotoBatch';
-import { autoPhotosEnabled, photoSearchAvailable, placesWithoutPhoto } from './photo-batch';
+import { autoPhotosEnabled, photoSearchAvailable, photoTargets } from './photo-batch';
 import { THUMBNAIL_PREFIX } from './place-photo';
 import { defaultRegionName, newRegionContent } from './regions';
 import { readPrepDraft } from './prep-state';
@@ -648,7 +648,7 @@ export function ContentApp() {
     if (!autoPhotosEnabled() || !(await photoSearchAvailable())) {
       return;
     }
-    if ((await placesWithoutPhoto(repo, id)).length > 0) {
+    if ((await photoTargets(repo, id)).some((target) => !target.hasPhoto)) {
       setPhotoBatchTripId(id);
     }
   }

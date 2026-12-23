@@ -1757,3 +1757,12 @@ dialog form details summary {
   object-fit: cover;
   border-radius: 8px;
 }
+
+.photo-batch-query {
+  display: block;
+  margin: 4px 0;
+}
+
+.photo-batch-replace {
+  margin-bottom: 12px;
+}
