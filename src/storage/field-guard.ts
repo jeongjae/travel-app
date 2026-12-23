@@ -16,6 +16,9 @@ export function guardActualRecord(t: TripDataset, row: Actual, previous: Actual 
       fail(code, message);
     }
   }
+  if (row.payload.cost && row.payload.outcome === 'skipped') {
+    fail('INVALID_INPUT', '건너뜀 기록에는 금액을 넣을 수 없습니다.');
+  }
   const placeRef = row.payload.placeRef;
   if (placeRef && placeRef.entityId !== previous?.payload.placeRef?.entityId) {
     must(placeRef.tripId === t.header.tripId, 'BROKEN_REFERENCE', '다른 여행의 장소는 연결할 수 없습니다.');

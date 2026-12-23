@@ -128,6 +128,14 @@ export const planVersionSchema = z.strictObject({
   legs: z.array(planLegSchema),
   stays: z.array(planStaySchema),
 });
+export const expenseCurrencySchema = z.enum(['KRW', 'JPY', 'USD', 'EUR', 'CNY']);
+export type ExpenseCurrency = z.infer<typeof expenseCurrencySchema>;
+export const expenseCostSchema = z.strictObject({
+  amount: z.number().finite().positive(),
+  currency: expenseCurrencySchema,
+});
+export type ExpenseCost = z.infer<typeof expenseCostSchema>;
+
 const fieldCommon = {
   tripId: id,
   recordId: id,
@@ -146,6 +154,7 @@ export const fieldRecordSchema = z.discriminatedUnion('kind', [
       outcome: z.enum(['visited', 'skipped', 'unplanned']),
       time: timeRangeSchema,
       note: z.string(),
+      cost: expenseCostSchema.optional(),
       placeRef: contentRef.refine((r) => r.targetKind === 'place').optional(),
       planVersionId: id.optional(),
       activityId: id.optional(),
