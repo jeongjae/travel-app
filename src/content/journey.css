@@ -1351,6 +1351,12 @@ dialog form details summary {
   margin: 0;
   font-size: 1rem;
 }
+
+/* 현지에서 보여 주는 회화 표현은 본문보다 작지 않게(기본 h5는 12.45px) */
+.prep-section-block h5 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
 .task-check-list {
   display: grid;
   gap: 8px;
