@@ -56,6 +56,10 @@
   margin-bottom: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
+}
+
+/* 긴 하루를 통째로 다음 장에 넘기면 첫 장이 비므로, 항목 하나만 잘리지 않게 한다. */
+.export-item-list li {
   break-inside: avoid;
 }
 
@@ -66,12 +70,14 @@
 }
 
 .export-day h4 {
+  break-after: avoid;
   margin: 0 0 8px;
 }
 
 .export-item-list {
   margin: 0;
-  padding-left: 1.25rem;
+  /* 두 자리 번호(10.)가 잘리지 않는 너비 */
+  padding-left: 1.75rem;
   display: grid;
   gap: 8px;
 }

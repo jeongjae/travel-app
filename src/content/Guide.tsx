@@ -26,6 +26,7 @@ export function AssetImage({
   alt,
   className,
   hideWhenMissing = false,
+  eager = false,
 }: {
   repo: ContentRepository;
   tripId: string;
@@ -35,6 +36,8 @@ export function AssetImage({
   className?: string;
   /** 썸네일처럼 자리만 차지하면 안 되는 곳에서는 준비되지 않은 첨부 안내를 숨긴다. */
   hideWhenMissing?: boolean;
+  /** 인쇄처럼 화면 밖 그림도 바로 읽어야 하는 곳에서 쓴다. */
+  eager?: boolean;
 }) {
   const data = useLiveQuery(() => repo.asset(tripId, assetId, context), [repo, tripId, assetId, context]);
   const [url, setUrl] = useState('');
@@ -50,7 +53,7 @@ export function AssetImage({
   return url ? (
     <img
       src={url}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
       alt={alt ?? data?.content.payload.title ?? '첨부'}
       className={className}
       style={className ? undefined : { maxWidth: '100%', height: 'auto' }}

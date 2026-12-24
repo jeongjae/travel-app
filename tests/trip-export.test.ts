@@ -357,7 +357,19 @@ describe('trip-export', () => {
     const safe = buildTripSummary(trip, { includePrivate: false });
     expect(safe.totalVisits).toBe(1);
     expect(safe.totalPhotos).toBe(1);
-    expect(safe.days).toHaveLength(1);
+    // 방문 기록이 없는 날은 계획 일정이 대신 들어간다.
+    expect(safe.days.map((day) => [day.records.length, day.planned.length])).toEqual([
+      [1, 0],
+      [0, 1],
+      [0, 1],
+    ]);
+    const before = buildTripSummary(
+      { ...trip, records: trip.records.filter((r) => r.kind !== 'actual') },
+      { includePrivate: true },
+    );
+    expect(before.totalVisits).toBe(0);
+    expect(before.days.map((day) => day.planned.length)).toEqual([1, 1, 1]);
+    expect(JSON.stringify(before)).not.toContain('PRIVATE-');
     expect(safe.days[0].records[0].timeLabel).toBe('10:10');
     expect(safe.days[0].records[0].note).toBeUndefined();
     expect(safe.days[0].records[0].photos).toHaveLength(1);

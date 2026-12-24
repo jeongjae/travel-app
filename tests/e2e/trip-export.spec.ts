@@ -311,6 +311,10 @@ test('더보기 → 내보내기: 일정 인쇄(A4), 캘린더(.ics), 여행 요
   await expect(summarySheet).toContainText('가상 아침 시장');
   await expect(summarySheet).not.toContainText('PRIVATE-VISIT-NOTE-777');
   await expect(summarySheet.locator('.export-photo-grid img').first()).toBeVisible();
+  // 인쇄할 때 화면 밖 사진이 빠지지 않게 미리 읽는다.
+  await expect(summarySheet.locator('.export-photo-grid img').first()).toHaveAttribute('loading', 'eager');
+  // 방문 기록이 없는 날은 계획 일정이 보인다.
+  await expect(summarySheet).toContainText('시각 없는 산책');
   if (process.env.EXPORT_CAPTURE === '1' && (page.viewportSize()?.width ?? 0) < 600) {
     await page.screenshot({ path: 'docs/design/next3-export/export-summary-m.png', fullPage: false });
   }
