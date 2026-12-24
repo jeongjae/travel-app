@@ -1,3 +1,4 @@
+import { MapNamesDialog } from './MapNamesDialog';
 import { BookingImportDialog } from './BookingImportDialog';
 import { DayOuting } from './DayOuting';
 import { looseBookings, staysOn } from './day-summary';
@@ -242,6 +243,7 @@ export function ContentApp() {
     [taskDialog, setTaskDialog] = useState(false),
     [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
     [bookingImport, setBookingImport] = useState(false),
+    [mapNames, setMapNames] = useState<string[]>(),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
     [stayEditor, setStayEditor] = useState<StayEditorState | null>(null),
     [legEditor, setLegEditor] = useState<LegEditorState | null>(null),
@@ -1619,7 +1621,16 @@ export function ContentApp() {
                       // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
                       const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
                       const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
-                      return <DayOuting date={activeDay.date} region={region} stops={stops} />;
+                      return (
+                        <DayOuting
+                          date={activeDay.date}
+                          region={region}
+                          stops={stops}
+                          onFixNames={
+                            canEditPrep ? () => setMapNames([...new Set(places.map((p) => p.entityId))]) : undefined
+                          }
+                        />
+                      );
                     })()}
                     <DayDetails
                       repo={repo}
@@ -2187,6 +2198,11 @@ export function ContentApp() {
                 </button>
                 <h2>지도·동선</h2>
                 <p className="muted">장소·이동 경로를 외부 지도에서 엽니다. 지도 연결에는 인터넷이 필요합니다.</p>
+                {canEditPrep && activePlaces.length ? (
+                  <button type="button" onClick={() => setMapNames(activePlaces.map((p) => p.entityId))}>
+                    지도 검색어 고치기
+                  </button>
+                ) : null}
                 {plan ? <TripPlaceMaps plan={plan} places={activePlaces} regions={catalogRegionContents} /> : null}
                 {catalog
                   .filter((c): c is Extract<ContentRevision, { kind: 'map-target' }> => c.kind === 'map-target')
@@ -2787,6 +2803,16 @@ export function ContentApp() {
             setBookingDialog(undefined);
             setNotice(message);
           }}
+        />
+      ) : null}
+      {mapNames && header ? (
+        <MapNamesDialog
+          repo={repo}
+          header={header}
+          places={activePlaces.filter((p) => mapNames.includes(p.entityId))}
+          regions={catalogRegionContents}
+          onClose={() => setMapNames(undefined)}
+          onSaved={setNotice}
         />
       ) : null}
       {bookingImport && header ? (

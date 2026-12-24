@@ -5,14 +5,17 @@ export function DayOuting({
   stops,
   region,
   date,
+  onFixNames,
 }: {
   stops: readonly { name: string; query: string }[];
   region: string;
   date: string;
+  /** 지도 위치가 틀릴 때 검색어를 고치는 창을 연다. */
+  onFixNames?: () => void;
 }) {
   const segments = routeSegments(stops);
   const weather = weatherHref(region, date);
-  if (!segments.length && !weather) {
+  if (!segments.length && !weather && !(stops.length && onFixNames)) {
     return null;
   }
   return (
@@ -22,6 +25,11 @@ export function DayOuting({
           {segments.length > 1 ? `동선 ${index + 1}: ${segment.from} → ${segment.to}` : '이 날 동선 열기'}
         </a>
       ))}
+      {stops.length && onFixNames ? (
+        <button type="button" onClick={onFixNames}>
+          지도 검색어 고치기
+        </button>
+      ) : null}
       {weather ? (
         <a href={weather} target="_blank" rel="noreferrer">
           {region} 날씨 예보

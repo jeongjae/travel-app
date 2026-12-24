@@ -5,9 +5,14 @@ type Region = Extract<ContentRevision, { kind: 'region' }>;
 
 /**
  * Google 지도 URL(https://developers.google.com/maps/documentation/urls). API 키 없이 이름으로 연다.
- * 좌표를 저장하지 않으므로 장소 이름에 지역 이름을 붙여 같은 이름의 다른 곳이 열리는 일을 줄인다.
+ * 좌표를 저장하지 않으므로, 지도 검색어(장소의 첫 별칭, 보통 현지 표기)가 있으면 그대로 쓴다.
+ * 없으면 장소 이름에 지역 이름을 붙여 같은 이름의 다른 곳이 열리는 일을 줄인다.
  */
 export function placeQuery(place: Place, regions: readonly Region[]) {
+  const search = place.payload.aliases[0]?.trim();
+  if (search) {
+    return search;
+  }
   const name = place.payload.name.trim();
   const region = regions.find((candidate) => place.payload.regionIds.includes(candidate.entityId));
   const regionName = region?.payload.name.trim() ?? '';
