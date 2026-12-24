@@ -212,39 +212,59 @@ export function TripExportPanel({
                 {period} · 방문·예정 외 기록 {summary.totalVisits}건 · 사진 {summary.totalPhotos}장
               </p>
             </header>
+            {summary.totalVisits === 0 && summary.days.length ? (
+              <p className="muted">아직 방문 기록이 없어 계획 일정을 요약했습니다.</p>
+            ) : null}
             {summary.days.length ? (
               summary.days.map((day) => (
                 <section key={day.date} className="export-day">
-                  <h4>{day.heading}</h4>
-                  <ol className="export-item-list">
-                    {day.records.map((record) => (
-                      <li key={record.recordId}>
-                        <strong>
-                          {record.timeLabel} · {record.title}
-                        </strong>
-                        {record.placeName ? <p className="muted">장소: {record.placeName}</p> : null}
-                        {record.note ? <p>{record.note}</p> : null}
-                        {record.photos.length ? (
-                          <div className="export-photo-grid">
-                            {record.photos.map((photo) => (
-                              <AssetImage
-                                key={photo.original.entityId}
-                                repo={repo}
-                                tripId={tripId}
-                                assetId={(photo.thumbnail ?? photo.original).entityId}
-                                alt={photo.original.payload.title}
-                                hideWhenMissing
-                              />
-                            ))}
-                          </div>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
+                  <h4>
+                    {day.heading}
+                    {day.planned.length ? ' · 계획' : ''}
+                  </h4>
+                  {day.planned.length ? (
+                    <ol className="export-item-list">
+                      {day.planned.map((item) => (
+                        <li key={item.activityId}>
+                          <strong>
+                            {item.timeLabel} · {item.title}
+                          </strong>
+                          {item.places.length ? <p className="muted">장소: {item.places.join(', ')}</p> : null}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <ol className="export-item-list">
+                      {day.records.map((record) => (
+                        <li key={record.recordId}>
+                          <strong>
+                            {record.timeLabel} · {record.title}
+                          </strong>
+                          {record.placeName ? <p className="muted">장소: {record.placeName}</p> : null}
+                          {record.note ? <p>{record.note}</p> : null}
+                          {record.photos.length ? (
+                            <div className="export-photo-grid">
+                              {record.photos.map((photo) => (
+                                <AssetImage
+                                  key={photo.original.entityId}
+                                  repo={repo}
+                                  tripId={tripId}
+                                  assetId={(photo.thumbnail ?? photo.original).entityId}
+                                  alt={photo.original.payload.title}
+                                  hideWhenMissing
+                                  eager
+                                />
+                              ))}
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </section>
               ))
             ) : (
-              <p className="muted">아직 남긴 방문 기록이 없습니다.</p>
+              <p className="muted">계획한 일정도 방문 기록도 없습니다.</p>
             )}
           </article>
         </>

@@ -71,6 +71,8 @@ export type SummaryDayGroup = {
   date: string;
   heading: string;
   records: SummaryRecordItem[];
+  /** 방문 기록이 없는 날은 계획 일정을 대신 보인다(여행 전·중에도 요약이 비지 않게). */
+  planned: Pick<PrintableScheduleItem, 'activityId' | 'timeLabel' | 'title' | 'places'>[];
 };
 
 export type TripSummaryExport = {
@@ -401,6 +403,19 @@ export function buildTripSummary(trip: TripDataset, options: ExportOptions): Tri
     groups.set(dateKey, bucket);
   }
 
+  // 비공개 내용이 섞이지 않도록 계획은 시각·제목·장소만 옮긴다.
+  const plannedByDate = new Map(
+    buildPrintableSchedule(trip, { includePrivate: false }).days.map((day) => [
+      day.date,
+      day.items.map(({ activityId, timeLabel, title, places }) => ({ activityId, timeLabel, title, places })),
+    ]),
+  );
+  for (const [date, items] of plannedByDate) {
+    if (items.length && !groups.has(date)) {
+      groups.set(date, []);
+    }
+  }
+
   const keys = [...groups.keys()].toSorted((a, b) => {
     if (a === 'unknown') {
       return 1;
@@ -415,6 +430,7 @@ export function buildTripSummary(trip: TripDataset, options: ExportOptions): Tri
     date: key,
     heading: key === 'unknown' ? '날짜 미상 기록' : formatLongDate(key),
     records: (groups.get(key) ?? []).toSorted((a, b) => a.timeLabel.localeCompare(b.timeLabel)),
+    planned: groups.get(key)?.length ? [] : (plannedByDate.get(key) ?? []),
   }));
 
   return {
