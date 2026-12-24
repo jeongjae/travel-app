@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseBookingTable } from '../src/content/booking-import';
 import { routeSegments, weatherHref } from '../src/content/day-outing';
+import { placeQuery } from '../src/content/map-links';
+import { parseMapNames } from '../src/content/map-names';
 
 /** P1·P2(2026-12-23): 하루 동선, 날씨 링크, 예약 메일 표 읽기. 가상 값만 쓴다. */
 const stops = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `곳${i + 1}`, query: `q${i + 1}` }));
@@ -60,5 +62,26 @@ describe('parseBookingTable', () => {
 
   it('표가 없으면 빈 목록이다', () => {
     expect(parseBookingTable('예약이 확인되었습니다.')).toEqual([]);
+  });
+});
+
+describe('지도 검색어', () => {
+  it('챗봇 표에서 번호별 검색어를 읽고 빈칸과 없는 번호는 뺀다', () => {
+    const answer = [
+      '| 번호 | 이름 | 지도 검색어 |',
+      '|---|---|---|',
+      '| 1 | 가상 신사 (가상시) | 仮想神社 |',
+      '| 2 | 가상 식당 |  |',
+      '| 9 | 없는 곳 | Nowhere |',
+    ].join('\n');
+    expect([...parseMapNames(answer, 2)]).toEqual([[0, '仮想神社']]);
+  });
+
+  it('첫 별칭이 있으면 그것만, 없으면 이름과 지역으로 연다', () => {
+    const region = { entityId: 'r', payload: { name: '가상시' } };
+    const place = { payload: { name: '가상 신사', aliases: ['仮想神社'], regionIds: ['r'] } };
+    expect(placeQuery(place as never, [region as never])).toBe('仮想神社');
+    place.payload.aliases = [];
+    expect(placeQuery(place as never, [region as never])).toBe('가상 신사 가상시');
   });
 });

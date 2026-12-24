@@ -126,3 +126,20 @@ test('전체 일정에 하루 요약이 보이고, 메일 표로 예약을 넣�
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText('예약 번호: TEST9')).toBeVisible();
 });
+
+test('지도 검색어를 현지 표기로 채우면 지도 링크가 그 검색어로 열린다', async ({ page }) => {
+  await createFromPlan(page);
+  await openMore(page, '지도');
+  await page.getByRole('button', { name: '지도 검색어 고치기', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByLabel('챗봇 답 붙여넣기')
+    .fill('| 번호 | 이름 | 지도 검색어 |\n|---|---|---|\n| 1 | 가상 신사 | 仮想神社 |');
+  await expect(dialog.getByLabel('가상 신사', { exact: true })).toHaveValue('仮想神社');
+  await dialog.getByRole('button', { name: '1곳 저장', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '가상 신사 지도' })).toHaveAttribute(
+    'href',
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('仮想神社')}`,
+  );
+});
