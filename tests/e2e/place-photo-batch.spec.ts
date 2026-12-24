@@ -124,6 +124,8 @@ test('장소가 없는 여행: 일괄 넣기 → AI로 장소 만들기 → 결�
   await page.getByLabel('붙여 넣은 글').fill(reply);
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await page.getByRole('button', { name: /^장소 1개 만들기/ }).click();
+  // 장소 저장이 끝나야 미리보기가 장소 연결을 포함해 다시 만들어진다. 그 전의 `적용` 단추도 눌리는 상태라 기다린다.
+  await expect(page.getByTestId('place-stage-done')).toBeVisible();
   await page.getByRole('button', { name: /적용/ }).last().click();
   await expect(dialog.getByRole('button', { name: '사진 1곳 찾기' })).toBeVisible();
 });
