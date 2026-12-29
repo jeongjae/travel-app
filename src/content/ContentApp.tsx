@@ -1298,6 +1298,7 @@ export function ContentApp() {
                       overnightRegion={extraOvernight}
                       recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
                       now={now}
+                      showNow={!showBackToSchedule}
                       busy={busy}
                       onVisit={(item) => void quickVisit(item)}
                       onAddActivity={
@@ -1739,6 +1740,7 @@ export function ContentApp() {
                     ) : (
                       <ScheduleOverview
                         plan={plan}
+                        todayId={duringTrip && !historical ? openingDayId : undefined}
                         onSelect={openScheduleDay}
                         regionName={regionName}
                         bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}

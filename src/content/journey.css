@@ -1851,9 +1851,11 @@ dialog form details summary {
   font-size: 0.875rem;
 }
 .content-app .past-toggle {
-  width: 100%;
+  justify-content: flex-start;
+  width: calc(100% - 24px);
+  margin-left: 24px;
   min-height: 44px;
-  margin: 0 0 8px;
+  margin-block: 0 8px;
   text-align: left;
 }
 .content-app .next-action .journey-map-link.primary {
@@ -1897,4 +1899,34 @@ dialog form details summary {
 }
 .content-app .go-today {
   min-height: 44px;
+}
+
+/* 일정 탭: 날짜 카드를 낮게 해 한 화면에 여러 날을 본다 */
+.content-app .schedule-overview h2 {
+  margin: 8px 0;
+}
+.content-app .schedule-overview .journey-grid {
+  gap: 6px;
+  margin: 8px 0;
+}
+.content-app .schedule-overview .journey-card {
+  padding: 6px 14px;
+}
+.content-app .schedule-overview .journey-card :is(h3, p, .day-meta) {
+  margin: 0;
+}
+.content-app .schedule-overview .journey-card p {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.content-app .schedule-overview .journey-card-today {
+  border-color: var(--green);
+  border-width: 2px;
+}
+.today-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--surface);
 }

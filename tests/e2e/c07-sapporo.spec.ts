@@ -437,7 +437,9 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await addLeg(page, START, '공항 도착', '호텔 체크인', 'JR 쾌속 에어포트', '약 40분', '공항에서 시내로 이동(가상)');
     await addLeg(page, THIRD, '삿포로역 출발', '오타루 운하 산책', 'JR 쾌속', '약 40분', '근교 당일치기 이동(가상)');
     await openTab(page, '일정');
-    await expect(page.getByText('지역 삿포로 · 숙박 지역 삿포로', { exact: false }).first()).toBeVisible();
+    // 카드 제목과 같은 지역 이름은 지역 줄로 다시 적지 않는다.
+    await expect(page.locator('.journey-card').first()).toContainText('삿포로');
+    await expect(page.getByText('지역 삿포로 · 숙박 지역 삿포로', { exact: false })).toHaveCount(0);
   });
 
   const beforeChange = await dump(page, source);
