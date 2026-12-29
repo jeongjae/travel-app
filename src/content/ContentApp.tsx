@@ -88,6 +88,8 @@ import {
   MapLink,
   mapHref,
   nextDayActivity,
+  pastDayActivityIds,
+  useMinuteClock,
   ScheduleOverview,
 } from './Journey';
 import {
@@ -205,6 +207,8 @@ export function ContentApp() {
   const [placeBodyOpen, setPlaceBodyOpen] = useState(false);
   const [addDayOpen, setAddDayOpen] = useState(false);
   const [scheduleDayOpen, setScheduleDayOpen] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+  const now = useMinuteClock();
   const [orderDraft, setOrderDraft] = useState<PlanVersion['items'][number][] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [orderProposal, setOrderProposal] = useState<{ draft: PlanVersion['items']; retiming: Retiming } | null>(null);
@@ -582,14 +586,28 @@ export function ContentApp() {
     setBackTrail([]);
     setRetroOpen(false);
     setScheduleDayOpen(false);
+    // 일정에서 고른 날은 오늘 화면으로 따라오지 않는다.
+    if (next === '일정' && tab === '전체 일정') {
+      setDayId('');
+    }
     setOrderDraft(null);
     setDragIndex(null);
     setBookingHighlightId('');
     setTripMenu(false);
     window.scrollTo(0, 0);
   }
+  /** 하단 탭을 누른다. `오늘`은 어디에서 눌러도 오늘 날짜로, 지난 일정은 접은 채로 연다. */
+  function openNavTab(next: Tab) {
+    if (next === '일정') {
+      setDayId('');
+      setShowPast(false);
+      setOpenedAt(Temporal.Now.instant());
+    }
+    openTab(next);
+  }
   function openDay(id: string) {
     setDayId(id);
+    setShowPast(false);
     setOrderDraft(null);
     setDragIndex(null);
     if (tab !== '일정' && tab !== '전체 일정') {
@@ -1213,6 +1231,12 @@ export function ContentApp() {
                   },
                   ...(duringTrip ? [{ label: '예정 외 기록', onSelect: () => void record('unplanned') }] : []),
                 ];
+                const nextId =
+                  !showBackToSchedule && !historical
+                    ? nextDayActivity(dayItems, activeDay.date, (id) => dayRecords?.byActivity.get(id), now)?.activityId
+                    : undefined;
+                const pastIds = new Set(pastDayActivityIds(dayItems, nextId, now));
+                const pastUnrecorded = [...pastIds].filter((id) => !dayRecords?.byActivity.get(id)).length;
                 return (
                   <section className="day-page">
                     {showBackToSchedule ? (
@@ -1249,6 +1273,7 @@ export function ContentApp() {
                       headingRegion={headingRegion}
                       overnightRegion={extraOvernight}
                       recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
+                      now={now}
                       busy={busy}
                       onVisit={(item) => void quickVisit(item)}
                       onAddActivity={
@@ -1360,13 +1385,22 @@ export function ContentApp() {
                         ))
                       ) : (
                         <>
+                          {pastIds.size ? (
+                            <button
+                              type="button"
+                              className="past-toggle"
+                              aria-expanded={showPast}
+                              onClick={() => setShowPast(!showPast)}
+                            >
+                              지난 일정 {pastIds.size}개{pastUnrecorded ? ` · 기록 안 함 ${pastUnrecorded}개` : ''}
+                              <span aria-hidden="true">{showPast ? ' ▾' : ' ›'}</span>
+                            </button>
+                          ) : null}
                           {(() => {
-                            const nextId =
-                              !showBackToSchedule && !historical
-                                ? nextDayActivity(dayItems, activeDay.date, (id) => dayRecords?.byActivity.get(id))
-                                    ?.activityId
-                                : undefined;
                             return dayItems.map((i) => {
+                              if (pastIds.has(i.activityId) && !showPast) {
+                                return null;
+                              }
                               const placeId = i.placeLinks[0]?.placeId;
                               const targetPlace = placeId
                                 ? activePlaces.find((p) => p.entityId === placeId)
@@ -1486,7 +1520,7 @@ export function ContentApp() {
                                         })()
                                       : null}
                                     <h3>{i.title}</h3>
-                                    {placeId ? (
+                                    {placeId && !isCurrentCard ? (
                                       <button
                                         type="button"
                                         className="place-chip"
@@ -1617,13 +1651,14 @@ export function ContentApp() {
                     </div>
                     <DayBookings
                       items={dayItems}
+                      catalog={catalog}
                       bookings={looseBookings(
                         catalog.filter((c): c is BookingContent => c.kind === 'booking'),
                         dayItems,
                         activeDay.date,
                       )}
                       onSelectBooking={(bid) => {
-                        openTab('준비');
+                        openTab('준비', tab === '일정' ? '일정' : '더보기');
                         setBookingHighlightId(bid);
                       }}
                     />
@@ -2464,7 +2499,7 @@ export function ContentApp() {
             const navTab = openTabName === '준비' && prepReturnTab === '일정' ? '일정' : openTabName;
             const current = item.tab === '더보기' ? moreTabs.includes(navTab) : navTab === item.tab;
             return (
-              <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openTab(item.tab)}>
+              <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openNavTab(item.tab)}>
                 <JourneyIcon name={item.icon} />
                 <span>{item.label}</span>
               </button>

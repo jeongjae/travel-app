@@ -361,3 +361,11 @@ export async function openGuideAdd(page: Page, name: '지역 작성' | '장소 �
   await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
   await page.locator('.action-menu-panel').getByRole('button', { name, exact: true }).click();
 }
+
+/** 오늘 화면에서 접힌 `지난 일정 N개`를 편다. 접힌 것이 없으면 그대로 둔다. */
+export async function showPastItems(page: Page) {
+  const toggle = page.locator('.past-toggle[aria-expanded="false"]');
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+}

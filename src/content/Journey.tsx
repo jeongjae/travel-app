@@ -10,7 +10,8 @@ import { AssetImage } from './Guide';
 import type { ActualRecord } from './field-rules';
 import { RecordBadge } from './TimelineRecords';
 import { formatChipDate, formatLongDate } from './date-format';
-import { clockLabel, legSummary, planTimeLabel } from './today-view';
+import { clockLabel, legSummary, nowStatus, planTimeLabel } from './today-view';
+import { bookingsOfItem, ConfirmationCodes } from './BookingCode';
 
 /** 하단 탭: 사용 단계 순서(지금 → 훑기 → 찾기 → 남기기 → 나머지). 나머지 기능은 모두 더보기 아래에 있다. */
 export const journeyTabs = [
@@ -86,10 +87,10 @@ export function mapHref(target?: ContentRevision) {
   return undefined;
 }
 
-export function MapLink({ target }: { target?: ContentRevision }) {
+export function MapLink({ target, primary }: { target?: ContentRevision; primary?: boolean }) {
   const href = mapHref(target);
   return href ? (
-    <a className="journey-map-link" href={href} target="_blank" rel="noreferrer">
+    <a className={`journey-map-link${primary ? ' primary' : ''}`} href={href} target="_blank" rel="noreferrer">
       외부 지도 열기
     </a>
   ) : null;
@@ -146,6 +147,49 @@ export function nextDayActivity(
   });
 }
 
+/** 1분마다, 그리고 화면이 다시 보일 때 바로 갱신되는 현재 시각. */
+export function useMinuteClock() {
+  const [now, setNow] = useState(() => Temporal.Now.instant());
+  useEffect(() => {
+    const refresh = () => setNow(Temporal.Now.instant());
+    const timer = window.setInterval(refresh, 60000);
+    // 화면이 꺼진 동안 멈춘 타이머를 기다리지 않고, 다시 보일 때 바로 지금·다음을 맞춘다.
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  return now;
+}
+
+/** 지금·다음 일정보다 앞에 있고 시각도 지난 활동. 방금 기록했어도 시각이 남은 활동은 지난 것으로 보지 않는다. */
+export function pastDayActivityIds(
+  items: PlanVersion['items'],
+  nextId: string | undefined,
+  now: Temporal.Instant = Temporal.Now.instant(),
+): string[] {
+  const nextIndex = items.findIndex((item) => item.activityId === nextId);
+  const local = dayClock(
+    items.filter((item) => ['local', 'instant'].includes(item.time.start.precision)),
+    now,
+  );
+  if (nextIndex <= 0 || !local) {
+    return [];
+  }
+  return items
+    .slice(0, nextIndex)
+    .filter((item) => {
+      const end = item.time.end;
+      const boundary = end && (end.precision === 'local' || end.precision === 'instant') ? end : item.time.start;
+      return (
+        (boundary.precision === 'local' || boundary.precision === 'instant') &&
+        Temporal.PlainDateTime.compare(`${boundary.date}T${boundary.localTime}`, local.toPlainDateTime()) < 0
+      );
+    })
+    .map((item) => item.activityId);
+}
+
 function isRegion(content: ContentRevision): content is Extract<ContentRevision, { kind: 'region' }> {
   return content.kind === 'region';
 }
@@ -165,7 +209,9 @@ export function DayLead({
   onVisit,
   onNavigate,
   onAddActivity,
+  now,
 }: {
+  now: Temporal.Instant;
   day: PlanVersion['days'][number];
   dayNumber: number;
   items: PlanVersion['items'];
@@ -184,17 +230,6 @@ export function DayLead({
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
   onAddActivity?: () => void;
 }) {
-  const [now, setNow] = useState(() => Temporal.Now.instant());
-  useEffect(() => {
-    const refresh = () => setNow(Temporal.Now.instant());
-    const timer = window.setInterval(refresh, 60000);
-    // 화면이 꺼진 동안 멈춘 타이머를 기다리지 않고, 다시 보일 때 바로 지금·다음을 맞춘다.
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
   const timed = items.filter(
     (item) => item.category !== 'hotel' && ['local', 'instant'].includes(item.time.start.precision),
   );
@@ -211,6 +246,14 @@ export function DayLead({
   const nextSummary = displayMemo(next?.summary?.trim().split('\n')[0] ?? '');
   const nextMenu = next?.menuText?.trim();
   const nextExecutionNote = next?.executionNote?.trim();
+  const status = next && local ? nowStatus(next.time, local.toPlainDateTime()) : undefined;
+  const then = next ? timed.slice(timed.indexOf(next) + 1).find((item) => !recordOf(item.activityId)) : undefined;
+  const thenLeg = then ? legs.find((leg) => leg.toActivityId === then.activityId) : undefined;
+  const nextBookings = next ? bookingsOfItem(next, catalog) : [];
+  const mapTarget = catalog.find((content) => content.kind === 'map-target' && content.entityId === next?.mapTargetId);
+  const hasMapAction = Boolean(mapHref(mapTarget) || (nextPlace && !next?.mapTargetId));
+  // 시작 전에는 길찾기, 시작한 뒤에는 방문 기록을 강조한다. 지도 단추가 없으면 늘 방문 기록이다.
+  const mapFirst = hasMapAction && !status?.started;
   const title = day.title && day.title !== day.date && day.title !== headingRegion ? day.title : '';
   const detail = [
     day.dayType ? (dayTypeLabels[day.dayType] ?? day.dayType) : '',
@@ -242,7 +285,7 @@ export function DayLead({
       </header>
       {next ? (
         <section className="next-action" aria-label="지금·다음 일정">
-          <span className="journey-label">지금·다음</span>
+          <span className="journey-label">{status?.label ?? '지금·다음'}</span>
           <p className="action-line">
             <span className="action-time">{planTimeLabel(next.time)}</span>
             <span className="action-title">{next.title}</span>
@@ -252,18 +295,13 @@ export function DayLead({
           {nextMenu ? <p className="action-detail-wrap">식사·메뉴: {nextMenu}</p> : null}
           {next.reservationText ? <p className="action-detail">예약: {next.reservationText}</p> : null}
           {nextExecutionNote ? <p className="action-detail-wrap">{nextExecutionNote}</p> : null}
+          <ConfirmationCodes bookings={nextBookings} />
           <RecordBadge record={nextRecord} planDate={day.date} />
           <div className="button-row">
-            {nextRecord ? null : (
-              <button className="primary" disabled={busy} onClick={() => onVisit(next)}>
-                방문 기록
-              </button>
-            )}
-            <MapLink
-              target={catalog.find((content) => content.kind === 'map-target' && content.entityId === next.mapTargetId)}
-            />
+            <MapLink target={mapTarget} primary={mapFirst} />
             {nextPlace && !next.mapTargetId ? (
               <a
+                className={`journey-map-link${mapFirst ? ' primary' : ''}`}
                 href={mapDirectionsUrl(placeQuery(nextPlace, catalog.filter(isRegion)))}
                 target="_blank"
                 rel="noreferrer"
@@ -272,6 +310,11 @@ export function DayLead({
                 길찾기
               </a>
             ) : null}
+            {nextRecord ? null : (
+              <button className={mapFirst ? '' : 'primary'} disabled={busy} onClick={() => onVisit(next)}>
+                방문 기록
+              </button>
+            )}
             {next.placeLinks.slice(0, 1).map((link) => (
               <button key={link.placeId} data-return="next-place" onClick={() => onNavigate('place', link.placeId)}>
                 장소 안내
@@ -283,6 +326,12 @@ export function DayLead({
               </a>
             ) : null}
           </div>
+          {then ? (
+            <p className="action-then">
+              <span className="muted">그다음</span> {clockLabel(then.time.start)} {then.title}
+              {thenLeg ? <span className="muted"> · {legSummary(thenLeg)}</span> : null}
+            </p>
+          ) : null}
         </section>
       ) : isToday && items.length > 0 ? (
         <p className="notice">
@@ -309,9 +358,11 @@ export function DayLead({
 export function DayBookings({
   items,
   bookings = [],
+  catalog,
   onSelectBooking,
 }: {
   items: PlanVersion['items'];
+  catalog: ContentRevision[];
   /** 활동에 붙지 않은, 이 날짜의 예약. */
   bookings?: Extract<ContentRevision, { kind: 'booking' }>[];
   onSelectBooking?: (bookingId: string) => void;
@@ -327,14 +378,13 @@ export function DayBookings({
         <p key={booking.entityId}>
           <button type="button" className="day-booking-link" onClick={() => onSelectBooking?.(booking.entityId)}>
             <strong>{[bookingClock(booking.payload), booking.payload.title].filter(Boolean).join(' · ')}</strong>
-            <span>
-              {booking.payload.privateDetails?.confirmationCode || booking.payload.note || booking.payload.type}
-            </span>
+            <span>{booking.payload.note || booking.payload.type}</span>
           </button>
+          <ConfirmationCodes bookings={[booking]} />
         </p>
       ))}
       {reservations.map((item) => (
-        <p key={item.activityId}>
+        <div key={item.activityId} className="day-booking-row">
           <button
             type="button"
             className="day-booking-link"
@@ -345,7 +395,8 @@ export function DayBookings({
             </strong>
             <span>{item.reservationText || '예약 상세 내용을 확인하세요.'}</span>
           </button>
-        </p>
+          <ConfirmationCodes bookings={bookingsOfItem(item, catalog)} />
+        </div>
       ))}
     </section>
   );

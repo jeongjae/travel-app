@@ -1834,3 +1834,30 @@ dialog form details summary {
 .photo-batch-replace {
   margin-bottom: 12px;
 }
+
+/* 오늘 화면: 확인번호, 그다음 일정, 지난 일정 접기 */
+.content-app .confirmation-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.action-then {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.content-app .past-toggle {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 8px;
+  text-align: left;
+}
+.content-app .next-action .journey-map-link.primary {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--surface);
+}
