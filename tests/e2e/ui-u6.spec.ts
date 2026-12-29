@@ -10,6 +10,7 @@ import {
   openUnplannedRecord,
   planVersionSelect,
   selectDayByDate,
+  showPastItems,
   addFromDay,
 } from './helpers/nav';
 
@@ -95,6 +96,7 @@ async function addLeg(page: Page, from: string, to: string, mode: string, durati
   await dialog.getByLabel('소요 시간 (선택)').fill(duration);
   await dialog.getByRole('button', { name: '이동 저장', exact: true }).click();
   await expect(dialog).not.toBeVisible();
+  await showPastItems(page);
   await expect(legRow(page, from, to)).toBeVisible();
 }
 
@@ -126,6 +128,7 @@ test('여행 중에 열면 오늘이 선택되고, 지금·다음 카드에서 �
   await expect(card.locator('.action-line')).toHaveText('10:00 ~ 11:30가상 미술관');
   await expect(card.locator('.action-detail')).toHaveText(['도보 · 10분', '가상 전시를 본다', '예약: 가상 예약 10시']);
 
+  await showPastItems(page);
   // 이어지는 이동은 이름 없이 한 행, 이어지지 않는 이동은 양 끝 이름이 남는다.
   await expect(legRow(page, '가상 아침 산책', '가상 미술관').locator('.timeline-leg-edit > span').first()).toHaveText(
     '↓ 다음 활동까지 도보 · 10분',
@@ -170,18 +173,19 @@ test('고른 날짜와 켜 둔 화면은 바뀌지 않고, 과거 계획과 여�
 
   const mainNav = page.getByRole('navigation', { name: '주요 메뉴' });
   const today = mainNav.getByRole('button', { name: '오늘', exact: true });
-  // 켜 둔 채 자정이 지나도 그대로이고, 다시 열면 새 날짜다.
+  // 하단 `오늘`은 켜 둔 채 자정이 지났어도 새 날짜로 연다.
   await page.clock.setFixedTime(new Date('2032-06-03T08:00:00Z'));
   await openMore(page, '지도');
   await today.click();
-  await expect.poll(() => currentDate(page)).toBe(SECOND);
+  await expect.poll(() => currentDate(page)).toBe(THIRD);
   await page.reload();
   await expect.poll(() => currentDate(page)).toBe(THIRD);
 
+  // 다른 날을 골라 본 뒤에도 `오늘`은 오늘 날짜다.
   await selectDayByDate(page, FIRST);
   await openMore(page, '지도');
   await today.click();
-  await expect.poll(() => currentDate(page)).toBe(FIRST);
+  await expect.poll(() => currentDate(page)).toBe(THIRD);
 
   await (await planVersionSelect(page)).selectOption({ index: 1 });
   await today.click();

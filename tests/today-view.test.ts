@@ -6,6 +6,7 @@ import {
   isAdjacentLeg,
   legModeLabel,
   legSummary,
+  nowStatus,
   planTimeLabel,
   recordTimeLabel,
   todayDayId,
@@ -147,5 +148,27 @@ describe('이동 줄', () => {
     expect(isAdjacentLeg({ fromActivityId: 'b', toActivityId: 'a' }, items)).toBe(false);
     expect(isAdjacentLeg({ fromActivityId: 'c', toActivityId: '다른 날' }, items)).toBe(false);
     expect(isAdjacentLeg({ fromActivityId: '없음', toActivityId: 'a' }, items)).toBe(false);
+  });
+});
+
+describe('지금·다음 카드의 머리말', () => {
+  const at = (localTime: string): TimeSpec => ({
+    precision: 'local',
+    date: '2032-06-01',
+    localTime,
+    timeZoneStatus: 'unknown',
+  });
+  const time = { start: at('10:45'), end: at('11:45') };
+  const local = (clock: string) => Temporal.PlainDateTime.from(`2032-06-01T${clock}`);
+
+  it('시작했으면 끝 시각까지, 시작 전이면 남은 시간을 적는다', () => {
+    expect(nowStatus(time, local('11:10'))).toEqual({ started: true, label: '지금 · 11:45까지' });
+    expect(nowStatus(time, local('10:10'))).toEqual({ started: false, label: '다음 · 35분 뒤' });
+    expect(nowStatus(time, local('08:45'))).toEqual({ started: false, label: '다음 · 2시간 뒤' });
+    expect(nowStatus(time, local('09:40:30'))).toEqual({ started: false, label: '다음 · 1시간 5분 뒤' });
+  });
+
+  it('끝 시각이 없으면 지금만 적는다', () => {
+    expect(nowStatus({ start: at('10:45') }, local('10:45'))).toEqual({ started: true, label: '지금' });
   });
 });

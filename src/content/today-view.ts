@@ -144,3 +144,21 @@ export function tripPostSummary(plan: PlanVersion | undefined, records: readonly
   const missing = (plan?.items ?? []).filter((item) => !recordedActivityIds.has(item.activityId)).length;
   return { visited, skipped, unplanned, missing };
 }
+
+/** 지금·다음 카드의 머리말. 시작했으면 `지금 · 11:45까지`, 시작 전이면 `다음 · 35분 뒤`. `local`은 그날 시간대의 현재 시각이다. */
+export function nowStatus(time: { start: TimeSpec; end?: TimeSpec }, local: Temporal.PlainDateTime) {
+  const { start, end } = time;
+  if ((start.precision !== 'local' && start.precision !== 'instant') || !start.date) {
+    return { started: false, label: '다음' };
+  }
+  const startAt = Temporal.PlainDateTime.from(`${start.date}T${start.localTime}`);
+  if (Temporal.PlainDateTime.compare(startAt, local) <= 0) {
+    const until = end && hasClock(end) ? ` · ${clockLabel(end)}까지` : '';
+    return { started: true, label: `지금${until}` };
+  }
+  const minutes = Math.ceil(local.until(startAt, { largestUnit: 'minute' }).total({ unit: 'minute' }));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const wait = [hours ? `${hours}시간` : '', rest ? `${rest}분` : ''].filter(Boolean).join(' ');
+  return { started: false, label: `다음 · ${wait} 뒤` };
+}
