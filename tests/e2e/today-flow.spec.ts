@@ -72,6 +72,16 @@ test('일정에서 다른 날을 본 뒤에도 `오늘`은 오늘 날짜로 연�
   await expect(page.locator('.day-intro h2')).toContainText('1일차');
 });
 
+test('일정 탭은 오늘을 표시하고, 하루 화면에는 지금·다음 카드가 없다', async ({ page }) => {
+  await tab(page, '일정');
+  const todayCard = page.locator('article.journey-card').first();
+  await expect(todayCard.locator('.today-badge')).toHaveText('오늘');
+  await expect(todayCard.locator('.day-summary')).toContainText('일정 3개');
+  await expect(page.locator('article.journey-card').nth(2).locator('.day-summary')).toContainText('일정 없음');
+  await todayCard.click();
+  await expect(page.getByRole('region', { name: '지금·다음 일정' })).toHaveCount(0);
+});
+
 test('다른 날을 보면 `오늘로`가 나오고 누르면 오늘로 돌아온다', async ({ page }) => {
   const strip = page.getByRole('navigation', { name: '날짜별 일정' });
   await expect(strip.locator('button[data-today]')).toHaveAttribute('data-date', DATE);

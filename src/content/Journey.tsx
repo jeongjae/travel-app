@@ -210,8 +210,11 @@ export function DayLead({
   onNavigate,
   onAddActivity,
   now,
+  showNow = true,
 }: {
   now: Temporal.Instant;
+  /** `지금·다음` 카드를 보일지. 일정 탭의 하루 화면(계획 보기)에서는 숨긴다. */
+  showNow?: boolean;
   day: PlanVersion['days'][number];
   dayNumber: number;
   items: PlanVersion['items'];
@@ -285,7 +288,7 @@ export function DayLead({
           {detail ? <p className="muted">{detail}</p> : null}
         </div>
       </header>
-      {next ? (
+      {!showNow ? null : next ? (
         <section className="next-action" aria-label="지금·다음 일정">
           <span className="journey-label">{status?.label ?? '지금·다음'}</span>
           <p className="action-line">
@@ -441,59 +444,91 @@ export function DayStrip({
   );
 }
 
+/** 날짜 카드의 지역 줄. 카드 제목이나 다른 값과 같은 이름은 다시 적지 않는다. */
+function overviewRegionText(day: PlanVersion['days'][number], regionName: (regionId: string) => string) {
+  const heading = day.cityText || day.title;
+  const regions = day.regionIds.map(regionName).join(', ');
+  const overnight = day.overnightRegionId ? regionName(day.overnightRegionId) : '';
+  return [
+    regions && regions !== heading ? `지역 ${regions}` : '',
+    overnight && overnight !== heading && overnight !== regions ? `숙박 지역 ${overnight}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function ScheduleOverview({
   plan,
+  todayId,
   onSelect,
   regionName,
   bookings = [],
 }: {
   plan: PlanVersion;
+  /** 여행 중의 오늘 날짜. 표시하고 그 자리로 스크롤한다. */
+  todayId?: string;
   onSelect: (id: string) => void;
   bookings?: Extract<ContentRevision, { kind: 'booking' }>[];
   regionName?: (regionId: string) => string;
 }) {
+  const todayRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    todayRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [todayId]);
   return (
     <section className="schedule-overview">
       <h2>전체 일정</h2>
-      <p className="muted">날짜를 선택해 하루의 일정과 가이드를 펼쳐 보세요.</p>
       <div className="journey-grid">
         {plan.days
           .toSorted((a, b) => a.ordinal - b.ordinal)
-          .map((day) => (
-            <article className="journey-card journey-card-clickable" key={day.dayId}>
-              <div className="day-meta">
-                <span>{formatLongDate(day.date)}</span>
-                <span className="card-chevron" aria-hidden="true">
-                  ›
-                </span>
-              </div>
-              <h3>
-                <button type="button" className="journey-card-trigger" onClick={() => onSelect(day.dayId)}>
-                  {day.cityText || day.title}
-                </button>
-              </h3>
-              {day.cityText && day.title && day.title !== day.cityText ? <p>{day.title}</p> : null}
-              <p className="day-summary">{daySummary(plan, day, bookings)}</p>
-              {regionName && (day.regionIds.length || plan.legs.some((leg) => leg.dayId === day.dayId)) ? (
-                <p className="muted">
-                  {[
-                    day.regionIds.length ? `지역 ${day.regionIds.map(regionName).join(', ')}` : '',
-                    day.overnightRegionId ? `숙박 지역 ${regionName(day.overnightRegionId)}` : '',
-                    plan.legs.some((leg) => leg.dayId === day.dayId)
-                      ? `이동 ${plan.legs.filter((leg) => leg.dayId === day.dayId).length}개`
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              ) : null}
-              <p className="muted">
-                {[day.durationText, day.distanceText, day.fatigueText ? `피로도 ${day.fatigueText}` : '']
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </article>
-          ))}
+          .map((day) => {
+            const heading = day.cityText || day.title;
+            const moves = plan.legs.filter((leg) => leg.dayId === day.dayId).length;
+            const hasItems = plan.items.some((item) => item.dayId === day.dayId && item.category !== '숙박');
+            const summary = [
+              hasItems ? '' : '일정 없음',
+              daySummary(plan, day, bookings),
+              moves ? `이동 ${moves}개` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            const extra = [
+              regionName ? overviewRegionText(day, regionName) : '',
+              day.durationText,
+              day.distanceText,
+              day.fatigueText ? `피로도 ${day.fatigueText}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            const isToday = day.dayId === todayId;
+            return (
+              <article
+                className={`journey-card journey-card-clickable${isToday ? ' journey-card-today' : ''}`}
+                key={day.dayId}
+                ref={isToday ? todayRef : undefined}
+              >
+                <div className="day-meta">
+                  <span>
+                    {formatLongDate(day.date)}
+                    {isToday ? <span className="today-badge">오늘</span> : null}
+                  </span>
+                  <span className="card-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </div>
+                <h3>
+                  <button type="button" className="journey-card-trigger" onClick={() => onSelect(day.dayId)}>
+                    {heading}
+                  </button>
+                </h3>
+                {day.cityText && day.title && day.title !== day.cityText && day.title !== day.date ? (
+                  <p>{day.title}</p>
+                ) : null}
+                <p className="day-summary">{summary}</p>
+                {extra ? <p className="muted">{extra}</p> : null}
+              </article>
+            );
+          })}
       </div>
     </section>
   );

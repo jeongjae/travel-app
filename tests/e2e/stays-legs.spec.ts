@@ -139,13 +139,13 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await expect(regionLine(page).locator('h2')).toContainText('가상 동네');
   await expect(regionLine(page).getByText('숙박 지역 없음')).toHaveCount(0);
   await openTab(page, '일정');
-  await expect(page.getByText('지역 가상 동네 · 숙박 지역 가상 동네', { exact: false }).first()).toBeVisible();
+  await expect(page.locator('.journey-card').first()).toContainText('가상 동네');
   await expect(page.getByText('이동 1개', { exact: false })).toBeVisible();
 
   // 재실행 뒤에도 같다.
   await page.reload();
   await openTab(page, '일정');
-  await expect(page.getByText('지역 가상 동네 · 숙박 지역 가상 동네', { exact: false }).first()).toBeVisible();
+  await expect(page.locator('.journey-card').first()).toContainText('가상 동네');
 
   // 수정: 기간을 줄이면 06-03에서 지역이 사라진다.
   await ensureDayView(page);
