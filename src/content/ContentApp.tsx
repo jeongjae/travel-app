@@ -961,12 +961,7 @@ export function ContentApp() {
         <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
           {header ? (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <path
-                d="M4 11 12 4l8 7M6 10v10h12V10"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              <path d="M4 11 12 4l8 7M6 10v10h12V10" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           ) : (
             'travel-app'
