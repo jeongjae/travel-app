@@ -1,6 +1,8 @@
 import { MapNamesDialog } from './MapNamesDialog';
 import { BookingImportDialog } from './BookingImportDialog';
 import { DayOuting } from './DayOuting';
+import { showDevTools } from './deploy-env';
+import './design-hig.css';
 import { looseBookings, staysOn } from './day-summary';
 import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
 import { browserStorage } from '../guide-import/draft';
@@ -957,7 +959,18 @@ export function ContentApp() {
     <div className="content-app journey-layout">
       <header ref={topbarRef} className="journey-topbar">
         <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
-          travel-app
+          {header ? (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path
+                d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3 4-2 6-4 4 2-6 4-4Z"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : (
+            'travel-app'
+          )}
         </a>
         {header ? (
           <h1 className="journey-location">
@@ -1027,27 +1040,29 @@ export function ContentApp() {
               .map((group) => (
                 <div className="trip-group" key={group.key}>
                   <h3 className="menu-group-title">{group.label}</h3>
-                  {group.items.map((h) => (
-                    <div className="trip-row" key={h.tripId}>
-                      <button
-                        type="button"
-                        className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
-                        title={h.name}
-                        onClick={() => select(h.tripId)}
-                      >
-                        <span className="trip-item-name">{tripDisplayName(h.name)}</span>
-                        <span className="trip-item-dates">{formatDateRange(h.startDate, h.endDate)}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="menu-toggle trip-info-btn"
-                        aria-label={`${tripDisplayName(h.name)} 정보`}
-                        onClick={() => setRenameTarget(h)}
-                      >
-                        <span aria-hidden="true">⋯</span>
-                      </button>
-                    </div>
-                  ))}
+                  <div className="menu-card">
+                    {group.items.map((h) => (
+                      <div className="trip-row" key={h.tripId}>
+                        <button
+                          type="button"
+                          className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
+                          title={h.name}
+                          onClick={() => select(h.tripId)}
+                        >
+                          <span className="trip-item-name">{tripDisplayName(h.name)}</span>
+                          <span className="trip-item-dates">{formatDateRange(h.startDate, h.endDate)}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="menu-toggle trip-info-btn"
+                          aria-label={`${tripDisplayName(h.name)} 정보`}
+                          onClick={() => setRenameTarget(h)}
+                        >
+                          <span aria-hidden="true">⋯</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
           </nav>
@@ -1154,7 +1169,7 @@ export function ContentApp() {
                     ? overnightName !== headingRegion
                       ? overnightName
                       : undefined
-                    : '없음'
+                    : undefined
                   : overnightName || undefined;
                 const dayStays = staysOn(plan, activeDay.date);
                 const dayMenuActions: MenuAction[] = [
@@ -1479,7 +1494,9 @@ export function ContentApp() {
                                         data-return={`activity-${i.activityId}`}
                                         onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
                                       >
-                                        <span aria-hidden="true">📍 </span>
+                                        <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                          <path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11Zm0-8.8a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" />
+                                        </svg>
                                         {placeName}
                                         <span aria-hidden="true"> ›</span>
                                       </button>
@@ -1767,78 +1784,101 @@ export function ContentApp() {
                 <nav className="more-groups" aria-label="더보기 메뉴">
                   <section className="more-list">
                     <h3>여행 준비</h3>
-                    {tripMaterialItems.map((item) => (
-                      <button key={item.tab} onClick={() => openTab(item.tab)}>
-                        {item.label}
-                      </button>
-                    ))}
+                    <div className="menu-card">
+                      {tripMaterialItems.map((item) => (
+                        <button key={item.tab} onClick={() => openTab(item.tab)}>
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
                   </section>
                   <section className="more-list">
                     <h3>계획</h3>
-                    {planItems.map((item) => (
-                      <button key={item.tab} onClick={() => openTab(item.tab)}>
-                        {item.label}
+                    <div className="menu-card">
+                      {planItems.map((item) => (
+                        <button key={item.tab} onClick={() => openTab(item.tab)}>
+                          {item.label}
+                        </button>
+                      ))}
+                      <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
+                        여행 정보
                       </button>
-                    ))}
-                    <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
-                      여행 정보
-                    </button>
-                    <button disabled={!ready || !header || meta?.mode !== 'v2'} onClick={() => openTab('여행 삭제')}>
-                      여행 삭제
-                    </button>
+                    </div>
                   </section>
                   <section className="more-list">
                     <h3>데이터</h3>
-                    <button disabled={!ready} aria-describedby="more-last-backup" onClick={() => openTab('백업·복원')}>
-                      백업·복원
-                    </button>
-                    <button disabled={!ready || !header} onClick={() => openTab('내보내기')}>
-                      내보내기
-                    </button>
+                    <div className="menu-card">
+                      <button
+                        disabled={!ready}
+                        aria-describedby="more-last-backup"
+                        onClick={() => openTab('백업·복원')}
+                      >
+                        백업·복원
+                      </button>
+                      <button disabled={!ready || !header} onClick={() => openTab('내보내기')}>
+                        내보내기
+                      </button>
+                    </div>
                     <p className="muted" id="more-last-backup">
                       {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
                     </p>
                   </section>
                   <section className="more-list">
                     <h3>앱 의견</h3>
-                    <button type="button" onClick={() => setFeedbackOpen(true)}>
-                      앱 불편 메모
-                    </button>
+                    <div className="menu-card">
+                      <button type="button" onClick={() => setFeedbackOpen(true)}>
+                        앱 불편 메모
+                      </button>
+                    </div>
                     <p className="muted">여행 중 불편했던 점을 한 줄씩 남깁니다.</p>
                   </section>
                   <details className="more-advanced">
                     <summary>고급</summary>
                     <section className="more-list">
-                      {packagePicker('여행 파일 가져오기')}
-                      <button type="button" disabled={busy || meta?.mode !== 'v2'} onClick={() => setSample(true)}>
-                        체험용 여행 열기
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!header || meta?.mode !== 'v2' || historical}
-                        onClick={() => setPlaceMarks(true)}
-                      >
-                        메모 속 장소 이름 정리
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!header || meta?.mode !== 'v2' || historical}
-                        onClick={() => setPhotoBatchTripId(header?.tripId ?? null)}
-                      >
-                        장소 사진 일괄 넣기
-                      </button>
+                      <div className="menu-card">
+                        {packagePicker('여행 파일 가져오기')}
+                        <button type="button" disabled={busy || meta?.mode !== 'v2'} onClick={() => setSample(true)}>
+                          체험용 여행 열기
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!header || meta?.mode !== 'v2' || historical}
+                          onClick={() => setPlaceMarks(true)}
+                        >
+                          메모 속 장소 이름 정리
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!header || meta?.mode !== 'v2' || historical}
+                          onClick={() => setPhotoBatchTripId(header?.tripId ?? null)}
+                        >
+                          장소 사진 일괄 넣기
+                        </button>
+
+                        <button type="button" onClick={() => openTab('가져오기 기록')}>
+                          가져오기 기록
+                        </button>
+                        <button type="button" onClick={() => openTab('계획 버전')}>
+                          계획 버전
+                        </button>
+                        {showDevTools() ? (
+                          <button type="button" onClick={() => openTab('AI 시험 도구')}>
+                            개발용: 모의 변경안
+                          </button>
+                        ) : null}
+                      </div>
                       <p className="muted">메모에 적힌 장소 이름과 안내 연결을 정리합니다.</p>
-                      <button type="button" onClick={() => openTab('가져오기 기록')}>
-                        가져오기 기록
-                      </button>
-                      <button type="button" onClick={() => openTab('계획 버전')}>
-                        계획 버전
-                      </button>
-                      <button type="button" onClick={() => openTab('AI 시험 도구')}>
-                        개발용: 모의 변경안
-                      </button>
                     </section>
                   </details>
+                  <div className="menu-card more-destructive">
+                    <button
+                      className="danger"
+                      disabled={!ready || !header || meta?.mode !== 'v2'}
+                      onClick={() => openTab('여행 삭제')}
+                    >
+                      여행 삭제
+                    </button>
+                  </div>
                 </nav>
               </section>
             ) : null}

@@ -26,7 +26,7 @@ export function DayOuting({
         </a>
       ))}
       {stops.length && onFixNames ? (
-        <button type="button" onClick={onFixNames}>
+        <button type="button" className="text-button" onClick={onFixNames}>
           지도 검색어 고치기
         </button>
       ) : null}

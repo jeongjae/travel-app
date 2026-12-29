@@ -211,7 +211,12 @@ export function DayLead({
         <div className="day-intro-head">
           <h2>
             {dayHeading(day.date, dayNumber)}
-            {headingRegion ? ` · ${headingRegion}` : ''}
+            {headingRegion ? (
+              <>
+                <span className="sr-only"> · </span>
+                <span className="day-region">{headingRegion}</span>
+              </>
+            ) : null}
           </h2>
           {menu}
         </div>

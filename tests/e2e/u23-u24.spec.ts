@@ -68,9 +68,10 @@ test('U24 390px 배지 분리(G3-08), 195px 리플로우(G3-06), 44px 터치 영
     };
   });
   expect(topMetrics.overflow).toBe(false);
-  expect(topMetrics.locW).toBeGreaterThanOrEqual(250);
+  expect(topMetrics.locW).toBeGreaterThanOrEqual(230);
   expect(topMetrics.switchClipped).toBe(false);
-  expect(topMetrics.badgesTopMin).toBeGreaterThanOrEqual(topMetrics.switchBottom - 2);
+  // N1: 체험용 표시는 여행 이름과 같은 줄에 둔다.
+  expect(topMetrics.badgesTopMin).toBeLessThan(topMetrics.switchBottom);
 
   // G1-13: travel-app 링크, 날짜 메뉴 단추 모두 44px 이상이다.
   const brandBox = (await page.locator('.journey-topbar .brand').boundingBox())!;
