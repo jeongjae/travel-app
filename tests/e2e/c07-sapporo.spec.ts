@@ -433,7 +433,7 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
     await expect(regionLine(page).locator('h2')).toContainText('삿포로');
     await selectDay(page, END);
     await expect(regionLine(page).locator('h2')).toContainText('삿포로');
-    await expect(regionLine(page).getByText('숙박 지역 없음')).toBeVisible();
+    await expect(regionLine(page).getByText('숙박 지역 없음')).toHaveCount(0);
     await addLeg(page, START, '공항 도착', '호텔 체크인', 'JR 쾌속 에어포트', '약 40분', '공항에서 시내로 이동(가상)');
     await addLeg(page, THIRD, '삿포로역 출발', '오타루 운하 산책', 'JR 쾌속', '약 40분', '근교 당일치기 이동(가상)');
     await openTab(page, '일정');

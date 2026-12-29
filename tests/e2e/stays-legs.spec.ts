@@ -134,10 +134,10 @@ test('숙박·이동을 만들고 고치고 지우며, 하루 지역·야간 지
   await saveStay(page);
   await expect(regionLine(page).locator('h2')).toContainText('가상 동네');
 
-  // 퇴실일(06-03)은 하루 지역에 포함되지만 밤을 보내는 지역은 없다.
+  // 퇴실일(06-03)은 하루 지역에 포함되지만 밤을 보내는 지역은 없다. 값이 없으면 줄을 보이지 않는다(N5).
   await selectDay(page, '2032-06-03');
   await expect(regionLine(page).locator('h2')).toContainText('가상 동네');
-  await expect(regionLine(page).getByText('숙박 지역 없음')).toBeVisible();
+  await expect(regionLine(page).getByText('숙박 지역 없음')).toHaveCount(0);
   await openTab(page, '일정');
   await expect(page.getByText('지역 가상 동네 · 숙박 지역 가상 동네', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('이동 1개', { exact: false })).toBeVisible();

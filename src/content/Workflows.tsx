@@ -5,6 +5,7 @@ import type { PlanVersion, Proposal, TripDataset } from '../contracts/v2';
 import type { Review, Choice, Slot } from '../transfer/reimport';
 import { command, errorText, ErrorText, Modal } from './ui';
 import { applyBlockReason } from './ai-apply-block';
+import { showDevTools } from './deploy-env';
 import { operationReasonsRef } from '../ai-v2-semantics';
 import {
   confirmationsFor,
@@ -335,13 +336,15 @@ function ProposalReview({
           ) : null}
           {excluded > 0 ? <p className="notice">확인 필요 {excluded}건은 표시하지 않으면 적용에서 빠집니다.</p> : null}
           <div className="button-row">
-            <button
-              disabled={busy || stale || kept.length === 0 || Boolean(applyBlocked)}
-              className="primary"
-              onClick={() => onApply(kept.map((review) => proposal.operations[review.index]))}
-            >
-              확인 후 적용
-            </button>
+            {applyBlocked && !showDevTools() ? null : (
+              <button
+                disabled={busy || stale || kept.length === 0 || Boolean(applyBlocked)}
+                className="primary"
+                onClick={() => onApply(kept.map((review) => proposal.operations[review.index]))}
+              >
+                확인 후 적용
+              </button>
+            )}
             <button disabled={busy} onClick={onReject}>
               변경안 거절
             </button>

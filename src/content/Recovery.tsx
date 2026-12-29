@@ -256,9 +256,7 @@ export default function Recovery({
               ? '새 빈 공간에서 복원합니다. 이 기기에는 이미 여행이 있어 새 탭에서 따로 엽니다(지금 여행은 그대로).'
               : `새 빈 공간에서 복원합니다. 이 공간의 준비 자료 보관함에 ${libraryCount}건이 있어 새 탭에서 엽니다. 보관함 자료는 여기 그대로 남습니다.`}
           </p>
-          <button className="primary" onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>
-            새 빈 공간에서 복원하기
-          </button>
+          <button onClick={() => window.open(newRestoreWorkspaceUrl(), '_blank')}>새 빈 공간에서 복원하기</button>
         </div>
       ) : null}
       {loaded && !occupied && !preview ? (

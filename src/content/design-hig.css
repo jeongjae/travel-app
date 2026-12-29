@@ -1,0 +1,127 @@
+/* 2026-12-29 HIG 디자인 개선 1·2차(N1~N5, N8). */
+
+/* N1: 상단 바는 한 줄. 여행 이름을 왼쪽에 크게 둔다. */
+.content-app .journey-topbar .brand {
+  justify-content: center;
+  min-width: 44px;
+}
+.content-app .journey-location {
+  text-align: left;
+}
+.content-app .journey-location .trip-switch {
+  font-size: 1.0625rem;
+}
+.content-app .journey-topbar-badges {
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* N2: 묶음 목록. 카드 안에 행과 구분선. */
+.content-app .menu-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.content-app .menu-card > button,
+.content-app .menu-card > .button-picker,
+.content-app .menu-card > .trip-row {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.content-app .menu-card > * + * {
+  border-top: 1px solid var(--line);
+}
+.content-app .menu-card > button,
+.content-app .menu-card > .button-picker {
+  position: relative;
+  padding-right: 36px;
+  color: var(--text);
+}
+.content-app .menu-card > button::after,
+.content-app .menu-card > .button-picker::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--line-strong);
+  border-right: 2px solid var(--line-strong);
+  transform: rotate(45deg);
+}
+.content-app .menu-card > button:focus-visible {
+  outline-offset: -3px;
+}
+.content-app .menu-card > button.danger {
+  justify-content: center;
+  padding-right: 16px;
+  color: var(--danger);
+}
+.content-app .menu-card > button.danger::after {
+  content: none;
+}
+
+/* N3: 화면의 주 동작만 진하게. 보조 동작은 옅게, 드문 동작은 글자로. */
+.content-app .day-add-actions .menu-toggle {
+  border-color: transparent;
+  background: var(--soft);
+}
+.content-app .day-outing .text-button,
+.content-app .today-backup-prompt .text-button {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 4px;
+  text-decoration: underline;
+}
+.content-app .today-backup-prompt .text-button {
+  color: var(--muted);
+}
+
+/* N4: 뒤로 링크는 모든 화면에서 왼쪽. */
+.content-app .more-page > .back-to-more {
+  justify-self: start;
+}
+.content-app .prep-page {
+  gap: 16px;
+}
+.content-app .prep-page > h2 {
+  margin: 0;
+}
+
+/* N5: 날짜 머리는 날짜 한 줄, 지역 한 줄. */
+.content-app .day-intro h2 .day-region {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* N8: 알림은 하단 탭 바로 위에 띄워 상단 버튼을 가리지 않는다. */
+.content-app .toast-notice {
+  top: auto;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+/* 장소 표시 아이콘 */
+.content-app .pin-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* N2: 여행 목록 행. 카드 안에서는 행 안의 테두리를 덜어 낸다. */
+.content-app .menu-card > .trip-row {
+  padding: 4px;
+}
+.content-app .menu-card .trip-info-btn {
+  border-color: transparent;
+}
