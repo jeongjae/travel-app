@@ -74,7 +74,7 @@
 }
 
 /* 사진이 없을 때 '+ 장소 사진 넣기'를 높이 48px(44~56px)의 낮은 한 줄로 축소한다. */
-.content-app .place-photo-frame.place-photo-empty {
+.content-app .place-photo .place-photo-frame.place-photo-empty {
   aspect-ratio: auto;
   min-height: 48px;
   height: 48px;
@@ -171,15 +171,15 @@
 }
 
 /* === N10. 하단 탭 아이콘과 선택 상태 === */
-.journey-bottomnav button[aria-current='page'] {
+.content-app .journey-bottomnav button[aria-current='page'] {
   color: var(--green);
   box-shadow: none;
 }
 
-.journey-bottomnav button[aria-current='page'] svg.journey-nav-icon {
+.content-app .journey-bottomnav button[aria-current='page'] svg.journey-nav-icon {
   stroke-width: 2.25;
 }
 
-.journey-bottomnav button svg.journey-nav-icon {
+.content-app .journey-bottomnav button svg.journey-nav-icon {
   margin-bottom: 2px;
 }
