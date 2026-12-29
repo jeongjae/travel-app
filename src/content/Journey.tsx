@@ -22,23 +22,39 @@ export const journeyTabs = [
 ] as const;
 
 export function JourneyIcon({ name }: { name: string }) {
+  if (name === 'more') {
+    return (
+      <svg
+        className="journey-nav-icon"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <circle cx="6" cy="12" r="1.75" />
+        <circle cx="12" cy="12" r="1.75" />
+        <circle cx="18" cy="12" r="1.75" />
+      </svg>
+    );
+  }
   const paths: Record<string, string> = {
-    today: 'M12 3a9 9 0 1 0 9 9M12 3v3m0 6 4-4M3 12h3m6 6v3m6-9h3',
-    list: 'M4 6h16M4 12h16M4 18h16',
-    guide: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3 4-2 6-4 4 2-6 4-4Z',
+    today: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4v4l3 2',
+    list: 'M4 6h16M4 12h16M4 18h12',
+    guide: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm2.8 5.2-1.4 4.2-4.2 1.4 1.4-4.2 4.2-1.4Z',
     map: 'm3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16',
     check: 'M5 3h14v18H5V3Zm3 8 3 3 5-6',
-    record: 'M5 3h14v18H5V3Zm3 5h8M8 12h8M8 16h5',
-    more: 'M5 12h.01M12 12h.01M19 12h.01',
+    record: 'M6 4h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 5h6M9 13h6M9 17h4',
   };
   return (
     <svg
+      className="journey-nav-icon"
       width="22"
       height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.8"
       aria-hidden="true"
     >
       <path d={paths[name]} strokeLinecap="round" strokeLinejoin="round" />
