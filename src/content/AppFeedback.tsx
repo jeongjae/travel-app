@@ -49,9 +49,6 @@ export function AppFeedback({ tripName, onClose }: { tripName?: string; onClose:
           <button type="submit" className="primary" disabled={!text.trim()}>
             남기기
           </button>
-          <button type="button" onClick={onClose}>
-            닫기
-          </button>
         </div>
       </form>
       {message ? <p role="status">{message}</p> : null}
