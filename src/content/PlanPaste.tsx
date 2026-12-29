@@ -21,6 +21,8 @@ export type CreatedTripStage = {
 };
 
 export type PlanPastePanelProps = {
+  /** 열려 있는 여행만 고친다. 새 여행 글이 들어와도 여행을 더 만들지 않는다. */
+  updateOnly?: boolean;
   repo: ContentRepository;
   existing: ExistingTrip[];
   onSaved: (tripId: string, resultText: string) => void;
@@ -152,6 +154,7 @@ function DroppedList({ preview }: { preview: PlanPreview }) {
 export function PlanPastePanel({
   repo,
   existing,
+  updateOnly = false,
   onSaved,
   current,
   onUpdated,
@@ -431,7 +434,13 @@ export function PlanPastePanel({
                 고칠 여행을 먼저 여세요. 수정 글은 열려 있는 여행과 비교해 적용합니다.
               </p>
             ) : null}
-            {preview.state === 'ready' ? <PreviewSummary preview={preview} /> : null}
+            {preview.state === 'ready' && updateOnly ? (
+              <p role="alert" className="notice">
+                이 글에는 지금 여행을 가리키는 머리 줄(여행ID·기준계획·기준revision)이 없어 저장하지 않습니다. 챗봇에게
+                &quot;요청서의 머리 줄을 그대로 두고 전체 일정을 다시 줘&quot;라고 요청한 뒤 다시 붙여 넣으세요.
+              </p>
+            ) : null}
+            {preview.state === 'ready' && !updateOnly ? <PreviewSummary preview={preview} /> : null}
             <Problems title="오류" problems={preview.errors} />
             <Problems title="경고" problems={preview.warnings} />
             <DroppedList preview={preview} />
@@ -448,7 +457,7 @@ export function PlanPastePanel({
                   : '위 표는 빼고 나머지만 저장하는 것을 확인했습니다'}
               </label>
             ) : null}
-            {preview.state === 'ready' && preview.duplicateOfExisting ? (
+            {preview.state === 'ready' && !updateOnly && preview.duplicateOfExisting ? (
               <label>
                 <input
                   type="checkbox"
@@ -458,13 +467,13 @@ export function PlanPastePanel({
                 같은 이름의 여행이 있습니다. 새 여행으로 하나 더 만듭니다
               </label>
             ) : null}
-            {preview.state === 'ready' && draftToKeep ? (
+            {preview.state === 'ready' && !updateOnly && draftToKeep ? (
               <label>
                 <input type="checkbox" checked={keepPrep} onChange={(event) => setKeepPrep(event.target.checked)} />
                 지금 준비 자료(답·가이드·고른 것)를 이 여행에 함께 남기기
               </label>
             ) : null}
-            {preview.state === 'ready' ? (
+            {preview.state === 'ready' && !updateOnly ? (
               <div className="button-row prep-actions plan-paste-save-bar">
                 <button type="button" className="primary" disabled={busy || !saveable} onClick={() => void save()}>
                   새 여행으로 저장

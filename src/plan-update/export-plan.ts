@@ -17,6 +17,8 @@ export type ExportOptions = {
   range?: { start: string; end: string };
   /** 예약 메모 칸을 채운다. 기본은 비운다(결정 G-d). */
   includeReservation?: boolean;
+  /** 머리 줄 아래에 붙일 규칙. 기본은 고치기 규칙이다. */
+  rules?: readonly string[];
 };
 
 /** 내보내기에 필요한 계획 부분만 요구한다(저장된 `PlanVersion` 전체도 그대로 들어간다). */
@@ -121,7 +123,7 @@ class PlanExporter {
     if (range) {
       this.lines.push(`- 범위: ${range.start} ~ ${range.end}`);
     }
-    this.lines.push('', ...EXPORT_RULE_LINES);
+    this.lines.push('', ...(this.options.rules ?? EXPORT_RULE_LINES));
   }
 
   private itemsOf(day: PlanDay): PlanItem[] {
