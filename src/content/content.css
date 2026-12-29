@@ -1020,3 +1020,24 @@ dialog th {
 .retime-times {
   display: block;
 }
+
+/* 첫 일정 만들기 */
+.first-plan-card {
+  border: 1px solid var(--line, #d9d9d9);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+}
+.first-plan-card h2,
+.first-plan-card p {
+  margin: 0 0 8px;
+}
+.first-plan-card h2 {
+  font-size: 1.0625rem;
+}
+.detail-question {
+  margin: 0.5rem 0;
+}
+.detail-quick {
+  margin-top: 0.25rem;
+}

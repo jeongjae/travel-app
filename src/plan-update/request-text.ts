@@ -35,11 +35,18 @@ export function requestTextOf(kind: RequestKind) {
 }
 
 /** "AI로 수정하기"로 복사하는 글: 안내 + 요청 자리 + 내보내기 글. */
-export function buildUpdateRequest(exportedText: string, request = '') {
+export function buildUpdateRequest(exportedText: string, request = '', emptyPlan = false) {
   const requestLine = request.trim() === '' ? REQUEST_PLACEHOLDER : `[요청] ${request.trim()}`;
   return [
-    '아래는 travel-app에 저장된 최신 여행 계획이다. 이것을 기준으로 내 요청대로 고쳐 줘.',
-    '바뀐 부분만 같은 형식의 markdown 코드 블록 하나로 돌려줘. 규칙은 아래 글 안에 있다.',
+    ...(emptyPlan
+      ? [
+          '아래는 travel-app에 저장된, 아직 활동이 없는 여행 계획이다. 내 요청대로 일정을 처음부터 채워 줘.',
+          '모든 날짜를 채운 전체를 같은 형식의 markdown 코드 블록 하나로 돌려줘. 규칙은 아래 글 안에 있다.',
+        ]
+      : [
+          '아래는 travel-app에 저장된 최신 여행 계획이다. 이것을 기준으로 내 요청대로 고쳐 줘.',
+          '바뀐 부분만 같은 형식의 markdown 코드 블록 하나로 돌려줘. 규칙은 아래 글 안에 있다.',
+        ]),
     '',
     requestLine,
     '',

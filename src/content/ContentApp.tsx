@@ -35,6 +35,7 @@ import { useAutoPlaceLink } from './auto-place-link';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
 import { FRIENDLY_CONFLICT_MESSAGE, planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { PlanBriefDialog } from './PlanBrief';
+import { FirstPlanCard, FirstPlanDialog } from './FirstPlan';
 import { TripPrepRecords } from './TripPrepRecord';
 import { lastBackupText, readLastBackup, staleBackupNotice } from './last-backup';
 import { TripDeletePanel } from './TripDelete';
@@ -241,6 +242,7 @@ export function ContentApp() {
     [placeMarks, setPlaceMarks] = useState(false),
     [photoBatchTripId, setPhotoBatchTripId] = useState<string | null>(null),
     [planBrief, setPlanBrief] = useState(false),
+    [firstPlan, setFirstPlan] = useState(false),
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [taskDialog, setTaskDialog] = useState(false),
     [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
@@ -472,6 +474,8 @@ export function ContentApp() {
     new Map<string, string>(),
   );
   const historical = Boolean(planId);
+  /** 활동이 하나도 없는 현재 계획. 고치기 대신 첫 일정 만들기를 먼저 보여 준다. */
+  const planEmpty = !historical && meta?.mode === 'v2' && plan !== undefined && plan.items.length === 0;
   const canEditPrep = !historical && meta?.mode === 'v2';
   const catalogRegionContents = catalog.filter(
     (c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region',
@@ -1185,6 +1189,7 @@ export function ContentApp() {
                     onSelect: () => setStayEditor({ header: { ...header }, plan, stay }),
                   })),
                   { label: '날짜 더하기', disabled: historical, onSelect: () => setAddDayOpen(true) },
+                  ...(planEmpty ? [{ label: 'AI로 첫 일정 만들기', onSelect: () => setFirstPlan(true) }] : []),
                   {
                     label: 'AI로 일정 고치기',
                     disabled: historical || meta?.mode !== 'v2',
@@ -1692,6 +1697,9 @@ export function ContentApp() {
                 tripPhase === 'before' && todayTripDate ? daysUntilDate(todayTripDate, header.startDate) : 0;
               return (
                 <>
+                  {planEmpty && (tab === '일정' || (tab === '전체 일정' && !scheduleDayOpen)) ? (
+                    <FirstPlanCard onStart={() => setFirstPlan(true)} />
+                  ) : null}
                   {tab === '전체 일정' && plan ? (
                     scheduleDayOpen ? (
                       renderDayView(true)
@@ -2359,6 +2367,7 @@ export function ContentApp() {
                   ‹ 더보기
                 </button>
                 <h2>AI 도우미</h2>
+                {planEmpty ? <FirstPlanCard onStart={() => setFirstPlan(true)} /> : null}
                 <section className="ai-helper-block" aria-label="챗봇으로 일정 고치기">
                   <h3>챗봇으로 일정 고치기</h3>
                   <p className="muted">요청서를 챗봇에 붙여 넣고, 받은 답을 다시 붙여 넣습니다.</p>
@@ -2741,6 +2750,24 @@ export function ContentApp() {
             select(id);
             setNotice(`여행을 만들었습니다. ${resultText}`);
             void offerPlacePhotos(id);
+          }}
+        />
+      ) : null}
+      {firstPlan && header && plan ? (
+        <FirstPlanDialog
+          key={header.tripId}
+          repo={repo}
+          header={header}
+          plan={plan}
+          places={catalogPlaces}
+          regions={catalogRegions}
+          bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+          trips={headers.map((h) => ({ tripId: h.tripId, name: h.name }))}
+          onClose={() => setFirstPlan(false)}
+          onApplied={(resultText) => {
+            setFirstPlan(false);
+            void offerPlacePhotos(header.tripId);
+            setNotice(`첫 일정을 저장했습니다. ${resultText}`);
           }}
         />
       ) : null}
