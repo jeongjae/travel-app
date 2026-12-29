@@ -279,9 +279,11 @@ export function DayLead({
           </h2>
           {menu}
         </div>
-        {stays}
-        {title ? <p className="day-summary">{title}</p> : null}
-        {detail ? <p className="muted">{detail}</p> : null}
+        <div className="day-facts">
+          {stays}
+          {title ? <p className="day-summary">{title}</p> : null}
+          {detail ? <p className="muted">{detail}</p> : null}
+        </div>
       </header>
       {next ? (
         <section className="next-action" aria-label="지금·다음 일정">
@@ -405,10 +407,13 @@ export function DayBookings({
 export function DayStrip({
   plan,
   dayId,
+  todayId,
   onSelect,
 }: {
   plan: PlanVersion;
   dayId?: string;
+  /** 여행 중의 오늘 날짜. 점으로 표시한다. */
+  todayId?: string;
   onSelect: (id: string) => void;
 }) {
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -425,6 +430,8 @@ export function DayStrip({
             ref={dayId === day.dayId ? activeRef : undefined}
             data-date={day.date}
             aria-current={dayId === day.dayId ? 'date' : undefined}
+            data-today={todayId === day.dayId || undefined}
+            title={todayId === day.dayId ? '오늘' : undefined}
             onClick={() => onSelect(day.dayId)}
           >
             <span>{dateLabel(day.date)}</span>

@@ -195,6 +195,8 @@ test('대표 사진이 있는 장소는 요약·회화·목차 뒤, 본문 앞�
 
 test('긴 일정의 아래 활동에서 장소를 열고 돌아오면 같은 날짜·위치·포커스다', async ({ page }) => {
   await start(page, 'u9-return');
+  // 아래 활동까지 스크롤이 생기는 낮은 화면에서 확인한다.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
   const button = placeButton(page, LAST);
   await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const before = await topOf(button);

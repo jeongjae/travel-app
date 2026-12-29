@@ -1189,11 +1189,30 @@ export function ContentApp() {
                     : undefined
                   : overnightName || undefined;
                 const dayStays = staysOn(plan, activeDay.date);
+                const todayId = duringTrip && !historical ? openingDayId : undefined;
+                const places = dayItems
+                  .toSorted((a, b) => a.order - b.order)
+                  .flatMap((item) => item.placeLinks)
+                  .flatMap((link) => activePlaces.find((p) => p.entityId === link.placeId) ?? []);
+                const stops = places
+                  .map((place) => ({ name: place.payload.name, query: placeQuery(place, catalogRegionContents) }))
+                  .filter((stop, index, all) => stop.query !== all[index - 1]?.query);
+                // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
+                const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
+                const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
                 const dayMenuActions: MenuAction[] = [
                   ...(!historical && dayItems.length > 1
                     ? [{ label: '순서 바꾸기', onSelect: () => setOrderDraft([...dayItems]) }]
                     : []),
                   { label: '날짜 정보 수정', disabled: historical, onSelect: () => setDayInfoOpen(true) },
+                  ...(canEditPrep && stops.length
+                    ? [
+                        {
+                          label: '지도 검색어 고치기',
+                          onSelect: () => setMapNames([...new Set(places.map((p) => p.entityId))]),
+                        },
+                      ]
+                    : []),
                   ...dayStays.map((stay) => ({
                     label: '숙박 수정',
                     ariaLabel: `${stay.baseText} 수정`,
@@ -1263,7 +1282,12 @@ export function ContentApp() {
                         </button>
                       </p>
                     ) : null}
-                    <DayStrip plan={plan} dayId={activeDay.dayId} onSelect={openDay} />
+                    <DayStrip plan={plan} dayId={activeDay.dayId} todayId={todayId} onSelect={openDay} />
+                    {todayId && todayId !== activeDay.dayId ? (
+                      <button type="button" className="text-button go-today" onClick={() => openDay(todayId)}>
+                        오늘로 ›
+                      </button>
+                    ) : null}
                     <DayLead
                       day={activeDay}
                       dayNumber={dayNum}
@@ -1299,6 +1323,7 @@ export function ContentApp() {
                       }
                       onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
                     />
+                    <DayOuting date={activeDay.date} region={region} stops={stops} />
                     <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
                     {orderDraft ? (
                       <div className="day-toolbar">
@@ -1662,28 +1687,6 @@ export function ContentApp() {
                         setBookingHighlightId(bid);
                       }}
                     />
-                    {(() => {
-                      const places = dayItems
-                        .toSorted((a, b) => a.order - b.order)
-                        .flatMap((item) => item.placeLinks)
-                        .flatMap((link) => activePlaces.find((p) => p.entityId === link.placeId) ?? []);
-                      const stops = places
-                        .map((place) => ({ name: place.payload.name, query: placeQuery(place, catalogRegionContents) }))
-                        .filter((stop, index, all) => stop.query !== all[index - 1]?.query);
-                      // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
-                      const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
-                      const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
-                      return (
-                        <DayOuting
-                          date={activeDay.date}
-                          region={region}
-                          stops={stops}
-                          onFixNames={
-                            canEditPrep ? () => setMapNames([...new Set(places.map((p) => p.entityId))]) : undefined
-                          }
-                        />
-                      );
-                    })()}
                     <DayDetails
                       repo={repo}
                       day={activeDay}
