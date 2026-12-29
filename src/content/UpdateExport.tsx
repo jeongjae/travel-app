@@ -1,3 +1,4 @@
+import { FIRST_PLAN_RULE_LINES } from '../plan-import/first-plan';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { TripDataset } from '../contracts/v2';
@@ -115,10 +116,14 @@ export function UpdateExportDialog({
     const placeNames = new Map(places.map((place) => [place.entityId, place.name]));
     return exportPlan(
       { header, plan, placeNames, places, regions },
-      { includeReservation, ...(scope === 'range' ? { range: { start, end } } : {}) },
+      {
+        includeReservation,
+        ...(scope === 'range' ? { range: { start, end } } : {}),
+        ...(plan.items.length === 0 ? { rules: FIRST_PLAN_RULE_LINES } : {}),
+      },
     );
   }, [plan, header, places, regions, scope, start, end, includeReservation, rangeInvalid]);
-  const fullText = exported ? buildUpdateRequest(exported.text, request) : '';
+  const fullText = exported ? buildUpdateRequest(exported.text, request, plan?.items.length === 0) : '';
   const tooLarge = fullText.length > LARGE_EXPORT_LIMIT;
 
   async function copy() {
