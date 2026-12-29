@@ -116,18 +116,45 @@ export function ActionMenu({
       {open ? (
         <div className={panelClass} id={panelId} ref={panelRef}>
           {sheet ? <p className="action-sheet-title">{sheet}</p> : null}
-          {actions.map((action) => (
-            <MenuItem key={action.ariaLabel ?? action.label} action={action} onDone={() => setOpen(false)} />
+          {actions.map((action, index) => (
+            <MenuItem
+              key={action.ariaLabel ?? action.label}
+              action={action}
+              separateDanger={Boolean(action.danger && index > 0 && !actions[index - 1]?.danger)}
+              onDone={() => setOpen(false)}
+            />
           ))}
+          {sheet ? (
+            <button
+              type="button"
+              className="action-sheet-cancel"
+              onClick={() => {
+                setOpen(false);
+                toggleRef.current?.focus();
+              }}
+            >
+              취소
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
   );
 }
 
-function MenuItem({ action, onDone }: { action: MenuAction; onDone: () => void }) {
+function MenuItem({
+  action,
+  separateDanger,
+  onDone,
+}: {
+  action: MenuAction;
+  separateDanger: boolean;
+  onDone: () => void;
+}) {
   const className =
-    [action.danger ? 'danger' : '', action.divider ? 'menu-divider' : ''].filter(Boolean).join(' ') || undefined;
+    [action.danger ? 'danger' : '', action.divider ? 'menu-divider' : '', separateDanger ? 'menu-danger-group' : '']
+      .filter(Boolean)
+      .join(' ') || undefined;
   if (action.href !== undefined) {
     return (
       <a className="journey-map-link" href={action.href} target="_blank" rel="noreferrer" onClick={onDone}>

@@ -1,0 +1,185 @@
+/* 애플 HIG 디자인 개선 3차 묶음(N6·N7·N10). journey.css / content.css / styles.css 대신 이 파일에서 덮어쓴다. */
+
+/* === N6. 장소 화면 === */
+.content-app .guide-detail .place-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+@media (max-width: 560px) {
+  .content-app .guide-detail .place-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.content-app .guide-detail .place-links > a,
+.content-app .guide-detail .place-links > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.content-app .guide-detail .place-links > a:hover,
+.content-app .guide-detail .place-links > button:hover {
+  background: var(--soft);
+}
+
+.content-app .guide-detail .place-links svg.place-action-icon {
+  flex: none;
+  color: var(--green);
+}
+
+/* PlaceMapLinks(지도·길찾기)는 수정 금지 파일이므로 ::before 마스크 아이콘으로 같은 모양을 맞춘다. */
+.content-app .guide-detail .place-links > a[aria-label$=' 지도']::before,
+.content-app .guide-detail .place-links > a[aria-label$=' 길찾기']::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background-color: var(--green);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.content-app .guide-detail .place-links > a[aria-label$=' 지도']::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z'/%3E%3Ccircle cx='12' cy='11' r='2.2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z'/%3E%3Ccircle cx='12' cy='11' r='2.2'/%3E%3C/svg%3E");
+}
+
+.content-app .guide-detail .place-links > a[aria-label$=' 길찾기']::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 11 18-8-8 18-2-8-8-2Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 11 18-8-8 18-2-8-8-2Z'/%3E%3C/svg%3E");
+}
+
+/* 사진이 없을 때 '+ 장소 사진 넣기'를 높이 48px(44~56px)의 낮은 한 줄로 축소한다. */
+.content-app .place-photo .place-photo-frame.place-photo-empty {
+  aspect-ratio: auto;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+
+/* 본문 구분 목차: 기록/회고 전환과 같은 선택 상태가 보이는 segmented control 모양. */
+.content-app .guide-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.content-app .guide-toc button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.content-app .guide-toc button[aria-current='location'] {
+  background: var(--surface);
+  color: var(--green);
+  border-color: var(--line);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+/* === N7. 메뉴와 창 === */
+.content-app .action-menu-panel button,
+.content-app .action-menu-panel a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+
+.content-app .action-menu-panel button:hover:not(:disabled),
+.content-app .action-menu-panel a:hover {
+  background: var(--soft);
+}
+
+.content-app .action-menu-panel .menu-divider,
+.content-app .action-menu-panel .menu-danger-group {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+}
+
+.content-app .action-menu-panel button.danger {
+  color: var(--danger, #c62828);
+  font-weight: 600;
+}
+
+.content-app .action-sheet-cancel {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .content-app .action-menu-panel.sheet .action-sheet-cancel {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+}
+
+/* === N10. 하단 탭 아이콘과 선택 상태 === */
+.content-app .journey-bottomnav button[aria-current='page'] {
+  color: var(--green);
+  box-shadow: none;
+}
+
+.content-app .journey-bottomnav button[aria-current='page'] svg.journey-nav-icon {
+  stroke-width: 2.25;
+}
+
+.content-app .journey-bottomnav button svg.journey-nav-icon {
+  margin-bottom: 2px;
+}
