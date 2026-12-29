@@ -1861,3 +1861,40 @@ dialog form details summary {
   background: var(--green);
   color: var(--surface);
 }
+
+/* 오늘·하루 화면 밀도: 머리글 정보 한 줄, 장소는 작은 링크 모양(누르는 높이 44px 유지) */
+.day-facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.content-app .day-facts > * {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.day-facts > * + *::before {
+  content: '·';
+  margin-right: 6px;
+}
+.content-app .timeline-stop .place-chip:not(.place-chip-empty) {
+  margin: -6px 0 -4px;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.day-strip button[data-today]::after {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.content-app .go-today {
+  min-height: 44px;
+}
