@@ -17,6 +17,7 @@ import { isEditableGuide } from './guide-rules';
 import { ActionMenu, type MenuAction } from './ActionMenu';
 import { guideDisplayTitle, guideRegion } from './display-names';
 import { extractHeadings, headingId, readingSections, remarkHeadingIds, sourceSections } from './guide-view';
+import './design-n3.css';
 
 export function AssetImage({
   repo,
@@ -458,16 +459,59 @@ export function GuideDetail({
               target="_blank"
               rel="noreferrer"
             >
+              <svg
+                className="place-action-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
               AI 검색으로 자세히 보기
             </a>
             <PlaceMapLinks name={owner.payload.name} query={placeQuery(owner, regions)} />
             {owner.payload.wikiRef ? (
               <a href={owner.payload.wikiRef} target="_blank" rel="noreferrer">
+                <svg
+                  className="place-action-icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M14 5h5v5M10 14 19 5M19 14v5H5V5h5" />
+                </svg>
                 저장한 링크 보기
               </a>
             ) : null}
             {context ? null : (
               <button type="button" onClick={() => setDialog('info')}>
+                <svg
+                  className="place-action-icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.2 1.2M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.2-1.2" />
+                </svg>
                 {owner.payload.wikiRef ? '링크 바꾸기' : '링크 저장'}
               </button>
             )}
@@ -627,7 +671,10 @@ function GuideBody({
       ? [{ id: sectionHeadingId(section.key), label: section.title, level: 1 }, ...headings]
       : headings;
   });
+  const [activeTocId, setActiveTocId] = useState<string>('');
+  const selectedTocId = toc.some((entry) => entry.id === activeTocId) ? activeTocId : (toc[0]?.id ?? '');
   const jump = (id: string) => {
+    setActiveTocId(id);
     const heading = document.getElementById(id);
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
@@ -640,7 +687,9 @@ function GuideBody({
           {toc.map((entry) => (
             <button
               key={entry.id}
+              type="button"
               className={`toc-level-${entry.level}`}
+              aria-current={selectedTocId === entry.id ? 'location' : undefined}
               data-target={entry.id}
               onClick={() => jump(entry.id)}
             >
