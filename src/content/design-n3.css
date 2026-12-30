@@ -26,11 +26,11 @@
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
@@ -80,7 +80,7 @@
   min-height: 48px;
   height: 48px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 /* 본문 구분 목차: 기록/회고 전환과 같은 선택 상태가 보이는 segmented control 모양. */
@@ -91,7 +91,7 @@
   padding: 4px;
   margin: 12px 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--soft);
 }
 
@@ -101,11 +101,11 @@
   min-height: 44px;
   padding: 6px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -113,7 +113,7 @@
   background: var(--surface);
   color: var(--green);
   border-color: var(--line);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 
@@ -127,11 +127,11 @@
   min-height: 44px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: var(--font-md);
+  font-weight: var(--weight-regular);
   text-align: left;
   text-decoration: none;
 }
@@ -146,12 +146,12 @@
   margin-top: 6px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 
 .content-app .action-menu-panel button.danger {
   color: var(--danger, #c62828);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .content-app .action-sheet-cancel {
@@ -165,8 +165,8 @@
     margin-top: 8px;
     padding-top: 12px;
     border-top: 1px solid var(--line);
-    border-radius: 8px;
-    font-weight: 600;
+    border-radius: var(--radius-sm);
+    font-weight: var(--weight-semibold);
     color: var(--muted);
   }
 }

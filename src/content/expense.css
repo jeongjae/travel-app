@@ -10,14 +10,14 @@
 }
 
 .expense-line {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .retro-expense-summary {
   margin: 8px 0 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   overflow-wrap: anywhere;
 }
