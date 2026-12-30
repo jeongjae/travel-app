@@ -88,7 +88,9 @@ test('새 여행: 여행 저장 → 장소 단계 승인 → 연결 승인 → �
   await expect(page.getByRole('heading', { name: NAME, exact: true, level: 1 })).toBeVisible();
   const text = await exportedText(page);
   expect(text).toContain('## 장소');
-  expect(text).toMatch(/\| 가상 라멘집 \|  \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \| https:\/\/example.com\/ramen \|/);
+  expect(text).toMatch(
+    /\| 가상 라멘집 \|  \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \| https:\/\/example.com\/ramen \|/,
+  );
   expect(text).not.toContain('[영업시간(미확인)');
   await pastePlan(page, text, 'update');
   await expect(page.getByTestId('update-counts')).toContainText('추가 0 · 수정 0 · 삭제 0');
