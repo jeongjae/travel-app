@@ -111,6 +111,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     return;
   }
   const body = req.method === 'POST' ? await readBody(req) : undefined;
+  // 지도 검색어 찾기는 바로 답하는 요청이다. 아무 곳도 모른다고 답하고 AI 작업 요청 기록에는 넣지 않는다.
+  if ((body?.text as { format?: { name?: string } } | undefined)?.format?.name === 'map_names') {
+    const text = JSON.stringify({ places: [] });
+    send(res, 200, { status: 'completed', output: [{ content: [{ type: 'output_text', text }] }] });
+    return;
+  }
   requests.push({ method: req.method ?? '', path, body });
   if (path === '/v1/responses' && req.method === 'POST') {
     if (config.dropCreate) {

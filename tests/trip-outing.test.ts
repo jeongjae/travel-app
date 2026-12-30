@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBookingTable } from '../src/content/booking-import';
 import { routeSegments, weatherHref } from '../src/content/day-outing';
+import { mapProviderOf } from '../src/content/map-provider';
 import { placeQuery } from '../src/content/map-links';
 import { parseMapNames } from '../src/content/map-names';
 
@@ -83,5 +84,27 @@ describe('지도 검색어', () => {
     expect(placeQuery(place as never, [region as never])).toBe('仮想神社');
     place.payload.aliases = [];
     expect(placeQuery(place as never, [region as never])).toBe('가상 신사 가상시');
+  });
+});
+
+describe('중국 본토 여행의 Apple 지도', () => {
+  it('중국 본토 시간대만 Apple 지도를 고른다', () => {
+    expect(mapProviderOf('Asia/Shanghai')).toBe('apple');
+    expect(mapProviderOf('Asia/Hong_Kong')).toBe('google');
+    expect(mapProviderOf(undefined)).toBe('google');
+  });
+
+  it('동선은 경유지를 반복 파라미터로 넣고 한 링크에 15곳까지 담는다', () => {
+    const [only, ...rest] = routeSegments(
+      ['外滩', '豫园', '上海 博物馆', '田子坊', '新天地', '静安寺'].map((query) => ({ name: query, query })),
+      'apple',
+    );
+    expect(rest).toEqual([]);
+    const url = new URL(only.href);
+    expect(url.origin + url.pathname).toBe('https://maps.apple.com/directions');
+    expect(url.searchParams.get('source')).toBe('外滩');
+    expect(url.searchParams.getAll('waypoint')).toEqual(['豫园', '上海 博物馆', '田子坊', '新天地']);
+    expect(url.searchParams.get('destination')).toBe('静安寺');
+    expect(only.href).not.toContain('+');
   });
 });

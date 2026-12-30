@@ -4,7 +4,9 @@ import { DayOuting } from './DayOuting';
 import { showDevTools } from './deploy-env';
 import './design-hig.css';
 import { looseBookings, staysOn } from './day-summary';
-import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
+import { mapDirectionsUrl, mapSearchUrl, needsMapName, placeQuery } from './map-links';
+import { MapNameFill } from './MapNameFill';
+import { MapProviderContext, mapProviderOf } from './map-provider';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -342,6 +344,7 @@ export function ContentApp() {
       (selected && !hiddenTrips.includes(selected) ? selected : undefined) ?? nearestTrip(headers, hiddenTrips),
     header = headers.find((h) => h.tripId === tripId),
     currentPlanId = planId || header?.currentPlanVersionId;
+  const mapProvider = mapProviderOf(header?.defaultTimeZone);
   // 홈 화면 앱은 하루 넘게 켜진 채 이어질 수 있다. 다시 보일 때 여행 날짜가 바뀌었으면 오늘을 다시 정한다.
   useEffect(() => {
     if (!header) {
@@ -979,2087 +982,2124 @@ export function ContentApp() {
     </label>
   );
   return (
-    <div className="content-app journey-layout">
-      <header ref={topbarRef} className="journey-topbar">
-        <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
+    <MapProviderContext.Provider value={mapProvider}>
+      <div className="content-app journey-layout">
+        <header ref={topbarRef} className="journey-topbar">
+          <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
+            {header ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M4 11 12 4l8 7M6 10v10h12V10" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              'travel-app'
+            )}
+          </a>
           {header ? (
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <path d="M4 11 12 4l8 7M6 10v10h12V10" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <h1 className="journey-location">
+              <button
+                type="button"
+                className="trip-switch"
+                aria-expanded={tripMenu}
+                aria-controls="trip-library"
+                onClick={() => setTripMenu((open) => !open)}
+              >
+                {tripDisplayName(header.name)}
+                <span className="trip-caret" aria-hidden="true">
+                  ▾
+                </span>
+              </button>
+            </h1>
           ) : (
-            'travel-app'
+            <span className="journey-location">여행 가이드</span>
           )}
-        </a>
-        {header ? (
-          <h1 className="journey-location">
-            <button
-              type="button"
-              className="trip-switch"
-              aria-expanded={tripMenu}
-              aria-controls="trip-library"
-              onClick={() => setTripMenu((open) => !open)}
-            >
-              {tripDisplayName(header.name)}
-              <span className="trip-caret" aria-hidden="true">
-                ▾
-              </span>
-            </button>
-          </h1>
-        ) : (
-          <span className="journey-location">여행 가이드</span>
-        )}
-        {(header && isSampleTrip(header.tripId)) || reviewWorkspace(location.search) ? (
-          <div className="journey-topbar-badges">
-            {header && isSampleTrip(header.tripId) ? <span className="review-badge">체험용</span> : null}
-            {reviewWorkspace(location.search) ? (
-              <span className="review-badge" title="평소 사용하는 여행 저장소와 분리된 검토 공간입니다.">
-                검토 공간
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </header>
-      {loadedHeaders !== undefined && tripMenu && header ? (
-        <section className="journey-library" id="trip-library" aria-label="여행 전환·새 여행">
-          <div className="trip-library-head">
-            <h2>여행 목록</h2>
-            <button
-              type="button"
-              className="primary trip-add-button"
-              aria-label="새 여행"
-              onClick={() => setNewTripChoice(true)}
-              disabled={meta?.mode !== 'v2'}
-            >
-              +
-            </button>
-          </div>
-          {tripDisplayName(header.name) !== header.name ? <p className="trip-full-name">{header.name}</p> : null}
-          <nav className="trip-list-groups" aria-label="여행 선택">
-            {(
-              [
-                {
-                  key: 'ongoing',
-                  label: '진행 중',
-                  items: headers.filter((h) => h.startDate <= deviceTodayDate && deviceTodayDate <= h.endDate),
-                },
-                {
-                  key: 'upcoming',
-                  label: '다가오는',
-                  items: headers.filter((h) => h.startDate > deviceTodayDate),
-                },
-                {
-                  key: 'past',
-                  label: '지난 여행',
-                  items: headers.filter((h) => h.endDate < deviceTodayDate),
-                },
-              ] as const
-            )
-              .filter((group) => group.items.length > 0)
-              .map((group) => (
-                <div className="trip-group" key={group.key}>
-                  <h3 className="menu-group-title">{group.label}</h3>
-                  <div className="menu-card">
-                    {group.items.map((h) => (
-                      <div className="trip-row" key={h.tripId}>
-                        <button
-                          type="button"
-                          className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
-                          title={h.name}
-                          onClick={() => select(h.tripId)}
-                        >
-                          <span className="trip-item-name">{tripDisplayName(h.name)}</span>
-                          <span className="trip-item-dates">{formatDateRange(h.startDate, h.endDate)}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-toggle trip-info-btn"
-                          aria-label={`${tripDisplayName(h.name)} 정보`}
-                          onClick={() => setRenameTarget(h)}
-                        >
-                          <span aria-hidden="true">⋯</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-          </nav>
-        </section>
-      ) : null}
-      <main className="main" id="content-main">
-        <ErrorText error={error} />
-        {notice ? (
-          <p role="status" className="toast-notice">
-            {notice}
-          </p>
-        ) : null}
-        {!online ? (
-          <p role="status" className="offline">
-            오프라인 · 저장된 가이드 조회와 현장 기록을 이용할 수 있습니다.
-          </p>
-        ) : null}
-        {tab === '백업·복원' ? (
-          // 시작 화면에서 복원하면 여행이 생기므로, 여행 유무로 갈리기 전에 두어 완료 안내가 사라지지 않게 한다.
-          <Suspense
-            fallback={
-              <p role="status" className="tool-loading">
-                백업·복원 화면을 여는 중입니다.
-              </p>
-            }
-          >
-            <Recovery
-              repo={repo}
-              tripId={tripId}
-              backLabel={header ? '‹ 더보기' : '‹ 돌아가기'}
-              onBack={() => openTab(header ? '더보기' : '일정')}
-            />
-          </Suspense>
-        ) : meta?.mode === 'legacy' ? (
-          <section className="notice">
-            <h1>기존 여행을 확인해 주세요</h1>
-            <p>기존 원문을 보존한 채 새 가이드 저장소로 전환할 수 있습니다.</p>
-            <button
-              onClick={() =>
-                void action(async () => setLegacy(await repo.prepareLegacy()), '전환 전 내용을 검토하세요.')
-              }
-            >
-              기존 여행 전환 검토
-            </button>
-          </section>
-        ) : !header ? (
-          <section className="empty-start">
-            <h1>첫 여행을 만들어 보세요</h1>
-            <p>새 여행을 만들거나 체험용 여행으로 둘러보세요.</p>
-            <div className="button-row start-buttons">
-              <button type="button" className="primary" onClick={() => setNewTrip(true)} disabled={meta?.mode !== 'v2'}>
-                새 여행
-              </button>
+          {(header && isSampleTrip(header.tripId)) || reviewWorkspace(location.search) ? (
+            <div className="journey-topbar-badges">
+              {header && isSampleTrip(header.tripId) ? <span className="review-badge">체험용</span> : null}
+              {reviewWorkspace(location.search) ? (
+                <span className="review-badge" title="평소 사용하는 여행 저장소와 분리된 검토 공간입니다.">
+                  검토 공간
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </header>
+        {loadedHeaders !== undefined && tripMenu && header ? (
+          <section className="journey-library" id="trip-library" aria-label="여행 전환·새 여행">
+            <div className="trip-library-head">
+              <h2>여행 목록</h2>
               <button
                 type="button"
-                onClick={() => {
-                  setAiFlowStep(undefined);
-                  setPlanBrief(true);
-                }}
+                className="primary trip-add-button"
+                aria-label="새 여행"
+                onClick={() => setNewTripChoice(true)}
                 disabled={meta?.mode !== 'v2'}
               >
-                AI로 계획 만들기
-              </button>
-              <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
-                체험용 여행 둘러보기
-              </button>
-              <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
-                백업 파일로 복원
+                +
               </button>
             </div>
-            <div className="start-row start-advanced">
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setAiFlowStep(3);
-                  setPlanBrief(true);
-                }}
-                disabled={meta?.mode !== 'v2'}
-              >
-                AI 결과 붙여넣기
-              </button>
-              {packagePicker('고급: 여행 파일 가져오기', 'text-button-picker')}
-            </div>
-          </section>
-        ) : (
-          <>
-            {historical ? <p className="notice">과거 계획 · 당시 콘텐츠를 고정해 조회합니다.</p> : null}
-            {(() => {
-              const renderDayView = (showBackToSchedule: boolean) => {
-                if (!plan || !activeDay) {
-                  return null;
-                }
-                const dayNum = plan.days.toSorted((a, b) => a.ordinal - b.ordinal).indexOf(activeDay) + 1;
-                const dayRegionNames = [...new Set(activeDay.regionIds.map(regionName).filter(Boolean))];
-                const cityFallback =
-                  !dayRegionNames.length && activeDay.cityText && activeDay.cityText !== activeDay.title
-                    ? activeDay.cityText
-                    : '';
-                const headingRegion = dayRegionNames.join(', ') || cityFallback || undefined;
-                const overnightName = activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : '';
-                const extraOvernight = headingRegion
-                  ? overnightName
-                    ? overnightName !== headingRegion
-                      ? overnightName
-                      : undefined
-                    : undefined
-                  : overnightName || undefined;
-                const dayStays = staysOn(plan, activeDay.date);
-                const todayId = duringTrip && !historical ? openingDayId : undefined;
-                const places = dayItems
-                  .toSorted((a, b) => a.order - b.order)
-                  .flatMap((item) => item.placeLinks)
-                  .flatMap((link) => activePlaces.find((p) => p.entityId === link.placeId) ?? []);
-                const stops = places
-                  .map((place) => ({ name: place.payload.name, query: placeQuery(place, catalogRegionContents) }))
-                  .filter((stop, index, all) => stop.query !== all[index - 1]?.query);
-                // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
-                const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
-                const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
-                const dayMenuActions: MenuAction[] = [
-                  ...(!historical && dayItems.length > 1
-                    ? [{ label: '순서 바꾸기', onSelect: () => setOrderDraft([...dayItems]) }]
-                    : []),
-                  { label: '날짜 정보 수정', disabled: historical, onSelect: () => setDayInfoOpen(true) },
-                  ...(canEditPrep && stops.length
-                    ? [
-                        {
-                          label: '지도 검색어 고치기',
-                          onSelect: () => setMapNames([...new Set(places.map((p) => p.entityId))]),
-                        },
-                      ]
-                    : []),
-                  ...dayStays.map((stay) => ({
-                    label: '숙박 수정',
-                    ariaLabel: `${stay.baseText} 수정`,
-                    hint: dayStays.length > 1 ? stay.baseText : undefined,
-                    disabled: historical,
-                    onSelect: () => setStayEditor({ header: { ...header }, plan, stay }),
-                  })),
-                  { label: '날짜 더하기', disabled: historical, onSelect: () => setAddDayOpen(true) },
-                  ...(planEmpty ? [{ label: 'AI로 첫 일정 만들기', onSelect: () => setFirstPlan(true) }] : []),
+            {tripDisplayName(header.name) !== header.name ? <p className="trip-full-name">{header.name}</p> : null}
+            <nav className="trip-list-groups" aria-label="여행 선택">
+              {(
+                [
                   {
-                    label: 'AI로 일정 고치기',
-                    disabled: historical || meta?.mode !== 'v2',
-                    onSelect: () => {
-                      setExportDate(activeDay.date);
-                      setUpdateExport(true);
-                    },
-                  },
-                ];
-                const addActions: MenuAction[] = [
-                  {
-                    label: '활동',
-                    disabled: historical,
-                    onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId }),
+                    key: 'ongoing',
+                    label: '진행 중',
+                    items: headers.filter((h) => h.startDate <= deviceTodayDate && deviceTodayDate <= h.endDate),
                   },
                   {
-                    label: '숙박',
-                    disabled: historical,
-                    onSelect: () => setStayEditor({ header: { ...header }, plan, date: activeDay.date }),
+                    key: 'upcoming',
+                    label: '다가오는',
+                    items: headers.filter((h) => h.startDate > deviceTodayDate),
                   },
                   {
-                    label: '이동',
-                    hint: dayItems.length < 2 ? '활동이 2개 이상일 때' : undefined,
-                    disabled: historical || dayItems.length < 2,
-                    onSelect: () => setLegEditor({ header: { ...header }, plan, dayId: activeDay.dayId }),
+                    key: 'past',
+                    label: '지난 여행',
+                    items: headers.filter((h) => h.endDate < deviceTodayDate),
                   },
-                  ...(duringTrip ? [{ label: '예정 외 기록', onSelect: () => void record('unplanned') }] : []),
-                ];
-                const nextId =
-                  !showBackToSchedule && !historical
-                    ? nextDayActivity(dayItems, activeDay.date, (id) => dayRecords?.byActivity.get(id), now)?.activityId
-                    : undefined;
-                const pastIds = new Set(pastDayActivityIds(dayItems, nextId, now));
-                const pastUnrecorded = [...pastIds].filter((id) => !dayRecords?.byActivity.get(id)).length;
-                return (
-                  <section className="day-page">
-                    {showBackToSchedule ? (
-                      <button
-                        type="button"
-                        className="back-to-more back-link"
-                        onClick={() => setScheduleDayOpen(false)}
-                      >
-                        ‹ 일정
-                      </button>
-                    ) : null}
-                    {tripEnded ? (
-                      <p className="notice single-line-banner">
-                        여행이 끝났습니다 ·{' '}
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => {
-                            openTab('실제 기록');
-                            setRetroOpen(true);
-                          }}
-                        >
-                          회고
-                        </button>
-                      </p>
-                    ) : null}
-                    <DayStrip plan={plan} dayId={activeDay.dayId} todayId={todayId} onSelect={openDay} />
-                    {todayId && todayId !== activeDay.dayId ? (
-                      <button type="button" className="text-button go-today" onClick={() => openDay(todayId)}>
-                        오늘로 ›
-                      </button>
-                    ) : null}
-                    <DayLead
-                      day={activeDay}
-                      dayNumber={dayNum}
-                      items={dayItems}
-                      legs={plan.legs}
-                      catalog={catalog}
-                      headingRegion={headingRegion}
-                      overnightRegion={extraOvernight}
-                      recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
-                      now={now}
-                      showNow={!showBackToSchedule}
-                      busy={busy}
-                      onVisit={(item) => void quickVisit(item)}
-                      onAddActivity={
-                        historical
-                          ? undefined
-                          : () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId })
-                      }
-                      stays={dayStays.map((stay) => (
-                        <p key={stay.stayId} className="day-stay">
-                          숙박: {stay.baseText}
-                          {stayClock(stay.time.start)}
-                        </p>
-                      ))}
-                      menu={
-                        orderDraft ? null : (
-                          <ActionMenu
-                            label="이 날 메뉴"
-                            text="날짜 ⋯"
-                            sheet={formatLongDate(activeDay.date)}
-                            actions={dayMenuActions}
-                          />
-                        )
-                      }
-                      onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
-                    />
-                    <DayOuting date={activeDay.date} region={region} stops={stops} />
-                    <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
-                    {orderDraft ? (
-                      <div className="day-toolbar">
-                        <div className="button-row">
+                ] as const
+              )
+                .filter((group) => group.items.length > 0)
+                .map((group) => (
+                  <div className="trip-group" key={group.key}>
+                    <h3 className="menu-group-title">{group.label}</h3>
+                    <div className="menu-card">
+                      {group.items.map((h) => (
+                        <div className="trip-row" key={h.tripId}>
                           <button
                             type="button"
-                            className="primary"
-                            disabled={busy}
-                            onClick={() => proposeOrder(orderDraft)}
+                            className={`trip-item ${h.tripId === tripId ? 'selected' : ''}`}
+                            title={h.name}
+                            onClick={() => select(h.tripId)}
                           >
-                            완료
+                            <span className="trip-item-name">{tripDisplayName(h.name)}</span>
+                            <span className="trip-item-dates">{formatDateRange(h.startDate, h.endDate)}</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setOrderDraft(null);
-                              setDragIndex(null);
-                            }}
+                            className="menu-toggle trip-info-btn"
+                            aria-label={`${tripDisplayName(h.name)} 정보`}
+                            onClick={() => setRenameTarget(h)}
                           >
-                            취소
+                            <span aria-hidden="true">⋯</span>
                           </button>
                         </div>
-                      </div>
-                    ) : null}
-                    <div className="day-timeline" ref={timelineListRef}>
-                      {orderDraft ? (
-                        orderDraft.map((item, idx) => (
-                          <article
-                            key={item.activityId}
-                            data-order-item={item.activityId}
-                            className={`content-row drag-order-item${dragIndex === idx ? ' dragging' : ''}`}
-                            onPointerMove={(e) => {
-                              if (dragIndex === null || !timelineListRef.current) {
-                                return;
-                              }
-                              const rows = [
-                                ...timelineListRef.current.querySelectorAll<HTMLElement>('[data-order-item]'),
-                              ];
-                              const targetIdx = rows.findIndex((row) => {
-                                const rect = row.getBoundingClientRect();
-                                return e.clientY >= rect.top && e.clientY <= rect.bottom;
-                              });
-                              if (targetIdx >= 0 && targetIdx !== dragIndex) {
-                                moveDraftIndex(dragIndex, targetIdx);
-                              }
+                      ))}
+                    </div>
+                  </div>
+                ))}
+            </nav>
+          </section>
+        ) : null}
+        <main className="main" id="content-main">
+          <ErrorText error={error} />
+          {notice ? (
+            <p role="status" className="toast-notice">
+              {notice}
+            </p>
+          ) : null}
+          {!online ? (
+            <p role="status" className="offline">
+              오프라인 · 저장된 가이드 조회와 현장 기록을 이용할 수 있습니다.
+            </p>
+          ) : null}
+          {tab === '백업·복원' ? (
+            // 시작 화면에서 복원하면 여행이 생기므로, 여행 유무로 갈리기 전에 두어 완료 안내가 사라지지 않게 한다.
+            <Suspense
+              fallback={
+                <p role="status" className="tool-loading">
+                  백업·복원 화면을 여는 중입니다.
+                </p>
+              }
+            >
+              <Recovery
+                repo={repo}
+                tripId={tripId}
+                backLabel={header ? '‹ 더보기' : '‹ 돌아가기'}
+                onBack={() => openTab(header ? '더보기' : '일정')}
+              />
+            </Suspense>
+          ) : meta?.mode === 'legacy' ? (
+            <section className="notice">
+              <h1>기존 여행을 확인해 주세요</h1>
+              <p>기존 원문을 보존한 채 새 가이드 저장소로 전환할 수 있습니다.</p>
+              <button
+                onClick={() =>
+                  void action(async () => setLegacy(await repo.prepareLegacy()), '전환 전 내용을 검토하세요.')
+                }
+              >
+                기존 여행 전환 검토
+              </button>
+            </section>
+          ) : !header ? (
+            <section className="empty-start">
+              <h1>첫 여행을 만들어 보세요</h1>
+              <p>새 여행을 만들거나 체험용 여행으로 둘러보세요.</p>
+              <div className="button-row start-buttons">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => setNewTrip(true)}
+                  disabled={meta?.mode !== 'v2'}
+                >
+                  새 여행
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiFlowStep(undefined);
+                    setPlanBrief(true);
+                  }}
+                  disabled={meta?.mode !== 'v2'}
+                >
+                  AI로 계획 만들기
+                </button>
+                <button type="button" onClick={() => setSample(true)} disabled={busy || meta?.mode !== 'v2'}>
+                  체험용 여행 둘러보기
+                </button>
+                <button type="button" disabled={!ready} onClick={() => openTab('백업·복원')}>
+                  백업 파일로 복원
+                </button>
+              </div>
+              <div className="start-row start-advanced">
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setAiFlowStep(3);
+                    setPlanBrief(true);
+                  }}
+                  disabled={meta?.mode !== 'v2'}
+                >
+                  AI 결과 붙여넣기
+                </button>
+                {packagePicker('고급: 여행 파일 가져오기', 'text-button-picker')}
+              </div>
+            </section>
+          ) : (
+            <>
+              {historical ? <p className="notice">과거 계획 · 당시 콘텐츠를 고정해 조회합니다.</p> : null}
+              {(() => {
+                const renderDayView = (showBackToSchedule: boolean) => {
+                  if (!plan || !activeDay) {
+                    return null;
+                  }
+                  const dayNum = plan.days.toSorted((a, b) => a.ordinal - b.ordinal).indexOf(activeDay) + 1;
+                  const dayRegionNames = [...new Set(activeDay.regionIds.map(regionName).filter(Boolean))];
+                  const cityFallback =
+                    !dayRegionNames.length && activeDay.cityText && activeDay.cityText !== activeDay.title
+                      ? activeDay.cityText
+                      : '';
+                  const headingRegion = dayRegionNames.join(', ') || cityFallback || undefined;
+                  const overnightName = activeDay.overnightRegionId ? regionName(activeDay.overnightRegionId) : '';
+                  const extraOvernight = headingRegion
+                    ? overnightName
+                      ? overnightName !== headingRegion
+                        ? overnightName
+                        : undefined
+                      : undefined
+                    : overnightName || undefined;
+                  const dayStays = staysOn(plan, activeDay.date);
+                  const todayId = duringTrip && !historical ? openingDayId : undefined;
+                  const places = dayItems
+                    .toSorted((a, b) => a.order - b.order)
+                    .flatMap((item) => item.placeLinks)
+                    .flatMap((link) => activePlaces.find((p) => p.entityId === link.placeId) ?? []);
+                  const stops = places
+                    .map((place) => ({ name: place.payload.name, query: placeQuery(place, catalogRegionContents) }))
+                    .filter((stop, index, all) => stop.query !== all[index - 1]?.query);
+                  // AI로 만든 여행은 날짜에 지역이 없을 수 있어 장소의 지역, 도시 글, 첫 장소 순으로 찾는다.
+                  const placeRegion = places.flatMap((place) => place.payload.regionIds).map(regionName)[0];
+                  const region = dayRegionNames[0] || placeRegion || activeDay.cityText || stops[0]?.name || '';
+                  const dayMenuActions: MenuAction[] = [
+                    ...(!historical && dayItems.length > 1
+                      ? [{ label: '순서 바꾸기', onSelect: () => setOrderDraft([...dayItems]) }]
+                      : []),
+                    { label: '날짜 정보 수정', disabled: historical, onSelect: () => setDayInfoOpen(true) },
+                    ...(canEditPrep && stops.length
+                      ? [
+                          {
+                            label: '지도 검색어 고치기',
+                            onSelect: () => setMapNames([...new Set(places.map((p) => p.entityId))]),
+                          },
+                        ]
+                      : []),
+                    ...dayStays.map((stay) => ({
+                      label: '숙박 수정',
+                      ariaLabel: `${stay.baseText} 수정`,
+                      hint: dayStays.length > 1 ? stay.baseText : undefined,
+                      disabled: historical,
+                      onSelect: () => setStayEditor({ header: { ...header }, plan, stay }),
+                    })),
+                    { label: '날짜 더하기', disabled: historical, onSelect: () => setAddDayOpen(true) },
+                    ...(planEmpty ? [{ label: 'AI로 첫 일정 만들기', onSelect: () => setFirstPlan(true) }] : []),
+                    {
+                      label: 'AI로 일정 고치기',
+                      disabled: historical || meta?.mode !== 'v2',
+                      onSelect: () => {
+                        setExportDate(activeDay.date);
+                        setUpdateExport(true);
+                      },
+                    },
+                  ];
+                  const addActions: MenuAction[] = [
+                    {
+                      label: '활동',
+                      disabled: historical,
+                      onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId }),
+                    },
+                    {
+                      label: '숙박',
+                      disabled: historical,
+                      onSelect: () => setStayEditor({ header: { ...header }, plan, date: activeDay.date }),
+                    },
+                    {
+                      label: '이동',
+                      hint: dayItems.length < 2 ? '활동이 2개 이상일 때' : undefined,
+                      disabled: historical || dayItems.length < 2,
+                      onSelect: () => setLegEditor({ header: { ...header }, plan, dayId: activeDay.dayId }),
+                    },
+                    ...(duringTrip ? [{ label: '예정 외 기록', onSelect: () => void record('unplanned') }] : []),
+                  ];
+                  const nextId =
+                    !showBackToSchedule && !historical
+                      ? nextDayActivity(dayItems, activeDay.date, (id) => dayRecords?.byActivity.get(id), now)
+                          ?.activityId
+                      : undefined;
+                  const pastIds = new Set(pastDayActivityIds(dayItems, nextId, now));
+                  const pastUnrecorded = [...pastIds].filter((id) => !dayRecords?.byActivity.get(id)).length;
+                  return (
+                    <section className="day-page">
+                      {showBackToSchedule ? (
+                        <button
+                          type="button"
+                          className="back-to-more back-link"
+                          onClick={() => setScheduleDayOpen(false)}
+                        >
+                          ‹ 일정
+                        </button>
+                      ) : null}
+                      {tripEnded ? (
+                        <p className="notice single-line-banner">
+                          여행이 끝났습니다 ·{' '}
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => {
+                              openTab('실제 기록');
+                              setRetroOpen(true);
                             }}
-                            onPointerUp={() => setDragIndex(null)}
-                            onPointerCancel={() => setDragIndex(null)}
                           >
+                            회고
+                          </button>
+                        </p>
+                      ) : null}
+                      <DayStrip plan={plan} dayId={activeDay.dayId} todayId={todayId} onSelect={openDay} />
+                      {todayId && todayId !== activeDay.dayId ? (
+                        <button type="button" className="text-button go-today" onClick={() => openDay(todayId)}>
+                          오늘로 ›
+                        </button>
+                      ) : null}
+                      <DayLead
+                        day={activeDay}
+                        dayNumber={dayNum}
+                        items={dayItems}
+                        legs={plan.legs}
+                        catalog={catalog}
+                        headingRegion={headingRegion}
+                        overnightRegion={extraOvernight}
+                        recordOf={(activityId) => dayRecords?.byActivity.get(activityId)}
+                        now={now}
+                        showNow={!showBackToSchedule}
+                        busy={busy}
+                        onVisit={(item) => void quickVisit(item)}
+                        onAddActivity={
+                          historical
+                            ? undefined
+                            : () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId })
+                        }
+                        stays={dayStays.map((stay) => (
+                          <p key={stay.stayId} className="day-stay">
+                            숙박: {stay.baseText}
+                            {stayClock(stay.time.start)}
+                          </p>
+                        ))}
+                        menu={
+                          orderDraft ? null : (
+                            <ActionMenu
+                              label="이 날 메뉴"
+                              text="날짜 ⋯"
+                              sheet={formatLongDate(activeDay.date)}
+                              actions={dayMenuActions}
+                            />
+                          )
+                        }
+                        onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
+                      />
+                      {canEditPrep && header ? (
+                        <MapNameFill
+                          repo={repo}
+                          header={header}
+                          places={activePlaces.filter((place) => needsMapName(place, header.defaultTimeZone))}
+                          regions={catalogRegionContents}
+                          onFilled={setNotice}
+                        />
+                      ) : null}
+                      <DayOuting date={activeDay.date} region={region} stops={stops} />
+                      <DayPhotos
+                        repo={repo}
+                        day={activeDay}
+                        items={plan.items}
+                        places={activePlaces}
+                        context={context}
+                      />
+                      {orderDraft ? (
+                        <div className="day-toolbar">
+                          <div className="button-row">
                             <button
                               type="button"
-                              className="drag-handle"
-                              aria-label={`${item.title} 순서 끌기`}
-                              onPointerDown={(e) => {
-                                e.currentTarget.setPointerCapture(e.pointerId);
-                                setDragIndex(idx);
+                              className="primary"
+                              disabled={busy}
+                              onClick={() => proposeOrder(orderDraft)}
+                            >
+                              완료
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOrderDraft(null);
+                                setDragIndex(null);
                               }}
                             >
-                              ≡
+                              취소
                             </button>
-                            <div className="drag-item-info">
-                              <strong>{item.title}</strong>
-                              <span className="muted">{planTimeLabel(item.time)}</span>
-                            </div>
-                            <div className="drag-step-buttons">
+                          </div>
+                        </div>
+                      ) : null}
+                      <div className="day-timeline" ref={timelineListRef}>
+                        {orderDraft ? (
+                          orderDraft.map((item, idx) => (
+                            <article
+                              key={item.activityId}
+                              data-order-item={item.activityId}
+                              className={`content-row drag-order-item${dragIndex === idx ? ' dragging' : ''}`}
+                              onPointerMove={(e) => {
+                                if (dragIndex === null || !timelineListRef.current) {
+                                  return;
+                                }
+                                const rows = [
+                                  ...timelineListRef.current.querySelectorAll<HTMLElement>('[data-order-item]'),
+                                ];
+                                const targetIdx = rows.findIndex((row) => {
+                                  const rect = row.getBoundingClientRect();
+                                  return e.clientY >= rect.top && e.clientY <= rect.bottom;
+                                });
+                                if (targetIdx >= 0 && targetIdx !== dragIndex) {
+                                  moveDraftIndex(dragIndex, targetIdx);
+                                }
+                              }}
+                              onPointerUp={() => setDragIndex(null)}
+                              onPointerCancel={() => setDragIndex(null)}
+                            >
                               <button
                                 type="button"
-                                aria-label={`${item.title} 위로`}
-                                disabled={idx === 0}
-                                onClick={() => moveDraftIndex(idx, idx - 1)}
+                                className="drag-handle"
+                                aria-label={`${item.title} 순서 끌기`}
+                                onPointerDown={(e) => {
+                                  e.currentTarget.setPointerCapture(e.pointerId);
+                                  setDragIndex(idx);
+                                }}
                               >
-                                ▲
+                                ≡
                               </button>
+                              <div className="drag-item-info">
+                                <strong>{item.title}</strong>
+                                <span className="muted">{planTimeLabel(item.time)}</span>
+                              </div>
+                              <div className="drag-step-buttons">
+                                <button
+                                  type="button"
+                                  aria-label={`${item.title} 위로`}
+                                  disabled={idx === 0}
+                                  onClick={() => moveDraftIndex(idx, idx - 1)}
+                                >
+                                  ▲
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`${item.title} 아래로`}
+                                  disabled={idx === orderDraft.length - 1}
+                                  onClick={() => moveDraftIndex(idx, idx + 1)}
+                                >
+                                  ▼
+                                </button>
+                              </div>
+                            </article>
+                          ))
+                        ) : (
+                          <>
+                            {pastIds.size ? (
                               <button
                                 type="button"
-                                aria-label={`${item.title} 아래로`}
-                                disabled={idx === orderDraft.length - 1}
-                                onClick={() => moveDraftIndex(idx, idx + 1)}
+                                className="past-toggle"
+                                aria-expanded={showPast}
+                                onClick={() => setShowPast(!showPast)}
                               >
-                                ▼
+                                지난 일정 {pastIds.size}개{pastUnrecorded ? ` · 기록 안 함 ${pastUnrecorded}개` : ''}
+                                <span aria-hidden="true">{showPast ? ' ▾' : ' ›'}</span>
+                              </button>
+                            ) : null}
+                            {(() => {
+                              return dayItems.map((i) => {
+                                if (pastIds.has(i.activityId) && !showPast) {
+                                  return null;
+                                }
+                                const placeId = i.placeLinks[0]?.placeId;
+                                const targetPlace = placeId
+                                  ? activePlaces.find((p) => p.entityId === placeId)
+                                  : undefined;
+                                const placeName =
+                                  catalog.find(
+                                    (c): c is Extract<ContentRevision, { kind: 'place' }> =>
+                                      c.kind === 'place' && c.entityId === placeId,
+                                  )?.payload.name ?? placeId;
+                                const hasPlacePhoto = Boolean(
+                                  targetPlace?.payload.assetRefs.find((asset) => asset.role === 'hero') ??
+                                  targetPlace?.payload.assetRefs[0],
+                                );
+                                const photoActionLabel = hasPlacePhoto ? '장소 사진 바꾸기' : '장소 사진 넣기';
+                                const isCurrentCard = i.activityId === nextId;
+                                const canLinkPlace = !placeId && !historical && meta?.mode === 'v2';
+                                // 확실한 것은 자동으로 잇는다. 여럿이거나 불확실한 것만 카드에서 묻는다.
+                                const match = canLinkPlace ? matchPlace(i, activePlaces) : undefined;
+                                const unsure = match && 'candidates' in match ? match.candidates : [];
+                                const openPlaceLink = () =>
+                                  setLinkTarget({
+                                    header: { ...header },
+                                    item: i,
+                                    dayRegionId: activeDay.regionIds[0],
+                                  });
+                                const mapUrl = mapHref(
+                                  catalog.find(
+                                    (content) => content.kind === 'map-target' && content.entityId === i.mapTargetId,
+                                  ),
+                                  mapProvider,
+                                );
+                                const menuActions: MenuAction[] = [
+                                  ...(dayRecords?.byActivity.get(i.activityId)
+                                    ? []
+                                    : [{ label: '방문 기록', disabled: busy, onSelect: () => void quickVisit(i) }]),
+                                  { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
+                                  {
+                                    label: '메모',
+                                    onSelect: () =>
+                                      setNoteTarget({
+                                        header: { ...header },
+                                        label: i.title,
+                                        ref: {
+                                          tripId: header.tripId,
+                                          targetKind: 'activity',
+                                          entityId: i.activityId,
+                                          planVersionId: plan.planVersionId,
+                                        },
+                                      }),
+                                  },
+                                  ...(mapUrl ? [{ label: '외부 지도 열기', href: mapUrl }] : []),
+                                  ...(!mapUrl && targetPlace
+                                    ? [
+                                        {
+                                          label: '지도에서 보기',
+                                          href: mapSearchUrl(
+                                            placeQuery(targetPlace, catalogRegionContents),
+                                            mapProvider,
+                                          ),
+                                        },
+                                        {
+                                          label: '길찾기',
+                                          href: mapDirectionsUrl(
+                                            placeQuery(targetPlace, catalogRegionContents),
+                                            mapProvider,
+                                          ),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(placeId && meta?.mode === 'v2'
+                                    ? [
+                                        {
+                                          label: photoActionLabel,
+                                          ariaLabel: `${placeName} ${photoActionLabel}`,
+                                          disabled: historical,
+                                          onSelect: () => setPhotoPlace(targetPlace),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(canLinkPlace
+                                    ? [
+                                        {
+                                          label: '장소 연결',
+                                          divider: true,
+                                          onSelect: openPlaceLink,
+                                        },
+                                      ]
+                                    : []),
+                                  ...(showBackToSchedule
+                                    ? [
+                                        {
+                                          label: '일정 수정',
+                                          divider: !canLinkPlace,
+                                          disabled: historical,
+                                          onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
+                                        },
+                                        {
+                                          label: '일정에서 제거',
+                                          danger: true,
+                                          disabled: historical || busy,
+                                          onSelect: () => setRemoveTarget(i),
+                                        },
+                                      ]
+                                    : []),
+                                ];
+                                return (
+                                  <Fragment key={i.activityId}>
+                                    {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
+                                    <article
+                                      className={`content-row timeline-stop${isCurrentCard ? ' timeline-current' : ''}`}
+                                    >
+                                      <div className="activity-actions">
+                                        <ActionMenu
+                                          label={`${i.title} 더보기 메뉴`}
+                                          sheet={i.title}
+                                          actions={menuActions}
+                                        />
+                                      </div>
+                                      <p className="timeline-time" title={timeLabel(i.time.start)}>
+                                        {planTimeLabel(i.time)}
+                                      </p>
+                                      {!isCurrentCard
+                                        ? (() => {
+                                            const category = visibleActivityCategory(i.category);
+                                            return category ? (
+                                              <p className="muted activity-category">{category}</p>
+                                            ) : null;
+                                          })()
+                                        : null}
+                                      <h3>{i.title}</h3>
+                                      {placeId && !isCurrentCard ? (
+                                        <button
+                                          type="button"
+                                          className="place-chip"
+                                          aria-label={`장소 안내 · ${placeName}`}
+                                          data-return={`activity-${i.activityId}`}
+                                          onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
+                                        >
+                                          <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11Zm0-8.8a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" />
+                                          </svg>
+                                          {placeName}
+                                          <span aria-hidden="true"> ›</span>
+                                        </button>
+                                      ) : unsure.length ? (
+                                        <button
+                                          type="button"
+                                          className="place-chip place-chip-empty"
+                                          aria-label={`${i.title} 장소 확인`}
+                                          onClick={openPlaceLink}
+                                        >
+                                          장소 확인: {unsure.map((place) => place.payload.name).join(' · ')}
+                                        </button>
+                                      ) : null}
+                                      {isCurrentCard ? (
+                                        <p className="muted timeline-current-marker">지금·다음 카드에 표시 중</p>
+                                      ) : (
+                                        <>
+                                          {(() => {
+                                            const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
+                                            const visitId = i.placeLinks.find(
+                                              (link) => link.relation === 'visit',
+                                            )?.placeId;
+                                            const photoLabel =
+                                              activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
+                                            return photo ? (
+                                              <figure className="activity-photo">
+                                                <AssetImage
+                                                  repo={repo}
+                                                  tripId={header.tripId}
+                                                  assetId={
+                                                    context
+                                                      ? photo.assetId
+                                                      : (thumbnails.get(photo.assetId) ?? photo.assetId)
+                                                  }
+                                                  context={context}
+                                                  alt={photoLabel}
+                                                  className="activity-thumb"
+                                                  hideWhenMissing
+                                                />
+                                                <figcaption>{photoLabel}</figcaption>
+                                              </figure>
+                                            ) : null;
+                                          })()}
+                                          <RecordBadge
+                                            record={dayRecords?.byActivity.get(i.activityId)}
+                                            planDate={activeDay.date}
+                                          />
+                                          <p>{displayMemo(i.summary)}</p>
+                                          {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
+                                          {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
+                                          {i.executionNote ? <p>{i.executionNote}</p> : null}
+                                          {i.executionMarkers.map((marker, index) => (
+                                            <p key={index} className="muted">
+                                              {marker.label} · {marker.detail}
+                                            </p>
+                                          ))}
+                                          {i.optional ? <p className="muted">선택 활동</p> : null}
+                                          {i.officialUrl ? (
+                                            <a
+                                              className="official-link"
+                                              href={i.officialUrl}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                            >
+                                              공식 안내
+                                            </a>
+                                          ) : null}
+                                        </>
+                                      )}
+                                      <SavedNotes
+                                        notes={notesForTarget(records, {
+                                          tripId: header.tripId,
+                                          targetKind: 'activity',
+                                          entityId: i.activityId,
+                                        })}
+                                      />
+                                      {plan.legs
+                                        .filter(
+                                          (leg) => leg.dayId === activeDay.dayId && leg.fromActivityId === i.activityId,
+                                        )
+                                        .map((leg) => {
+                                          const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
+                                          return (
+                                            <div className="timeline-leg" key={leg.legId}>
+                                              <LegLine
+                                                label={label}
+                                                adjacent={isAdjacentLeg(leg, dayItems)}
+                                                summary={legSummary(leg)}
+                                                onEdit={
+                                                  historical
+                                                    ? undefined
+                                                    : () =>
+                                                        setLegEditor({
+                                                          header: { ...header },
+                                                          plan,
+                                                          dayId: leg.dayId,
+                                                          leg,
+                                                        })
+                                                }
+                                              />
+                                              <MapLink
+                                                target={catalog.find(
+                                                  (content) =>
+                                                    content.kind === 'map-target' &&
+                                                    content.entityId === leg.mapTargetId,
+                                                )}
+                                              />
+                                            </div>
+                                          );
+                                        })}
+                                    </article>
+                                  </Fragment>
+                                );
+                              });
+                            })()}
+                            {timelinePlacement.trailing.map(renderRecordCard)}
+                          </>
+                        )}
+                      </div>
+                      <DayBookings
+                        items={dayItems}
+                        catalog={catalog}
+                        bookings={looseBookings(
+                          catalog.filter((c): c is BookingContent => c.kind === 'booking'),
+                          dayItems,
+                          activeDay.date,
+                        )}
+                        onSelectBooking={(bid) => {
+                          openTab('준비', tab === '일정' ? '일정' : '더보기');
+                          setBookingHighlightId(bid);
+                        }}
+                      />
+                      <DayDetails
+                        repo={repo}
+                        day={activeDay}
+                        context={context}
+                        onNavigate={(kind, id) => navigate(kind, id, `day-guide-${id}`)}
+                      />
+                      <div className="stay-leg-actions day-add-actions" role="group" aria-label="일정 추가">
+                        <ActionMenu label="추가" text="+ 추가" sheet="추가" actions={addActions} />
+                      </div>
+                      {!showBackToSchedule && todayBackupPrompt ? (
+                        <p className="muted today-backup-prompt">
+                          <button type="button" className="text-button" onClick={() => openTab('백업·복원')}>
+                            {todayBackupPrompt}
+                          </button>
+                        </p>
+                      ) : null}
+                    </section>
+                  );
+                };
+                const sortedDays = plan ? plan.days.toSorted((a, b) => a.ordinal - b.ordinal) : [];
+                const firstDay = sortedDays[0];
+                const firstDayItems = firstDay
+                  ? plan!.items.filter((i) => i.dayId === firstDay.dayId).toSorted((a, b) => a.order - b.order)
+                  : [];
+                const taskItems = catalog.filter(
+                  (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
+                );
+                const remainingTasks = taskItems.filter((task) => {
+                  const state = records
+                    .filter(
+                      (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
+                        r.kind === 'task-state' &&
+                        r.payload.taskRef.entityId === task.entityId &&
+                        r.payload.taskRef.revisionId === task.revisionId,
+                    )
+                    .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
+                  return !state?.payload.completed;
+                }).length;
+                const postSummary = tripPhase === 'after' ? tripPostSummary(plan, records) : undefined;
+                const daysUntil =
+                  tripPhase === 'before' && todayTripDate ? daysUntilDate(todayTripDate, header.startDate) : 0;
+                return (
+                  <>
+                    {planEmpty && (tab === '일정' || (tab === '전체 일정' && !scheduleDayOpen)) ? (
+                      <FirstPlanCard onStart={() => setFirstPlan(true)} />
+                    ) : null}
+                    {tab === '전체 일정' && plan ? (
+                      scheduleDayOpen ? (
+                        renderDayView(true)
+                      ) : (
+                        <ScheduleOverview
+                          plan={plan}
+                          todayId={duringTrip && !historical ? openingDayId : undefined}
+                          onSelect={openScheduleDay}
+                          regionName={regionName}
+                          bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+                        />
+                      )
+                    ) : null}
+                    {tab === '일정' && plan ? (
+                      historical || tripPhase === 'during' ? (
+                        renderDayView(false)
+                      ) : tripPhase === 'before' ? (
+                        <section className="day-page today-phase-page">
+                          <article className="today-summary-card">
+                            <p className="journey-label">여행 전</p>
+                            <h2>
+                              D-{daysUntil} · {formatLongDate(header.startDate)}
+                            </h2>
+                            <div className="button-row">
+                              <button type="button" onClick={() => openTab('준비', '일정')}>
+                                {remainingTasks > 0 ? `할 일 ${remainingTasks}개 남음` : '준비 보기'}
                               </button>
                             </div>
                           </article>
-                        ))
-                      ) : (
-                        <>
-                          {pastIds.size ? (
-                            <button
-                              type="button"
-                              className="past-toggle"
-                              aria-expanded={showPast}
-                              onClick={() => setShowPast(!showPast)}
-                            >
-                              지난 일정 {pastIds.size}개{pastUnrecorded ? ` · 기록 안 함 ${pastUnrecorded}개` : ''}
-                              <span aria-hidden="true">{showPast ? ' ▾' : ' ›'}</span>
-                            </button>
+                          {firstDay ? (
+                            <section className="today-preview" aria-label="첫째 날 일정 미리보기">
+                              <h3>첫째 날 · {firstDay.title || formatLongDate(firstDay.date)}</h3>
+                              {firstDayItems.length ? (
+                                <ul className="today-preview-list">
+                                  {firstDayItems.slice(0, 3).map((item) => (
+                                    <li key={item.activityId}>
+                                      <span className="muted">{clockLabel(item.time.start)}</span> {item.title}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="muted">아직 첫째 날 활동이 없습니다.</p>
+                              )}
+                              <div className="button-row">
+                                <button
+                                  type="button"
+                                  className="primary"
+                                  onClick={() => openScheduleDay(firstDay.dayId)}
+                                >
+                                  첫째 날 보기
+                                </button>
+                                <button type="button" onClick={() => openTab('전체 일정')}>
+                                  전체 일정 보기
+                                </button>
+                              </div>
+                            </section>
                           ) : null}
-                          {(() => {
-                            return dayItems.map((i) => {
-                              if (pastIds.has(i.activityId) && !showPast) {
-                                return null;
-                              }
-                              const placeId = i.placeLinks[0]?.placeId;
-                              const targetPlace = placeId
-                                ? activePlaces.find((p) => p.entityId === placeId)
-                                : undefined;
-                              const placeName =
-                                catalog.find(
-                                  (c): c is Extract<ContentRevision, { kind: 'place' }> =>
-                                    c.kind === 'place' && c.entityId === placeId,
-                                )?.payload.name ?? placeId;
-                              const hasPlacePhoto = Boolean(
-                                targetPlace?.payload.assetRefs.find((asset) => asset.role === 'hero') ??
-                                targetPlace?.payload.assetRefs[0],
-                              );
-                              const photoActionLabel = hasPlacePhoto ? '장소 사진 바꾸기' : '장소 사진 넣기';
-                              const isCurrentCard = i.activityId === nextId;
-                              const canLinkPlace = !placeId && !historical && meta?.mode === 'v2';
-                              // 확실한 것은 자동으로 잇는다. 여럿이거나 불확실한 것만 카드에서 묻는다.
-                              const match = canLinkPlace ? matchPlace(i, activePlaces) : undefined;
-                              const unsure = match && 'candidates' in match ? match.candidates : [];
-                              const openPlaceLink = () =>
-                                setLinkTarget({ header: { ...header }, item: i, dayRegionId: activeDay.regionIds[0] });
-                              const mapUrl = mapHref(
-                                catalog.find(
-                                  (content) => content.kind === 'map-target' && content.entityId === i.mapTargetId,
-                                ),
-                              );
-                              const menuActions: MenuAction[] = [
-                                ...(dayRecords?.byActivity.get(i.activityId)
-                                  ? []
-                                  : [{ label: '방문 기록', disabled: busy, onSelect: () => void quickVisit(i) }]),
-                                { label: '건너뜀 기록', onSelect: () => void record('skipped', i) },
-                                {
-                                  label: '메모',
-                                  onSelect: () =>
-                                    setNoteTarget({
-                                      header: { ...header },
-                                      label: i.title,
-                                      ref: {
-                                        tripId: header.tripId,
-                                        targetKind: 'activity',
-                                        entityId: i.activityId,
-                                        planVersionId: plan.planVersionId,
-                                      },
-                                    }),
-                                },
-                                ...(mapUrl ? [{ label: '외부 지도 열기', href: mapUrl }] : []),
-                                ...(!mapUrl && targetPlace
-                                  ? [
-                                      {
-                                        label: '지도에서 보기',
-                                        href: mapSearchUrl(placeQuery(targetPlace, catalogRegionContents)),
-                                      },
-                                      {
-                                        label: '길찾기',
-                                        href: mapDirectionsUrl(placeQuery(targetPlace, catalogRegionContents)),
-                                      },
-                                    ]
-                                  : []),
-                                ...(placeId && meta?.mode === 'v2'
-                                  ? [
-                                      {
-                                        label: photoActionLabel,
-                                        ariaLabel: `${placeName} ${photoActionLabel}`,
-                                        disabled: historical,
-                                        onSelect: () => setPhotoPlace(targetPlace),
-                                      },
-                                    ]
-                                  : []),
-                                ...(canLinkPlace
-                                  ? [
-                                      {
-                                        label: '장소 연결',
-                                        divider: true,
-                                        onSelect: openPlaceLink,
-                                      },
-                                    ]
-                                  : []),
-                                ...(showBackToSchedule
-                                  ? [
-                                      {
-                                        label: '일정 수정',
-                                        divider: !canLinkPlace,
-                                        disabled: historical,
-                                        onSelect: () => setPlanEditor({ header: { ...header }, plan, item: i }),
-                                      },
-                                      {
-                                        label: '일정에서 제거',
-                                        danger: true,
-                                        disabled: historical || busy,
-                                        onSelect: () => setRemoveTarget(i),
-                                      },
-                                    ]
-                                  : []),
-                              ];
-                              return (
-                                <Fragment key={i.activityId}>
-                                  {(timelinePlacement.before.get(i.activityId) ?? []).map(renderRecordCard)}
-                                  <article
-                                    className={`content-row timeline-stop${isCurrentCard ? ' timeline-current' : ''}`}
-                                  >
-                                    <div className="activity-actions">
-                                      <ActionMenu
-                                        label={`${i.title} 더보기 메뉴`}
-                                        sheet={i.title}
-                                        actions={menuActions}
-                                      />
-                                    </div>
-                                    <p className="timeline-time" title={timeLabel(i.time.start)}>
-                                      {planTimeLabel(i.time)}
-                                    </p>
-                                    {!isCurrentCard
-                                      ? (() => {
-                                          const category = visibleActivityCategory(i.category);
-                                          return category ? (
-                                            <p className="muted activity-category">{category}</p>
-                                          ) : null;
-                                        })()
-                                      : null}
-                                    <h3>{i.title}</h3>
-                                    {placeId && !isCurrentCard ? (
-                                      <button
-                                        type="button"
-                                        className="place-chip"
-                                        aria-label={`장소 안내 · ${placeName}`}
-                                        data-return={`activity-${i.activityId}`}
-                                        onClick={() => navigate('place', placeId, `activity-${i.activityId}`)}
-                                      >
-                                        <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                          <path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11Zm0-8.8a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" />
-                                        </svg>
-                                        {placeName}
-                                        <span aria-hidden="true"> ›</span>
-                                      </button>
-                                    ) : unsure.length ? (
-                                      <button
-                                        type="button"
-                                        className="place-chip place-chip-empty"
-                                        aria-label={`${i.title} 장소 확인`}
-                                        onClick={openPlaceLink}
-                                      >
-                                        장소 확인: {unsure.map((place) => place.payload.name).join(' · ')}
-                                      </button>
-                                    ) : null}
-                                    {isCurrentCard ? (
-                                      <p className="muted timeline-current-marker">지금·다음 카드에 표시 중</p>
-                                    ) : (
-                                      <>
-                                        {(() => {
-                                          const photo = activityPhoto(i, activePlaces, dayPhotoPlan?.photos ?? []);
-                                          const visitId = i.placeLinks.find(
-                                            (link) => link.relation === 'visit',
-                                          )?.placeId;
-                                          const photoLabel =
-                                            activePlaces.find((p) => p.entityId === visitId)?.payload.name ?? i.title;
-                                          return photo ? (
-                                            <figure className="activity-photo">
-                                              <AssetImage
-                                                repo={repo}
-                                                tripId={header.tripId}
-                                                assetId={
-                                                  context
-                                                    ? photo.assetId
-                                                    : (thumbnails.get(photo.assetId) ?? photo.assetId)
-                                                }
-                                                context={context}
-                                                alt={photoLabel}
-                                                className="activity-thumb"
-                                                hideWhenMissing
-                                              />
-                                              <figcaption>{photoLabel}</figcaption>
-                                            </figure>
-                                          ) : null;
-                                        })()}
-                                        <RecordBadge
-                                          record={dayRecords?.byActivity.get(i.activityId)}
-                                          planDate={activeDay.date}
-                                        />
-                                        <p>{displayMemo(i.summary)}</p>
-                                        {i.menuText ? <p>식사·메뉴: {i.menuText}</p> : null}
-                                        {i.reservationText ? <p>예약 안내: {i.reservationText}</p> : null}
-                                        {i.executionNote ? <p>{i.executionNote}</p> : null}
-                                        {i.executionMarkers.map((marker, index) => (
-                                          <p key={index} className="muted">
-                                            {marker.label} · {marker.detail}
-                                          </p>
-                                        ))}
-                                        {i.optional ? <p className="muted">선택 활동</p> : null}
-                                        {i.officialUrl ? (
-                                          <a
-                                            className="official-link"
-                                            href={i.officialUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                          >
-                                            공식 안내
-                                          </a>
-                                        ) : null}
-                                      </>
-                                    )}
-                                    <SavedNotes
-                                      notes={notesForTarget(records, {
-                                        tripId: header.tripId,
-                                        targetKind: 'activity',
-                                        entityId: i.activityId,
-                                      })}
-                                    />
-                                    {plan.legs
-                                      .filter(
-                                        (leg) => leg.dayId === activeDay.dayId && leg.fromActivityId === i.activityId,
-                                      )
-                                      .map((leg) => {
-                                        const label = `${i.title} → ${plan.items.find((item) => item.activityId === leg.toActivityId)?.title}`;
-                                        return (
-                                          <div className="timeline-leg" key={leg.legId}>
-                                            <LegLine
-                                              label={label}
-                                              adjacent={isAdjacentLeg(leg, dayItems)}
-                                              summary={legSummary(leg)}
-                                              onEdit={
-                                                historical
-                                                  ? undefined
-                                                  : () =>
-                                                      setLegEditor({
-                                                        header: { ...header },
-                                                        plan,
-                                                        dayId: leg.dayId,
-                                                        leg,
-                                                      })
-                                              }
-                                            />
-                                            <MapLink
-                                              target={catalog.find(
-                                                (content) =>
-                                                  content.kind === 'map-target' && content.entityId === leg.mapTargetId,
-                                              )}
-                                            />
-                                          </div>
-                                        );
-                                      })}
-                                  </article>
-                                </Fragment>
-                              );
-                            });
-                          })()}
-                          {timelinePlacement.trailing.map(renderRecordCard)}
-                        </>
-                      )}
-                    </div>
-                    <DayBookings
-                      items={dayItems}
-                      catalog={catalog}
-                      bookings={looseBookings(
-                        catalog.filter((c): c is BookingContent => c.kind === 'booking'),
-                        dayItems,
-                        activeDay.date,
-                      )}
-                      onSelectBooking={(bid) => {
-                        openTab('준비', tab === '일정' ? '일정' : '더보기');
-                        setBookingHighlightId(bid);
-                      }}
-                    />
-                    <DayDetails
-                      repo={repo}
-                      day={activeDay}
-                      context={context}
-                      onNavigate={(kind, id) => navigate(kind, id, `day-guide-${id}`)}
-                    />
-                    <div className="stay-leg-actions day-add-actions" role="group" aria-label="일정 추가">
-                      <ActionMenu label="추가" text="+ 추가" sheet="추가" actions={addActions} />
-                    </div>
-                    {!showBackToSchedule && todayBackupPrompt ? (
-                      <p className="muted today-backup-prompt">
-                        <button type="button" className="text-button" onClick={() => openTab('백업·복원')}>
-                          {todayBackupPrompt}
-                        </button>
-                      </p>
-                    ) : null}
-                  </section>
-                );
-              };
-              const sortedDays = plan ? plan.days.toSorted((a, b) => a.ordinal - b.ordinal) : [];
-              const firstDay = sortedDays[0];
-              const firstDayItems = firstDay
-                ? plan!.items.filter((i) => i.dayId === firstDay.dayId).toSorted((a, b) => a.order - b.order)
-                : [];
-              const taskItems = catalog.filter(
-                (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
-              );
-              const remainingTasks = taskItems.filter((task) => {
-                const state = records
-                  .filter(
-                    (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
-                      r.kind === 'task-state' &&
-                      r.payload.taskRef.entityId === task.entityId &&
-                      r.payload.taskRef.revisionId === task.revisionId,
-                  )
-                  .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
-                return !state?.payload.completed;
-              }).length;
-              const postSummary = tripPhase === 'after' ? tripPostSummary(plan, records) : undefined;
-              const daysUntil =
-                tripPhase === 'before' && todayTripDate ? daysUntilDate(todayTripDate, header.startDate) : 0;
-              return (
-                <>
-                  {planEmpty && (tab === '일정' || (tab === '전체 일정' && !scheduleDayOpen)) ? (
-                    <FirstPlanCard onStart={() => setFirstPlan(true)} />
-                  ) : null}
-                  {tab === '전체 일정' && plan ? (
-                    scheduleDayOpen ? (
-                      renderDayView(true)
-                    ) : (
-                      <ScheduleOverview
-                        plan={plan}
-                        todayId={duringTrip && !historical ? openingDayId : undefined}
-                        onSelect={openScheduleDay}
-                        regionName={regionName}
-                        bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
-                      />
-                    )
-                  ) : null}
-                  {tab === '일정' && plan ? (
-                    historical || tripPhase === 'during' ? (
-                      renderDayView(false)
-                    ) : tripPhase === 'before' ? (
-                      <section className="day-page today-phase-page">
-                        <article className="today-summary-card">
-                          <p className="journey-label">여행 전</p>
-                          <h2>
-                            D-{daysUntil} · {formatLongDate(header.startDate)}
-                          </h2>
-                          <div className="button-row">
-                            <button type="button" onClick={() => openTab('준비', '일정')}>
-                              {remainingTasks > 0 ? `할 일 ${remainingTasks}개 남음` : '준비 보기'}
-                            </button>
-                          </div>
-                        </article>
-                        {firstDay ? (
-                          <section className="today-preview" aria-label="첫째 날 일정 미리보기">
-                            <h3>첫째 날 · {firstDay.title || formatLongDate(firstDay.date)}</h3>
-                            {firstDayItems.length ? (
-                              <ul className="today-preview-list">
-                                {firstDayItems.slice(0, 3).map((item) => (
-                                  <li key={item.activityId}>
-                                    <span className="muted">{clockLabel(item.time.start)}</span> {item.title}
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="muted">아직 첫째 날 활동이 없습니다.</p>
-                            )}
+                        </section>
+                      ) : (
+                        <section className="day-page today-phase-page">
+                          <article className="today-summary-card">
+                            <p className="journey-label">여행 완료</p>
+                            <h2>{tripDisplayName(header.name)}</h2>
+                            {postSummary ? (
+                              <p className="today-after-summary">
+                                방문 {postSummary.visited} · 건너뜀 {postSummary.skipped} · 예정 외{' '}
+                                {postSummary.unplanned} · 기록 없음 {postSummary.missing}
+                              </p>
+                            ) : null}
                             <div className="button-row">
-                              <button type="button" className="primary" onClick={() => openScheduleDay(firstDay.dayId)}>
-                                첫째 날 보기
+                              <button
+                                type="button"
+                                className="primary"
+                                onClick={() => {
+                                  openTab('실제 기록');
+                                  setRetroOpen(true);
+                                }}
+                              >
+                                회고
                               </button>
                               <button type="button" onClick={() => openTab('전체 일정')}>
                                 전체 일정 보기
                               </button>
                             </div>
-                          </section>
-                        ) : null}
-                      </section>
-                    ) : (
-                      <section className="day-page today-phase-page">
-                        <article className="today-summary-card">
-                          <p className="journey-label">여행 완료</p>
-                          <h2>{tripDisplayName(header.name)}</h2>
-                          {postSummary ? (
-                            <p className="today-after-summary">
-                              방문 {postSummary.visited} · 건너뜀 {postSummary.skipped} · 예정 외{' '}
-                              {postSummary.unplanned} · 기록 없음 {postSummary.missing}
-                            </p>
-                          ) : null}
-                          <div className="button-row">
-                            <button
-                              type="button"
-                              className="primary"
-                              onClick={() => {
-                                openTab('실제 기록');
-                                setRetroOpen(true);
-                              }}
-                            >
-                              회고
-                            </button>
-                            <button type="button" onClick={() => openTab('전체 일정')}>
-                              전체 일정 보기
-                            </button>
-                          </div>
-                        </article>
-                      </section>
-                    )
-                  ) : null}
-                </>
-              );
-            })()}
-            {tab === '더보기' ? (
-              <section className="more-page">
-                <h2>더보기</h2>
-                <nav className="more-groups" aria-label="더보기 메뉴">
-                  <section className="more-list">
-                    <h3>여행 준비</h3>
-                    <div className="menu-card">
-                      {tripMaterialItems.map((item) => (
-                        <button key={item.tab} onClick={() => openTab(item.tab)}>
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                  <section className="more-list">
-                    <h3>계획</h3>
-                    <div className="menu-card">
-                      {planItems.map((item) => (
-                        <button key={item.tab} onClick={() => openTab(item.tab)}>
-                          {item.label}
-                        </button>
-                      ))}
-                      <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
-                        여행 정보
-                      </button>
-                    </div>
-                  </section>
-                  <section className="more-list">
-                    <h3>데이터</h3>
-                    <div className="menu-card">
-                      <button
-                        disabled={!ready}
-                        aria-describedby="more-last-backup"
-                        onClick={() => openTab('백업·복원')}
-                      >
-                        백업·복원
-                      </button>
-                      <button disabled={!ready || !header} onClick={() => openTab('내보내기')}>
-                        내보내기
-                      </button>
-                    </div>
-                    <p className="muted" id="more-last-backup">
-                      {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
-                    </p>
-                  </section>
-                  <section className="more-list">
-                    <h3>앱 의견</h3>
-                    <div className="menu-card">
-                      <button type="button" onClick={() => setFeedbackOpen(true)}>
-                        앱 불편 메모
-                      </button>
-                    </div>
-                    <p className="muted">여행 중 불편했던 점을 한 줄씩 남깁니다.</p>
-                  </section>
-                  <details className="more-advanced">
-                    <summary>고급</summary>
-                    <section className="more-list">
-                      <div className="menu-card">
-                        {packagePicker('여행 파일 가져오기')}
-                        <button type="button" disabled={busy || meta?.mode !== 'v2'} onClick={() => setSample(true)}>
-                          체험용 여행 열기
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!header || meta?.mode !== 'v2' || historical}
-                          onClick={() => setPlaceMarks(true)}
-                        >
-                          메모 속 장소 이름 정리
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!header || meta?.mode !== 'v2' || historical}
-                          onClick={() => setPhotoBatchTripId(header?.tripId ?? null)}
-                        >
-                          장소 사진 일괄 넣기
-                        </button>
-
-                        <button type="button" onClick={() => openTab('가져오기 기록')}>
-                          가져오기 기록
-                        </button>
-                        <button type="button" onClick={() => openTab('계획 버전')}>
-                          계획 버전
-                        </button>
-                        {showDevTools() ? (
-                          <button type="button" onClick={() => openTab('AI 시험 도구')}>
-                            개발용: 모의 변경안
-                          </button>
-                        ) : null}
-                      </div>
-                      <p className="muted">메모에 적힌 장소 이름과 안내 연결을 정리합니다.</p>
-                    </section>
-                  </details>
-                  <div className="menu-card more-destructive">
-                    <button
-                      className="danger"
-                      disabled={!ready || !header || meta?.mode !== 'v2'}
-                      onClick={() => openTab('여행 삭제')}
-                    >
-                      여행 삭제
-                    </button>
-                  </div>
-                </nav>
-              </section>
-            ) : null}
-            {tab === '내보내기' && header ? (
-              <TripExportPanel repo={repo} tripId={header.tripId} onBack={() => openTab('더보기')} />
-            ) : null}
-            {tab === '여행 삭제' ? (
-              <section className="more-page">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>여행 삭제</h2>
-                <TripDeletePanel
-                  repo={repo}
-                  headers={headers}
-                  backupText={lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
-                  onBackup={() => openTab('백업·복원')}
-                  onBeforeDelete={async (ids) => {
-                    setHiddenTrips((previous) => [...previous, ...ids]);
-                    setPlanId('');
-                    setDayId('');
-                    // 화면이 다른 여행으로 바뀐 뒤에 지운다.
-                    await new Promise((resolve) => setTimeout(resolve, 50));
-                  }}
-                  onDeleted={(deletedIds, attemptedIds) => {
-                    // 지우지 못한 여행은 다시 보인다. 지운 여행은 목록이 다시 읽힐 때까지 계속 뺀다.
-                    const failed = attemptedIds.filter((id) => !deletedIds.includes(id));
-                    setHiddenTrips((previous) => previous.filter((id) => !failed.includes(id)));
-                    if (selected && deletedIds.includes(selected)) {
-                      setSelected('');
-                    }
-                    setNotice(`여행 ${deletedIds.length}개를 삭제했습니다.`);
-                  }}
-                />
-              </section>
-            ) : null}
-            {tab === '계획 버전' ? (
-              <section className="more-page">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>계획 버전</h2>
-                <p className="muted">
-                  이전 버전을 고르면 당시 일정과 콘텐츠를 그대로 조회합니다. 기록은 바꾸지 않습니다.
-                </p>
-                <div className="version-controls">
-                  <label>
-                    계획 버전
-                    <select
-                      value={planId}
-                      onChange={(e) => {
-                        setPlanId(e.target.value);
-                        setTarget(null);
-                        setRecordContext(undefined);
-                        setDayId('');
-                        setBackTrail([]);
-                      }}
-                    >
-                      <option value="">현재 계획</option>
-                      {history
-                        .toSorted((a, b) => b.number - a.number)
-                        .map((p) => (
-                          <option key={p.planVersionId} value={p.planVersionId}>
-                            계획 {p.number} · {p.reason}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  {/* CL-45: iPhone의 선택 상자는 고른 글을 잘라 보여 주므로, 보고 있는 계획 전체를 아래에 글로 적는다. */}
-                  {viewedVersion ? (
-                    <p className="version-summary">
-                      보고 있는 계획: 계획 {viewedVersion.number} · {viewedVersion.reason}
-                    </p>
-                  ) : null}
-                  <details className="version-revision">
-                    <summary>자세히</summary>
-                    <p className="muted">저장 번호(revision) {header.domainRevision}</p>
-                  </details>
-                </div>
-              </section>
-            ) : null}
-            {tab === '장소·지역' ? (
-              target ? (
-                <>
-                  <button className="back-to-more back-link" onClick={goBack}>
-                    {backTrail.at(-1)?.tab === '준비'
-                      ? '‹ 준비'
-                      : backTrail.at(-1)?.tab === '일정'
-                        ? '‹ 오늘'
-                        : backTrail.at(-1)?.tab === '전체 일정'
-                          ? '‹ 일정'
-                          : backTrail.at(-1)?.tab === '실제 기록'
-                            ? '‹ 기록'
-                            : backTrail.at(-1)?.target
-                              ? '‹ 이전'
-                              : '‹ 가이드'}
-                  </button>
-                  <GuideDetail
-                    key={`${header.tripId}-${target.kind}-${target.id}`}
-                    repo={repo}
-                    header={header}
-                    target={target}
-                    context={context}
-                    regions={catalog.filter(
-                      (c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region',
-                    )}
-                    onNavigate={navigate}
-                    onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
-                    onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
-                  />
-                  {plan && target.kind === 'place' ? (
-                    <PlaceSchedule plan={plan} placeId={target.id} onOpenDay={openScheduleDay} />
-                  ) : null}
-                  {backTrail.at(-1)?.tab === '준비' ? (
-                    <button className="back-to-more back-link" onClick={goBack}>
-                      ‹ 준비
-                    </button>
-                  ) : null}
-                </>
-              ) : (
-                <section>
-                  <div className="guide-list-head">
-                    <h2>가이드</h2>
-                    <ActionMenu
-                      label="가이드 추가"
-                      icon="plus"
-                      actions={[
-                        { label: '지역 작성', disabled: historical, onSelect: () => setAuthoring('region') },
-                        { label: '장소 작성', disabled: historical, onSelect: () => setAuthoring('place') },
-                        {
-                          label: '장소 사진 일괄 넣기',
-                          disabled: historical || meta?.mode !== 'v2',
-                          onSelect: () => setPhotoBatchTripId(header?.tripId ?? null),
-                        },
-                        {
-                          label: '장소 본문 채우기',
-                          disabled: historical || meta?.mode !== 'v2',
-                          onSelect: () => setPlaceBodyOpen(true),
-                        },
-                      ]}
-                    />
-                  </div>
-                  <label className="guide-search">
-                    이름·지역 검색
-                    <input value={search} onChange={(e) => setSearch(e.target.value)} />
-                  </label>
-                  {catalog.every((c) => c.kind !== 'place' && c.kind !== 'region') ? (
-                    <p className="notice">
-                      아직 지역이나 장소가 없습니다. 오른쪽 위 + 메뉴에서 첫 장소를 작성해 보세요.
-                    </p>
-                  ) : null}
-                  <GuideList
-                    repo={repo}
-                    context={context}
-                    catalog={catalog}
-                    plan={plan}
-                    records={records}
-                    search={search}
-                    onClearSearch={() => setSearch('')}
-                    onOpen={(kind, id) => navigate(kind, id)}
-                    onAssignRegions={historical || meta?.mode !== 'v2' ? undefined : () => setRegionAssign(true)}
-                    thumbnails={context ? undefined : thumbnails}
-                    onAddPhoto={
-                      historical || meta?.mode !== 'v2'
-                        ? undefined
-                        : (placeId) => setPhotoPlace(activePlaces.find((p) => p.entityId === placeId))
-                    }
-                  />
-                </section>
-              )
-            ) : null}
-            {tab === '준비' ? (
-              <section className="more-page prep-page">
-                <button className="back-to-more back-link" onClick={() => openTab(prepReturnTab)}>
-                  {prepReturnTab === '일정' ? '‹ 오늘' : '‹ 더보기'}
-                </button>
-                <h2>준비</h2>
-                {(() => {
-                  const taskItems = catalog.filter(
-                    (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
-                  );
-                  const latestStateOf = (task: Extract<ContentRevision, { kind: 'task' }>) =>
-                    records
-                      .filter(
-                        (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
-                          r.kind === 'task-state' &&
-                          r.payload.taskRef.entityId === task.entityId &&
-                          r.payload.taskRef.revisionId === task.revisionId,
+                          </article>
+                        </section>
                       )
-                      .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
-                  const sortedTasks = taskItems
-                    .map((task) => ({ task, completed: latestStateOf(task)?.payload.completed ?? false }))
-                    .toSorted((a, b) => Number(a.completed) - Number(b.completed));
-                  const remaining = sortedTasks.filter((t) => !t.completed).length;
-                  const bookings = catalog
-                    .filter((c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking')
-                    .toSorted((a, b) =>
-                      `${a.payload.time.start.date ?? '9999'} ${bookingClock(a.payload)}`.localeCompare(
-                        `${b.payload.time.start.date ?? '9999'} ${bookingClock(b.payload)}`,
-                      ),
-                    );
-                  return (
-                    <>
-                      <section className="prep-section-block" aria-label="할 일">
-                        <div className="prep-section-head">
-                          <h3 className="prep-group-heading">할 일</h3>
-                          <span className="muted">{remaining}개 남음</span>
-                          <button type="button" disabled={!canEditPrep} onClick={() => setTaskDialog(true)}>
-                            + 할 일
+                    ) : null}
+                  </>
+                );
+              })()}
+              {tab === '더보기' ? (
+                <section className="more-page">
+                  <h2>더보기</h2>
+                  <nav className="more-groups" aria-label="더보기 메뉴">
+                    <section className="more-list">
+                      <h3>여행 준비</h3>
+                      <div className="menu-card">
+                        {tripMaterialItems.map((item) => (
+                          <button key={item.tab} onClick={() => openTab(item.tab)}>
+                            {item.label}
                           </button>
-                        </div>
-                        {sortedTasks.length ? (
-                          <div className="task-check-list">
-                            {sortedTasks.map(({ task, completed }) => (
-                              <div className="task-row" key={task.entityId}>
-                                <button
-                                  type="button"
-                                  role="checkbox"
-                                  aria-checked={completed}
-                                  disabled={busy}
-                                  className={`task-check-btn${completed ? ' completed' : ''}`}
-                                  onClick={() => void toggleTask(task)}
-                                >
-                                  <span className="task-checkbox-box" aria-hidden="true">
-                                    {completed ? '✓' : ''}
-                                  </span>
-                                  <span className="task-check-text">
-                                    <strong>{task.payload.label}</strong>
-                                    {task.payload.detail ? <span className="muted">{task.payload.detail}</span> : null}
-                                  </span>
-                                </button>
-                                {canEditPrep && !task.sourceRefs.length ? (
-                                  <ActionMenu
-                                    label={`${task.payload.label} 할 일 메뉴`}
-                                    actions={[
-                                      { label: '삭제', danger: true, onSelect: () => void removeItemOfPrep(task) },
-                                    ]}
-                                  />
-                                ) : null}
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="muted">등록된 할 일이 없습니다.</p>
-                        )}
-                      </section>
-                      <section className="prep-section-block" aria-label="예약">
-                        <div className="prep-section-head">
-                          <h3 className="prep-group-heading">예약</h3>
+                        ))}
+                      </div>
+                    </section>
+                    <section className="more-list">
+                      <h3>계획</h3>
+                      <div className="menu-card">
+                        {planItems.map((item) => (
+                          <button key={item.tab} onClick={() => openTab(item.tab)}>
+                            {item.label}
+                          </button>
+                        ))}
+                        <button disabled={!ready || !header} onClick={() => setRenameTarget(header)}>
+                          여행 정보
+                        </button>
+                      </div>
+                    </section>
+                    <section className="more-list">
+                      <h3>데이터</h3>
+                      <div className="menu-card">
+                        <button
+                          disabled={!ready}
+                          aria-describedby="more-last-backup"
+                          onClick={() => openTab('백업·복원')}
+                        >
+                          백업·복원
+                        </button>
+                        <button disabled={!ready || !header} onClick={() => openTab('내보내기')}>
+                          내보내기
+                        </button>
+                      </div>
+                      <p className="muted" id="more-last-backup">
+                        {lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
+                      </p>
+                    </section>
+                    <section className="more-list">
+                      <h3>앱 의견</h3>
+                      <div className="menu-card">
+                        <button type="button" onClick={() => setFeedbackOpen(true)}>
+                          앱 불편 메모
+                        </button>
+                      </div>
+                      <p className="muted">여행 중 불편했던 점을 한 줄씩 남깁니다.</p>
+                    </section>
+                    <details className="more-advanced">
+                      <summary>고급</summary>
+                      <section className="more-list">
+                        <div className="menu-card">
+                          {packagePicker('여행 파일 가져오기')}
+                          <button type="button" disabled={busy || meta?.mode !== 'v2'} onClick={() => setSample(true)}>
+                            체험용 여행 열기
+                          </button>
                           <button
                             type="button"
-                            disabled={!canEditPrep}
-                            onClick={() => setBookingDialog({ booking: undefined })}
+                            disabled={!header || meta?.mode !== 'v2' || historical}
+                            onClick={() => setPlaceMarks(true)}
                           >
-                            + 예약
+                            메모 속 장소 이름 정리
                           </button>
-                          <button type="button" disabled={!canEditPrep} onClick={() => setBookingImport(true)}>
-                            메일에서 가져오기
+                          <button
+                            type="button"
+                            disabled={!header || meta?.mode !== 'v2' || historical}
+                            onClick={() => setPhotoBatchTripId(header?.tripId ?? null)}
+                          >
+                            장소 사진 일괄 넣기
                           </button>
-                        </div>
-                        {bookings.length ? (
-                          bookings.map((b) => (
-                            <Booking
-                              key={b.entityId}
-                              repo={repo}
-                              header={header}
-                              booking={b}
-                              highlighted={bookingHighlightId === b.entityId}
-                              onSaved={() => setNotice('예약 상태를 저장했습니다.')}
-                              onEdit={canEditPrep ? () => setBookingDialog({ booking: b }) : undefined}
-                              onRemove={
-                                canEditPrep && !b.sourceRefs.length ? () => void removeItemOfPrep(b) : undefined
-                              }
-                            />
-                          ))
-                        ) : (
-                          <p className="muted">저장된 예약이 없습니다.</p>
-                        )}
-                      </section>
-                      <section className="prep-section-block" aria-label="회화">
-                        <h3 className="prep-group-heading">회화</h3>
-                        {(() => {
-                          const phraseBooks = catalog.filter(
-                            (c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book',
-                          );
-                          return phraseBooks.length ? (
-                            phraseBooks.map((c) => (
-                              <section key={c.entityId}>
-                                <h4>{localeDisplayName(c.payload.locale)}</h4>
-                                <p>{c.payload.note}</p>
-                                {c.payload.phrases.map((p) => (
-                                  <article className="content-row" key={p.id}>
-                                    <h5>{p.text}</h5>
-                                    <p>{[p.translation, p.pronunciationHint].filter(Boolean).join(' · ')}</p>
-                                    <p>{p.usageNote}</p>
-                                  </article>
-                                ))}
-                              </section>
-                            ))
-                          ) : (
-                            <p className="muted">저장된 회화가 없습니다.</p>
-                          );
-                        })()}
-                      </section>
-                      <section className="prep-section-block" aria-label="가이드">
-                        <h3 className="prep-group-heading">가이드</h3>
-                        <div className="button-row">
-                          <button disabled={historical} onClick={() => setAuthoring('guide')}>
-                            여행 가이드 작성
+
+                          <button type="button" onClick={() => openTab('가져오기 기록')}>
+                            가져오기 기록
                           </button>
-                        </div>
-                        <nav className="preparation-links" aria-label="여행 자료">
-                          {prepSections(
-                            guides.filter(isReadingGuide).filter(isGuideContent),
-                            regionList,
-                            plan?.days ?? [],
-                          ).map((section) => (
-                            <section key={section.key} className="prep-section" aria-label={section.title}>
-                              <h4 className="prep-section-title">{section.title}</h4>
-                              <div className="button-row">
-                                {section.entries.map(({ content, label }) => (
-                                  <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
-                                    {label}
-                                  </button>
-                                ))}
-                              </div>
-                            </section>
-                          ))}
-                        </nav>
-                        <details className="source-inspection">
-                          <summary>참고 가이드</summary>
-                          {guideLabels(
-                            guides
-                              .filter(isGuideContent)
-                              .filter((c) => c.payload.documentKind !== 'place-guide' && !isReadingGuide(c)),
-                            regionList,
-                          ).map(({ content, label }) => (
-                            <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
-                              {label}
+                          <button type="button" onClick={() => openTab('계획 버전')}>
+                            계획 버전
+                          </button>
+                          {showDevTools() ? (
+                            <button type="button" onClick={() => openTab('AI 시험 도구')}>
+                              개발용: 모의 변경안
                             </button>
-                          ))}
-                        </details>
+                          ) : null}
+                        </div>
+                        <p className="muted">메모에 적힌 장소 이름과 안내 연결을 정리합니다.</p>
                       </section>
-                      <section className="prep-section-block" aria-label="AI 준비 자료">
-                        <h3 className="prep-group-heading">AI 준비 자료</h3>
-                        <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
-                      </section>
-                    </>
-                  );
-                })()}
-              </section>
-            ) : null}
-            {tab === '지도' ? (
-              <section className="more-page">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>지도·동선</h2>
-                <p className="muted">장소·이동 경로를 외부 지도에서 엽니다. 지도 연결에는 인터넷이 필요합니다.</p>
-                {canEditPrep && activePlaces.length ? (
-                  <button type="button" onClick={() => setMapNames(activePlaces.map((p) => p.entityId))}>
-                    지도 검색어 고치기
-                  </button>
-                ) : null}
-                {plan ? <TripPlaceMaps plan={plan} places={activePlaces} regions={catalogRegionContents} /> : null}
-                {catalog
-                  .filter((c): c is Extract<ContentRevision, { kind: 'map-target' }> => c.kind === 'map-target')
-                  .map((m) => (
-                    <p key={m.entityId}>
-                      {m.payload.label} ·{' '}
-                      {m.payload.mapKind === 'place' ? (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.payload.query)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          외부 지도 열기
-                        </a>
-                      ) : m.payload.mapKind === 'route' ? (
-                        <a
-                          href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(m.payload.routeOrigin)}&destination=${encodeURIComponent(m.payload.routeDestination)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          외부 동선 열기
-                        </a>
-                      ) : (
-                        '지도 대상 아님'
-                      )}
-                    </p>
-                  ))}
-              </section>
-            ) : null}
-            {tab === '실제 기록' ? (
-              <section className="record-page">
-                <div className="section-head-row">
-                  <h2>여행 기록</h2>
-                  <div className="section-head-actions">
-                    <div className="segment-control record-segment-control" role="tablist" aria-label="기록 보기 전환">
-                      <button type="button" role="tab" aria-selected={!retroOpen} onClick={() => setRetroOpen(false)}>
-                        기록
-                      </button>
-                      <button type="button" role="tab" aria-selected={retroOpen} onClick={() => setRetroOpen(true)}>
-                        회고
+                    </details>
+                    <div className="menu-card more-destructive">
+                      <button
+                        className="danger"
+                        disabled={!ready || !header || meta?.mode !== 'v2'}
+                        onClick={() => openTab('여행 삭제')}
+                      >
+                        여행 삭제
                       </button>
                     </div>
-                    {!retroOpen ? (
+                  </nav>
+                </section>
+              ) : null}
+              {tab === '내보내기' && header ? (
+                <TripExportPanel repo={repo} tripId={header.tripId} onBack={() => openTab('더보기')} />
+              ) : null}
+              {tab === '여행 삭제' ? (
+                <section className="more-page">
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>여행 삭제</h2>
+                  <TripDeletePanel
+                    repo={repo}
+                    headers={headers}
+                    backupText={lastBackupText(readLastBackup(browserStorage(), location.search), new Date())}
+                    onBackup={() => openTab('백업·복원')}
+                    onBeforeDelete={async (ids) => {
+                      setHiddenTrips((previous) => [...previous, ...ids]);
+                      setPlanId('');
+                      setDayId('');
+                      // 화면이 다른 여행으로 바뀐 뒤에 지운다.
+                      await new Promise((resolve) => setTimeout(resolve, 50));
+                    }}
+                    onDeleted={(deletedIds, attemptedIds) => {
+                      // 지우지 못한 여행은 다시 보인다. 지운 여행은 목록이 다시 읽힐 때까지 계속 뺀다.
+                      const failed = attemptedIds.filter((id) => !deletedIds.includes(id));
+                      setHiddenTrips((previous) => previous.filter((id) => !failed.includes(id)));
+                      if (selected && deletedIds.includes(selected)) {
+                        setSelected('');
+                      }
+                      setNotice(`여행 ${deletedIds.length}개를 삭제했습니다.`);
+                    }}
+                  />
+                </section>
+              ) : null}
+              {tab === '계획 버전' ? (
+                <section className="more-page">
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>계획 버전</h2>
+                  <p className="muted">
+                    이전 버전을 고르면 당시 일정과 콘텐츠를 그대로 조회합니다. 기록은 바꾸지 않습니다.
+                  </p>
+                  <div className="version-controls">
+                    <label>
+                      계획 버전
+                      <select
+                        value={planId}
+                        onChange={(e) => {
+                          setPlanId(e.target.value);
+                          setTarget(null);
+                          setRecordContext(undefined);
+                          setDayId('');
+                          setBackTrail([]);
+                        }}
+                      >
+                        <option value="">현재 계획</option>
+                        {history
+                          .toSorted((a, b) => b.number - a.number)
+                          .map((p) => (
+                            <option key={p.planVersionId} value={p.planVersionId}>
+                              계획 {p.number} · {p.reason}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    {/* CL-45: iPhone의 선택 상자는 고른 글을 잘라 보여 주므로, 보고 있는 계획 전체를 아래에 글로 적는다. */}
+                    {viewedVersion ? (
+                      <p className="version-summary">
+                        보고 있는 계획: 계획 {viewedVersion.number} · {viewedVersion.reason}
+                      </p>
+                    ) : null}
+                    <details className="version-revision">
+                      <summary>자세히</summary>
+                      <p className="muted">저장 번호(revision) {header.domainRevision}</p>
+                    </details>
+                  </div>
+                </section>
+              ) : null}
+              {tab === '장소·지역' ? (
+                target ? (
+                  <>
+                    <button className="back-to-more back-link" onClick={goBack}>
+                      {backTrail.at(-1)?.tab === '준비'
+                        ? '‹ 준비'
+                        : backTrail.at(-1)?.tab === '일정'
+                          ? '‹ 오늘'
+                          : backTrail.at(-1)?.tab === '전체 일정'
+                            ? '‹ 일정'
+                            : backTrail.at(-1)?.tab === '실제 기록'
+                              ? '‹ 기록'
+                              : backTrail.at(-1)?.target
+                                ? '‹ 이전'
+                                : '‹ 가이드'}
+                    </button>
+                    <GuideDetail
+                      key={`${header.tripId}-${target.kind}-${target.id}`}
+                      repo={repo}
+                      header={header}
+                      target={target}
+                      context={context}
+                      regions={catalog.filter(
+                        (c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region',
+                      )}
+                      onNavigate={navigate}
+                      onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
+                      onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
+                    />
+                    {plan && target.kind === 'place' ? (
+                      <PlaceSchedule plan={plan} placeId={target.id} onOpenDay={openScheduleDay} />
+                    ) : null}
+                    {backTrail.at(-1)?.tab === '준비' ? (
+                      <button className="back-to-more back-link" onClick={goBack}>
+                        ‹ 준비
+                      </button>
+                    ) : null}
+                  </>
+                ) : (
+                  <section>
+                    <div className="guide-list-head">
+                      <h2>가이드</h2>
                       <ActionMenu
-                        label="기록 추가"
+                        label="가이드 추가"
                         icon="plus"
                         actions={[
-                          { label: '예정 외 활동 기록', onSelect: () => void record('unplanned') },
+                          { label: '지역 작성', disabled: historical, onSelect: () => setAuthoring('region') },
+                          { label: '장소 작성', disabled: historical, onSelect: () => setAuthoring('place') },
                           {
-                            label: '여행 메모 쓰기',
-                            onSelect: () =>
-                              setNoteTarget({
-                                header: { ...header },
-                                label: tripDisplayName(header.name),
-                                ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
-                              }),
+                            label: '장소 사진 일괄 넣기',
+                            disabled: historical || meta?.mode !== 'v2',
+                            onSelect: () => setPhotoBatchTripId(header?.tripId ?? null),
+                          },
+                          {
+                            label: '장소 본문 채우기',
+                            disabled: historical || meta?.mode !== 'v2',
+                            onSelect: () => setPlaceBodyOpen(true),
                           },
                         ]}
                       />
+                    </div>
+                    <label className="guide-search">
+                      이름·지역 검색
+                      <input value={search} onChange={(e) => setSearch(e.target.value)} />
+                    </label>
+                    {catalog.every((c) => c.kind !== 'place' && c.kind !== 'region') ? (
+                      <p className="notice">
+                        아직 지역이나 장소가 없습니다. 오른쪽 위 + 메뉴에서 첫 장소를 작성해 보세요.
+                      </p>
+                    ) : null}
+                    <GuideList
+                      repo={repo}
+                      context={context}
+                      catalog={catalog}
+                      plan={plan}
+                      records={records}
+                      search={search}
+                      onClearSearch={() => setSearch('')}
+                      onOpen={(kind, id) => navigate(kind, id)}
+                      onAssignRegions={historical || meta?.mode !== 'v2' ? undefined : () => setRegionAssign(true)}
+                      thumbnails={context ? undefined : thumbnails}
+                      onAddPhoto={
+                        historical || meta?.mode !== 'v2'
+                          ? undefined
+                          : (placeId) => setPhotoPlace(activePlaces.find((p) => p.entityId === placeId))
+                      }
+                    />
+                  </section>
+                )
+              ) : null}
+              {tab === '준비' ? (
+                <section className="more-page prep-page">
+                  <button className="back-to-more back-link" onClick={() => openTab(prepReturnTab)}>
+                    {prepReturnTab === '일정' ? '‹ 오늘' : '‹ 더보기'}
+                  </button>
+                  <h2>준비</h2>
+                  {(() => {
+                    const taskItems = catalog.filter(
+                      (c): c is Extract<ContentRevision, { kind: 'task' }> => c.kind === 'task',
+                    );
+                    const latestStateOf = (task: Extract<ContentRevision, { kind: 'task' }>) =>
+                      records
+                        .filter(
+                          (r): r is Extract<FieldRecord, { kind: 'task-state' }> =>
+                            r.kind === 'task-state' &&
+                            r.payload.taskRef.entityId === task.entityId &&
+                            r.payload.taskRef.revisionId === task.revisionId,
+                        )
+                        .toSorted((a, b) => b.commitSeq - a.commitSeq)[0];
+                    const sortedTasks = taskItems
+                      .map((task) => ({ task, completed: latestStateOf(task)?.payload.completed ?? false }))
+                      .toSorted((a, b) => Number(a.completed) - Number(b.completed));
+                    const remaining = sortedTasks.filter((t) => !t.completed).length;
+                    const bookings = catalog
+                      .filter((c): c is Extract<ContentRevision, { kind: 'booking' }> => c.kind === 'booking')
+                      .toSorted((a, b) =>
+                        `${a.payload.time.start.date ?? '9999'} ${bookingClock(a.payload)}`.localeCompare(
+                          `${b.payload.time.start.date ?? '9999'} ${bookingClock(b.payload)}`,
+                        ),
+                      );
+                    return (
+                      <>
+                        <section className="prep-section-block" aria-label="할 일">
+                          <div className="prep-section-head">
+                            <h3 className="prep-group-heading">할 일</h3>
+                            <span className="muted">{remaining}개 남음</span>
+                            <button type="button" disabled={!canEditPrep} onClick={() => setTaskDialog(true)}>
+                              + 할 일
+                            </button>
+                          </div>
+                          {sortedTasks.length ? (
+                            <div className="task-check-list">
+                              {sortedTasks.map(({ task, completed }) => (
+                                <div className="task-row" key={task.entityId}>
+                                  <button
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={completed}
+                                    disabled={busy}
+                                    className={`task-check-btn${completed ? ' completed' : ''}`}
+                                    onClick={() => void toggleTask(task)}
+                                  >
+                                    <span className="task-checkbox-box" aria-hidden="true">
+                                      {completed ? '✓' : ''}
+                                    </span>
+                                    <span className="task-check-text">
+                                      <strong>{task.payload.label}</strong>
+                                      {task.payload.detail ? (
+                                        <span className="muted">{task.payload.detail}</span>
+                                      ) : null}
+                                    </span>
+                                  </button>
+                                  {canEditPrep && !task.sourceRefs.length ? (
+                                    <ActionMenu
+                                      label={`${task.payload.label} 할 일 메뉴`}
+                                      actions={[
+                                        { label: '삭제', danger: true, onSelect: () => void removeItemOfPrep(task) },
+                                      ]}
+                                    />
+                                  ) : null}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="muted">등록된 할 일이 없습니다.</p>
+                          )}
+                        </section>
+                        <section className="prep-section-block" aria-label="예약">
+                          <div className="prep-section-head">
+                            <h3 className="prep-group-heading">예약</h3>
+                            <button
+                              type="button"
+                              disabled={!canEditPrep}
+                              onClick={() => setBookingDialog({ booking: undefined })}
+                            >
+                              + 예약
+                            </button>
+                            <button type="button" disabled={!canEditPrep} onClick={() => setBookingImport(true)}>
+                              메일에서 가져오기
+                            </button>
+                          </div>
+                          {bookings.length ? (
+                            bookings.map((b) => (
+                              <Booking
+                                key={b.entityId}
+                                repo={repo}
+                                header={header}
+                                booking={b}
+                                highlighted={bookingHighlightId === b.entityId}
+                                onSaved={() => setNotice('예약 상태를 저장했습니다.')}
+                                onEdit={canEditPrep ? () => setBookingDialog({ booking: b }) : undefined}
+                                onRemove={
+                                  canEditPrep && !b.sourceRefs.length ? () => void removeItemOfPrep(b) : undefined
+                                }
+                              />
+                            ))
+                          ) : (
+                            <p className="muted">저장된 예약이 없습니다.</p>
+                          )}
+                        </section>
+                        <section className="prep-section-block" aria-label="회화">
+                          <h3 className="prep-group-heading">회화</h3>
+                          {(() => {
+                            const phraseBooks = catalog.filter(
+                              (c): c is Extract<ContentRevision, { kind: 'phrase-book' }> => c.kind === 'phrase-book',
+                            );
+                            return phraseBooks.length ? (
+                              phraseBooks.map((c) => (
+                                <section key={c.entityId}>
+                                  <h4>{localeDisplayName(c.payload.locale)}</h4>
+                                  <p>{c.payload.note}</p>
+                                  {c.payload.phrases.map((p) => (
+                                    <article className="content-row" key={p.id}>
+                                      <h5>{p.text}</h5>
+                                      <p>{[p.translation, p.pronunciationHint].filter(Boolean).join(' · ')}</p>
+                                      <p>{p.usageNote}</p>
+                                    </article>
+                                  ))}
+                                </section>
+                              ))
+                            ) : (
+                              <p className="muted">저장된 회화가 없습니다.</p>
+                            );
+                          })()}
+                        </section>
+                        <section className="prep-section-block" aria-label="가이드">
+                          <h3 className="prep-group-heading">가이드</h3>
+                          <div className="button-row">
+                            <button disabled={historical} onClick={() => setAuthoring('guide')}>
+                              여행 가이드 작성
+                            </button>
+                          </div>
+                          <nav className="preparation-links" aria-label="여행 자료">
+                            {prepSections(
+                              guides.filter(isReadingGuide).filter(isGuideContent),
+                              regionList,
+                              plan?.days ?? [],
+                            ).map((section) => (
+                              <section key={section.key} className="prep-section" aria-label={section.title}>
+                                <h4 className="prep-section-title">{section.title}</h4>
+                                <div className="button-row">
+                                  {section.entries.map(({ content, label }) => (
+                                    <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
+                                      {label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </section>
+                            ))}
+                          </nav>
+                          <details className="source-inspection">
+                            <summary>참고 가이드</summary>
+                            {guideLabels(
+                              guides
+                                .filter(isGuideContent)
+                                .filter((c) => c.payload.documentKind !== 'place-guide' && !isReadingGuide(c)),
+                              regionList,
+                            ).map(({ content, label }) => (
+                              <button key={content.entityId} onClick={() => navigate('guide', content.entityId)}>
+                                {label}
+                              </button>
+                            ))}
+                          </details>
+                        </section>
+                        <section className="prep-section-block" aria-label="AI 준비 자료">
+                          <h3 className="prep-group-heading">AI 준비 자료</h3>
+                          <TripPrepRecords repo={repo} tripId={header.tripId} onNotice={setNotice} />
+                        </section>
+                      </>
+                    );
+                  })()}
+                </section>
+              ) : null}
+              {tab === '지도' ? (
+                <section className="more-page">
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>지도·동선</h2>
+                  <p className="muted">장소·이동 경로를 외부 지도에서 엽니다. 지도 연결에는 인터넷이 필요합니다.</p>
+                  {canEditPrep && activePlaces.length ? (
+                    <button type="button" onClick={() => setMapNames(activePlaces.map((p) => p.entityId))}>
+                      지도 검색어 고치기
+                    </button>
+                  ) : null}
+                  {plan ? <TripPlaceMaps plan={plan} places={activePlaces} regions={catalogRegionContents} /> : null}
+                  {catalog
+                    .filter((c): c is Extract<ContentRevision, { kind: 'map-target' }> => c.kind === 'map-target')
+                    .map((m) => (
+                      <p key={m.entityId}>
+                        {m.payload.label} ·{' '}
+                        {m.payload.mapKind === 'place' ? (
+                          <a href={mapHref(m, mapProvider)} target="_blank" rel="noreferrer">
+                            외부 지도 열기
+                          </a>
+                        ) : m.payload.mapKind === 'route' ? (
+                          <a href={mapHref(m, mapProvider)} target="_blank" rel="noreferrer">
+                            외부 동선 열기
+                          </a>
+                        ) : (
+                          '지도 대상 아님'
+                        )}
+                      </p>
+                    ))}
+                </section>
+              ) : null}
+              {tab === '실제 기록' ? (
+                <section className="record-page">
+                  <div className="section-head-row">
+                    <h2>여행 기록</h2>
+                    <div className="section-head-actions">
+                      <div
+                        className="segment-control record-segment-control"
+                        role="tablist"
+                        aria-label="기록 보기 전환"
+                      >
+                        <button type="button" role="tab" aria-selected={!retroOpen} onClick={() => setRetroOpen(false)}>
+                          기록
+                        </button>
+                        <button type="button" role="tab" aria-selected={retroOpen} onClick={() => setRetroOpen(true)}>
+                          회고
+                        </button>
+                      </div>
+                      {!retroOpen ? (
+                        <ActionMenu
+                          label="기록 추가"
+                          icon="plus"
+                          actions={[
+                            { label: '예정 외 활동 기록', onSelect: () => void record('unplanned') },
+                            {
+                              label: '여행 메모 쓰기',
+                              onSelect: () =>
+                                setNoteTarget({
+                                  header: { ...header },
+                                  label: tripDisplayName(header.name),
+                                  ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
+                                }),
+                            },
+                          ]}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNoteTarget({
+                              header: { ...header },
+                              label: tripDisplayName(header.name),
+                              ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
+                            })
+                          }
+                        >
+                          여행 메모
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {retroOpen ? (
+                    retroTrip && retroTrip.header.tripId === header.tripId ? (
+                      <Retrospective
+                        repo={repo}
+                        trip={retroTrip}
+                        date={retroDateFor(retroTrip)}
+                        planVersionId={retroPlanId}
+                        onDate={setRetroDate}
+                        onPlanVersion={setRetroPlanId}
+                        onOpenPlace={(r) => void openRecordedPlace(r)}
+                        onOpenPlanPlace={(placeId, refs) => {
+                          setRecordContext(refs);
+                          navigate('place', placeId);
+                        }}
+                        onOpenEvidence={(ref) => {
+                          setRecordContext([ref]);
+                          navigate('evidence', ref.entityId);
+                        }}
+                      />
                     ) : (
+                      <p>회고를 읽는 중입니다.</p>
+                    )
+                  ) : (
+                    <ActualTimeline
+                      repo={repo}
+                      records={records}
+                      targetNames={targetNames}
+                      placeNames={recordedPlaces}
+                      defaultZone={confirmedZone(header)}
+                      onCorrect={(r) => void record(r.payload.outcome, undefined, r)}
+                      onContext={(r) => void openRecordedPlace(r)}
+                    />
+                  )}
+                </section>
+              ) : null}
+              {tab === '변경안' && plan ? (
+                <section className="more-page ai-helper">
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>AI 도우미</h2>
+                  {planEmpty ? <FirstPlanCard onStart={() => setFirstPlan(true)} /> : null}
+                  <section className="ai-helper-block" aria-label="챗봇으로 일정 고치기">
+                    <h3>챗봇으로 일정 고치기</h3>
+                    <p className="muted">요청서를 챗봇에 붙여 넣고, 받은 답을 다시 붙여 넣습니다.</p>
+                    <div className="button-row">
                       <button
                         type="button"
-                        onClick={() =>
-                          setNoteTarget({
-                            header: { ...header },
-                            label: tripDisplayName(header.name),
-                            ref: { tripId: header.tripId, targetKind: 'trip', entityId: header.tripId },
-                          })
-                        }
+                        disabled={historical || meta?.mode !== 'v2'}
+                        onClick={() => {
+                          setExportDate(undefined);
+                          setUpdateExport(true);
+                        }}
                       >
-                        여행 메모
+                        요청서 만들기
                       </button>
-                    )}
-                  </div>
-                </div>
-                {retroOpen ? (
-                  retroTrip && retroTrip.header.tripId === header.tripId ? (
-                    <Retrospective
+                      <button
+                        type="button"
+                        disabled={historical || meta?.mode !== 'v2'}
+                        onClick={() => setPlanPaste(true)}
+                      >
+                        AI 결과 붙여넣기
+                      </button>
+                    </div>
+                  </section>
+                  <section className="ai-helper-block" aria-label="받은 변경안">
+                    <ProposalPanel
                       repo={repo}
-                      trip={retroTrip}
-                      date={retroDateFor(retroTrip)}
-                      planVersionId={retroPlanId}
-                      onDate={setRetroDate}
-                      onPlanVersion={setRetroPlanId}
-                      onOpenPlace={(r) => void openRecordedPlace(r)}
-                      onOpenPlanPlace={(placeId, refs) => {
-                        setRecordContext(refs);
-                        navigate('place', placeId);
-                      }}
-                      onOpenEvidence={(ref) => {
-                        setRecordContext([ref]);
-                        navigate('evidence', ref.entityId);
-                      }}
+                      header={header}
+                      plan={plan}
+                      proposals={proposals}
+                      onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
                     />
-                  ) : (
-                    <p>회고를 읽는 중입니다.</p>
-                  )
-                ) : (
-                  <ActualTimeline
-                    repo={repo}
-                    records={records}
-                    targetNames={targetNames}
-                    placeNames={recordedPlaces}
-                    defaultZone={confirmedZone(header)}
-                    onCorrect={(r) => void record(r.payload.outcome, undefined, r)}
-                    onContext={(r) => void openRecordedPlace(r)}
-                  />
-                )}
-              </section>
-            ) : null}
-            {tab === '변경안' && plan ? (
-              <section className="more-page ai-helper">
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>AI 도우미</h2>
-                {planEmpty ? <FirstPlanCard onStart={() => setFirstPlan(true)} /> : null}
-                <section className="ai-helper-block" aria-label="챗봇으로 일정 고치기">
-                  <h3>챗봇으로 일정 고치기</h3>
-                  <p className="muted">요청서를 챗봇에 붙여 넣고, 받은 답을 다시 붙여 넣습니다.</p>
-                  <div className="button-row">
-                    <button
-                      type="button"
-                      disabled={historical || meta?.mode !== 'v2'}
-                      onClick={() => {
-                        setExportDate(undefined);
-                        setUpdateExport(true);
+                  </section>
+                  {aiApiAvailable ? (
+                    <details
+                      className="ai-helper-block ai-live-section"
+                      open={aiLiveOpen}
+                      onToggle={(event) => {
+                        const open = event.currentTarget.open;
+                        if (open !== aiLiveOpen) {
+                          setAiLiveToggle({ tripId: header.tripId, open });
+                        }
                       }}
                     >
-                      요청서 만들기
-                    </button>
-                    <button
-                      type="button"
-                      disabled={historical || meta?.mode !== 'v2'}
-                      onClick={() => setPlanPaste(true)}
-                    >
-                      AI 결과 붙여넣기
-                    </button>
-                  </div>
+                      <summary>
+                        앱에서 바로 조사 <span className="muted">AI 서버로 조사 · 하루 사용 한도 안</span>
+                      </summary>
+                      {aiLiveOpen ? (
+                        <AiResearchPanel
+                          repo={repo}
+                          header={header}
+                          onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                        />
+                      ) : null}
+                    </details>
+                  ) : null}
                 </section>
-                <section className="ai-helper-block" aria-label="받은 변경안">
-                  <ProposalPanel
+              ) : null}
+              {tab === 'AI 시험 도구' && plan ? (
+                <section>
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>개발용: 모의 변경안</h2>
+                  <AiTestToolsPanel
                     repo={repo}
                     header={header}
                     plan={plan}
-                    proposals={proposals}
-                    onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
+                    onSaved={() => setNotice('모의 변경안을 저장했습니다. AI 도우미의 받은 변경안에서 검토하세요.')}
                   />
                 </section>
-                {aiApiAvailable ? (
-                  <details
-                    className="ai-helper-block ai-live-section"
-                    open={aiLiveOpen}
-                    onToggle={(event) => {
-                      const open = event.currentTarget.open;
-                      if (open !== aiLiveOpen) {
-                        setAiLiveToggle({ tripId: header.tripId, open });
-                      }
-                    }}
-                  >
-                    <summary>
-                      앱에서 바로 조사 <span className="muted">AI 서버로 조사 · 하루 사용 한도 안</span>
-                    </summary>
-                    {aiLiveOpen ? (
-                      <AiResearchPanel
-                        repo={repo}
-                        header={header}
-                        onSaved={() => setNotice('변경안 처리를 저장했습니다.')}
-                      />
-                    ) : null}
-                  </details>
-                ) : null}
-              </section>
-            ) : null}
-            {tab === 'AI 시험 도구' && plan ? (
-              <section>
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>개발용: 모의 변경안</h2>
-                <AiTestToolsPanel
-                  repo={repo}
-                  header={header}
-                  plan={plan}
-                  onSaved={() => setNotice('모의 변경안을 저장했습니다. AI 도우미의 받은 변경안에서 검토하세요.')}
-                />
-              </section>
-            ) : null}
-            {tab === '가져오기 기록' ? (
-              <section>
-                <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
-                  ‹ 더보기
-                </button>
-                <h2>가져오기 기록</h2>
-                <p>새 패키지의 여행 ID가 같으면 차이를 검토한 뒤 적용합니다.</p>
-                {imports.map((p) => (
-                  <article key={p.packageId} className="content-row">
-                    <p>원본 계보: {p.lineageId}</p>
-                    <p>패키지 {p.packageId}</p>
-                    <details>
-                      <summary>변환·손실 보고서</summary>
-                      <pre>{JSON.stringify(p.report, null, 2)}</pre>
-                    </details>
-                  </article>
-                ))}
-              </section>
-            ) : null}
-          </>
-        )}
-      </main>
-      {header ? (
-        <nav className="journey-bottomnav" aria-label="주요 메뉴">
-          {journeyTabs.map((item) => {
-            // 다른 화면에서 연 장소·지역은 출발한 탭에 머문 것으로 보인다.
-            const openTabName = tab === '장소·지역' && target ? (backTrail[0]?.tab ?? tab) : tab;
-            const navTab = openTabName === '준비' && prepReturnTab === '일정' ? '일정' : openTabName;
-            const current = item.tab === '더보기' ? moreTabs.includes(navTab) : navTab === item.tab;
-            return (
-              <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openNavTab(item.tab)}>
-                <JourneyIcon name={item.icon} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      ) : null}
-      {orderProposal && plan && activeDay ? (
-        <RetimeDialog
-          retiming={orderProposal.retiming}
-          items={orderProposal.draft}
-          dayDate={activeDay.date}
-          legCount={connectedLegCount(plan, [
-            ...orderProposal.retiming.changes.map((change) => change.activityId),
-            ...orderProposal.draft
-              .filter((i, idx) => dayItems[idx]?.activityId !== i.activityId)
-              .map((i) => i.activityId),
-          ])}
-          busy={busy}
-          keepLabel="순서만 바꾸기"
-          onApply={(changes) => void saveOrder(orderProposal.draft, changes)}
-          onKeep={() => void saveOrder(orderProposal.draft, [])}
-          onClose={() => setOrderProposal(null)}
-        />
-      ) : null}
-      {removeTarget && plan ? (
-        <RemoveItemDialog
-          item={removeTarget}
-          connectedLegs={
-            plan.legs.filter(
-              (leg) => leg.fromActivityId === removeTarget.activityId || leg.toActivityId === removeTarget.activityId,
-            ).length
-          }
-          busy={busy}
-          onClose={() => setRemoveTarget(null)}
-          onConfirm={() => {
-            const item = removeTarget;
-            setRemoveTarget(null);
-            void removeItem(item);
-          }}
-        />
-      ) : null}
-      {dayInfoOpen && header && plan && activeDay ? (
-        <DayInfoDialog
-          repo={repo}
-          header={header}
-          plan={plan}
-          day={activeDay}
-          onClose={() => setDayInfoOpen(false)}
-          onSaved={() => {
-            setDayInfoOpen(false);
-            setNotice('날짜 정보를 저장했습니다.');
-          }}
-        />
-      ) : null}
-      {addDayOpen && header && plan ? (
-        <AddDayDialog
-          repo={repo}
-          header={header}
-          plan={plan}
-          startBlocked={blocksPrependDay(records)}
-          onClose={() => setAddDayOpen(false)}
-          onSaved={(newDayId) => {
-            setAddDayOpen(false);
-            openDay(newDayId);
-            setNotice('날짜를 더했습니다.');
-          }}
-          onRemoved={() => {
-            setAddDayOpen(false);
-            setNotice('날짜를 뺐습니다.');
-          }}
-        />
-      ) : null}
-      {feedbackOpen ? <AppFeedback tripName={header?.name} onClose={() => setFeedbackOpen(false)} /> : null}
-      {renameTarget ? (
-        <TripRenameDialog
-          repo={repo}
-          header={renameTarget}
-          onClose={() => setRenameTarget(null)}
-          onSaved={() => {
-            setRenameTarget(null);
-            setNotice('여행 정보를 저장했습니다.');
-          }}
-        />
-      ) : null}
-      {sample ? (
-        <Modal title="체험용 여행 선택" onClose={() => setSample(false)}>
-          <p>실제 여행 데이터가 없는 체험용 표본입니다. 바로 열립니다.</p>
-          {[false, true].map((short) => (
-            <button key={String(short)} disabled={busy} onClick={() => void openSampleTrip(short)}>
-              {short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일'}
-            </button>
-          ))}
-        </Modal>
-      ) : null}
-      {preview ? (
-        <Modal title="여행 패키지 미리보기" onClose={() => setPreview(null)}>
-          <h3 title={preview.dataset.header.name}>{tripDisplayName(preview.dataset.header.name)}</h3>
-          <p>
-            {
-              preview.dataset.plans.find((p) => p.planVersionId === preview.dataset.header.currentPlanVersionId)?.days
-                .length
-            }
-            일 · 콘텐츠 {preview.dataset.heads.length}개 · 첨부 {preview.assets.size}개
-          </p>
-          <p>검증된 파일·참조를 확인했습니다. 실제 원천의 표시·권리 검증과는 구분됩니다.</p>
-          <ErrorText error={error} />
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() =>
-              void action(
-                async () => {
-                  const p = preview,
-                    jobId = await repo.prepareImport(p.dataset, p.assets, p.provenance, p.prepRecords);
-                  if (headers.some((h) => h.tripId === p.dataset.header.tripId)) {
-                    setReview(await repo.reviewReimport(jobId));
-                    setPreview(null);
-                  } else {
-                    await repo.execute(
-                      command(p.dataset.header.tripId, 'ImportNewTrip', {
-                        packageId: p.provenance.packageId,
-                        packageDigest: p.provenance.packageDigest,
-                      }),
-                    );
-                    setPreview(null);
-                    select(p.dataset.header.tripId);
-                  }
-                },
-                headers.some((h) => h.tripId === preview.dataset.header.tripId)
-                  ? '차이 검토를 준비했습니다.'
-                  : '여행을 추가했습니다.',
-              )
-            }
-          >
-            {headers.some((h) => h.tripId === preview.dataset.header.tripId) ? '재가져오기 차이 검토' : '여행에 추가'}
-          </button>
-        </Modal>
-      ) : null}
-      {review ? (
-        <ReimportReview
-          repo={repo}
-          review={review}
-          onClose={() => setReview(null)}
-          onSaved={() => {
-            setReview(null);
-            setNotice('검토한 선택을 저장했습니다.');
-          }}
-        />
-      ) : null}
-      {legacy ? (
-        <Modal title="기존 여행 전환 확인" onClose={() => setLegacy(null)}>
-          <p>{legacy.originals.length}개 여행 · 원문과 과거 계획/실제 기록을 보존합니다.</p>
-          {legacy.converted
-            .flatMap((c) => c.warnings)
-            .map((w, n) => (
-              <p key={n}>{w}</p>
-            ))}
-          <ErrorText error={error} />
-          <button
-            disabled={busy}
-            className="primary"
-            onClick={() =>
-              void action(async () => {
-                await repo.activateLegacy(legacy);
-                setLegacy(null);
-              }, '기존 여행을 전환했습니다. 옛 화면은 읽기 전용입니다.')
-            }
-          >
-            원문 보존 후 전환
-          </button>
-        </Modal>
-      ) : null}
-      {newTripChoice ? (
-        <Modal title="새 여행" onClose={() => setNewTripChoice(false)}>
-          <div className="start-choice-list">
-            <button
-              type="button"
-              className="start-choice-card"
-              onClick={() => {
-                setNewTripChoice(false);
-                setNewTrip(true);
-              }}
-            >
-              <strong>직접 만들기</strong>
-              <span className="muted">여행 이름과 날짜를 적어 빈 일정부터 채웁니다.</span>
-            </button>
-            <button
-              type="button"
-              className="start-choice-card"
-              onClick={() => {
-                setNewTripChoice(false);
-                setAiFlowStep(undefined);
-                setPlanBrief(true);
-              }}
-            >
-              <strong>AI로 계획 만들기</strong>
-              <span className="muted">질문에 답해 요청서를 복사하거나 챗봇 결과를 붙여 넣습니다.</span>
-            </button>
-          </div>
-          <div className="start-choice-foot">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setNewTripChoice(false);
-                setAiFlowStep(3);
-                setPlanBrief(true);
-              }}
-            >
-              AI 결과 붙여넣기
-            </button>
-          </div>
-        </Modal>
-      ) : null}
-      {linkTarget ? (
-        <PlaceLinkDialog
-          repo={repo}
-          header={linkTarget.header}
-          item={linkTarget.item}
-          places={activePlaces}
-          regions={regionList}
-          dayRegionId={linkTarget.dayRegionId}
-          onClose={() => setLinkTarget(undefined)}
-          onSaved={(name) => {
-            setLinkTarget(undefined);
-            setNotice(`‘${name}’ 장소를 연결했습니다.`);
-          }}
-        />
-      ) : null}
-      {photoPlace ? (
-        <PlacePhotoSheet
-          key={photoPlace.entityId}
-          repo={repo}
-          place={photoPlace}
-          regionName={photoPlace.payload.regionIds.map(regionName).find(Boolean)}
-          onClose={() => setPhotoPlace(undefined)}
-          onSaved={() => {
-            setPhotoPlace(undefined);
-            setNotice('사진을 넣었습니다.');
-          }}
-        />
-      ) : null}
-      {regionAssign && header ? (
-        <RegionAssign
-          repo={repo}
-          header={header}
-          regions={regionList}
-          places={activePlaces.filter(
-            (place) => !place.payload.regionIds.some((id) => regionList.some((region) => region.entityId === id)),
+              ) : null}
+              {tab === '가져오기 기록' ? (
+                <section>
+                  <button className="back-to-more back-link" onClick={() => openTab('더보기')}>
+                    ‹ 더보기
+                  </button>
+                  <h2>가져오기 기록</h2>
+                  <p>새 패키지의 여행 ID가 같으면 차이를 검토한 뒤 적용합니다.</p>
+                  {imports.map((p) => (
+                    <article key={p.packageId} className="content-row">
+                      <p>원본 계보: {p.lineageId}</p>
+                      <p>패키지 {p.packageId}</p>
+                      <details>
+                        <summary>변환·손실 보고서</summary>
+                        <pre>{JSON.stringify(p.report, null, 2)}</pre>
+                      </details>
+                    </article>
+                  ))}
+                </section>
+              ) : null}
+            </>
           )}
-          onClose={() => setRegionAssign(false)}
-          onSaved={(count) => {
-            setRegionAssign(false);
-            setNotice(`장소 ${count}곳의 지역을 정했습니다.`);
-          }}
-        />
-      ) : null}
-      {newTrip ? (
-        <TripCreator
-          repo={repo}
-          onClose={() => setNewTrip(false)}
-          onSaved={(id) => {
-            setNewTrip(false);
-            select(id);
-            setNotice('여행을 만들었습니다.');
-          }}
-        />
-      ) : null}
-      {planBrief ? (
-        <PlanBriefDialog
-          repo={repo}
-          existing={headers.map((h) => ({ name: h.name, startDate: h.startDate, endDate: h.endDate }))}
-          initialStep={aiFlowStep}
-          onClose={() => setPlanBrief(false)}
-          onSaved={(id, resultText) => {
-            setPlanBrief(false);
-            select(id);
-            setNotice(`여행을 만들었습니다. ${resultText}`);
-            void offerPlacePhotos(id);
-          }}
-        />
-      ) : null}
-      {firstPlan && header && plan ? (
-        <FirstPlanDialog
-          key={header.tripId}
-          repo={repo}
-          header={header}
-          plan={plan}
-          places={catalogPlaces}
-          regions={catalogRegions}
-          bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
-          trips={headers.map((h) => ({ tripId: h.tripId, name: h.name }))}
-          onClose={() => setFirstPlan(false)}
-          onApplied={(resultText) => {
-            setFirstPlan(false);
-            void offerPlacePhotos(header.tripId);
-            setNotice(`첫 일정을 저장했습니다. ${resultText}`);
-          }}
-        />
-      ) : null}
-      {updateExport && header ? (
-        <UpdateExportDialog
-          repo={repo}
-          header={header}
-          places={catalogPlaces}
-          regions={catalogRegions}
-          initialDate={exportDate}
-          initialKind={exportKind}
-          onClose={() => {
-            setUpdateExport(false);
-            setExportKind(undefined);
-          }}
-          onPaste={() => {
-            setUpdateExport(false);
-            setExportKind(undefined);
-            setPlanPaste(true);
-          }}
-        />
-      ) : null}
-      {photoBatchTripId ? (
-        <PlacePhotoBatch
-          key={photoBatchTripId}
-          repo={repo}
-          tripId={photoBatchTripId}
-          onClose={() => setPhotoBatchTripId(null)}
-          onSaved={(count) => {
-            setPhotoBatchTripId(null);
-            setNotice(`장소 사진 ${count}장을 넣었습니다.`);
-          }}
-          onMakePlaces={() => {
-            setPhotoBatchTripId(null);
-            setExportDate(undefined);
-            setExportKind('places');
-            setUpdateExport(true);
-          }}
-        />
-      ) : null}
-      {placeMarks && header ? (
-        <PlaceMarksDialog
-          repo={repo}
-          tripId={header.tripId}
-          onClose={() => setPlaceMarks(false)}
-          onFinished={(resultText) => {
-            setPlaceMarks(false);
-            setNotice(`장소를 정리했습니다. ${resultText}`);
-          }}
-        />
-      ) : null}
-      {planPaste ? (
-        <PlanPasteDialog
-          repo={repo}
-          existing={headers.map((h) => ({ name: h.name, startDate: h.startDate, endDate: h.endDate }))}
-          onClose={() => setPlanPaste(false)}
-          current={
-            header
-              ? {
-                  header,
-                  places: catalogPlaces,
-                  regions: catalogRegions,
-                  trips: headers.map((h) => ({ tripId: h.tripId, name: h.name })),
-                }
-              : undefined
-          }
-          onUpdated={(resultText) => {
-            setPlanPaste(false);
-            if (header) {
+        </main>
+        {header ? (
+          <nav className="journey-bottomnav" aria-label="주요 메뉴">
+            {journeyTabs.map((item) => {
+              // 다른 화면에서 연 장소·지역은 출발한 탭에 머문 것으로 보인다.
+              const openTabName = tab === '장소·지역' && target ? (backTrail[0]?.tab ?? tab) : tab;
+              const navTab = openTabName === '준비' && prepReturnTab === '일정' ? '일정' : openTabName;
+              const current = item.tab === '더보기' ? moreTabs.includes(navTab) : navTab === item.tab;
+              return (
+                <button key={item.tab} aria-current={current ? 'page' : undefined} onClick={() => openNavTab(item.tab)}>
+                  <JourneyIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
+        {orderProposal && plan && activeDay ? (
+          <RetimeDialog
+            retiming={orderProposal.retiming}
+            items={orderProposal.draft}
+            dayDate={activeDay.date}
+            legCount={connectedLegCount(plan, [
+              ...orderProposal.retiming.changes.map((change) => change.activityId),
+              ...orderProposal.draft
+                .filter((i, idx) => dayItems[idx]?.activityId !== i.activityId)
+                .map((i) => i.activityId),
+            ])}
+            busy={busy}
+            keepLabel="순서만 바꾸기"
+            onApply={(changes) => void saveOrder(orderProposal.draft, changes)}
+            onKeep={() => void saveOrder(orderProposal.draft, [])}
+            onClose={() => setOrderProposal(null)}
+          />
+        ) : null}
+        {removeTarget && plan ? (
+          <RemoveItemDialog
+            item={removeTarget}
+            connectedLegs={
+              plan.legs.filter(
+                (leg) => leg.fromActivityId === removeTarget.activityId || leg.toActivityId === removeTarget.activityId,
+              ).length
+            }
+            busy={busy}
+            onClose={() => setRemoveTarget(null)}
+            onConfirm={() => {
+              const item = removeTarget;
+              setRemoveTarget(null);
+              void removeItem(item);
+            }}
+          />
+        ) : null}
+        {dayInfoOpen && header && plan && activeDay ? (
+          <DayInfoDialog
+            repo={repo}
+            header={header}
+            plan={plan}
+            day={activeDay}
+            onClose={() => setDayInfoOpen(false)}
+            onSaved={() => {
+              setDayInfoOpen(false);
+              setNotice('날짜 정보를 저장했습니다.');
+            }}
+          />
+        ) : null}
+        {addDayOpen && header && plan ? (
+          <AddDayDialog
+            repo={repo}
+            header={header}
+            plan={plan}
+            startBlocked={blocksPrependDay(records)}
+            onClose={() => setAddDayOpen(false)}
+            onSaved={(newDayId) => {
+              setAddDayOpen(false);
+              openDay(newDayId);
+              setNotice('날짜를 더했습니다.');
+            }}
+            onRemoved={() => {
+              setAddDayOpen(false);
+              setNotice('날짜를 뺐습니다.');
+            }}
+          />
+        ) : null}
+        {feedbackOpen ? <AppFeedback tripName={header?.name} onClose={() => setFeedbackOpen(false)} /> : null}
+        {renameTarget ? (
+          <TripRenameDialog
+            repo={repo}
+            header={renameTarget}
+            onClose={() => setRenameTarget(null)}
+            onSaved={() => {
+              setRenameTarget(null);
+              setNotice('여행 정보를 저장했습니다.');
+            }}
+          />
+        ) : null}
+        {sample ? (
+          <Modal title="체험용 여행 선택" onClose={() => setSample(false)}>
+            <p>실제 여행 데이터가 없는 체험용 표본입니다. 바로 열립니다.</p>
+            {[false, true].map((short) => (
+              <button key={String(short)} disabled={busy} onClick={() => void openSampleTrip(short)}>
+                {short ? '가상 미술 여행 B · 1일' : '가상 산책 여행 A · 3일'}
+              </button>
+            ))}
+          </Modal>
+        ) : null}
+        {preview ? (
+          <Modal title="여행 패키지 미리보기" onClose={() => setPreview(null)}>
+            <h3 title={preview.dataset.header.name}>{tripDisplayName(preview.dataset.header.name)}</h3>
+            <p>
+              {
+                preview.dataset.plans.find((p) => p.planVersionId === preview.dataset.header.currentPlanVersionId)?.days
+                  .length
+              }
+              일 · 콘텐츠 {preview.dataset.heads.length}개 · 첨부 {preview.assets.size}개
+            </p>
+            <p>검증된 파일·참조를 확인했습니다. 실제 원천의 표시·권리 검증과는 구분됩니다.</p>
+            <ErrorText error={error} />
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                void action(
+                  async () => {
+                    const p = preview,
+                      jobId = await repo.prepareImport(p.dataset, p.assets, p.provenance, p.prepRecords);
+                    if (headers.some((h) => h.tripId === p.dataset.header.tripId)) {
+                      setReview(await repo.reviewReimport(jobId));
+                      setPreview(null);
+                    } else {
+                      await repo.execute(
+                        command(p.dataset.header.tripId, 'ImportNewTrip', {
+                          packageId: p.provenance.packageId,
+                          packageDigest: p.provenance.packageDigest,
+                        }),
+                      );
+                      setPreview(null);
+                      select(p.dataset.header.tripId);
+                    }
+                  },
+                  headers.some((h) => h.tripId === preview.dataset.header.tripId)
+                    ? '차이 검토를 준비했습니다.'
+                    : '여행을 추가했습니다.',
+                )
+              }
+            >
+              {headers.some((h) => h.tripId === preview.dataset.header.tripId) ? '재가져오기 차이 검토' : '여행에 추가'}
+            </button>
+          </Modal>
+        ) : null}
+        {review ? (
+          <ReimportReview
+            repo={repo}
+            review={review}
+            onClose={() => setReview(null)}
+            onSaved={() => {
+              setReview(null);
+              setNotice('검토한 선택을 저장했습니다.');
+            }}
+          />
+        ) : null}
+        {legacy ? (
+          <Modal title="기존 여행 전환 확인" onClose={() => setLegacy(null)}>
+            <p>{legacy.originals.length}개 여행 · 원문과 과거 계획/실제 기록을 보존합니다.</p>
+            {legacy.converted
+              .flatMap((c) => c.warnings)
+              .map((w, n) => (
+                <p key={n}>{w}</p>
+              ))}
+            <ErrorText error={error} />
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={() =>
+                void action(async () => {
+                  await repo.activateLegacy(legacy);
+                  setLegacy(null);
+                }, '기존 여행을 전환했습니다. 옛 화면은 읽기 전용입니다.')
+              }
+            >
+              원문 보존 후 전환
+            </button>
+          </Modal>
+        ) : null}
+        {newTripChoice ? (
+          <Modal title="새 여행" onClose={() => setNewTripChoice(false)}>
+            <div className="start-choice-list">
+              <button
+                type="button"
+                className="start-choice-card"
+                onClick={() => {
+                  setNewTripChoice(false);
+                  setNewTrip(true);
+                }}
+              >
+                <strong>직접 만들기</strong>
+                <span className="muted">여행 이름과 날짜를 적어 빈 일정부터 채웁니다.</span>
+              </button>
+              <button
+                type="button"
+                className="start-choice-card"
+                onClick={() => {
+                  setNewTripChoice(false);
+                  setAiFlowStep(undefined);
+                  setPlanBrief(true);
+                }}
+              >
+                <strong>AI로 계획 만들기</strong>
+                <span className="muted">질문에 답해 요청서를 복사하거나 챗봇 결과를 붙여 넣습니다.</span>
+              </button>
+            </div>
+            <div className="start-choice-foot">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setNewTripChoice(false);
+                  setAiFlowStep(3);
+                  setPlanBrief(true);
+                }}
+              >
+                AI 결과 붙여넣기
+              </button>
+            </div>
+          </Modal>
+        ) : null}
+        {linkTarget ? (
+          <PlaceLinkDialog
+            repo={repo}
+            header={linkTarget.header}
+            item={linkTarget.item}
+            places={activePlaces}
+            regions={regionList}
+            dayRegionId={linkTarget.dayRegionId}
+            onClose={() => setLinkTarget(undefined)}
+            onSaved={(name) => {
+              setLinkTarget(undefined);
+              setNotice(`‘${name}’ 장소를 연결했습니다.`);
+            }}
+          />
+        ) : null}
+        {photoPlace ? (
+          <PlacePhotoSheet
+            key={photoPlace.entityId}
+            repo={repo}
+            place={photoPlace}
+            regionName={photoPlace.payload.regionIds.map(regionName).find(Boolean)}
+            onClose={() => setPhotoPlace(undefined)}
+            onSaved={() => {
+              setPhotoPlace(undefined);
+              setNotice('사진을 넣었습니다.');
+            }}
+          />
+        ) : null}
+        {regionAssign && header ? (
+          <RegionAssign
+            repo={repo}
+            header={header}
+            regions={regionList}
+            places={activePlaces.filter(
+              (place) => !place.payload.regionIds.some((id) => regionList.some((region) => region.entityId === id)),
+            )}
+            onClose={() => setRegionAssign(false)}
+            onSaved={(count) => {
+              setRegionAssign(false);
+              setNotice(`장소 ${count}곳의 지역을 정했습니다.`);
+            }}
+          />
+        ) : null}
+        {newTrip ? (
+          <TripCreator
+            repo={repo}
+            onClose={() => setNewTrip(false)}
+            onSaved={(id) => {
+              setNewTrip(false);
+              select(id);
+              setNotice('여행을 만들었습니다.');
+            }}
+          />
+        ) : null}
+        {planBrief ? (
+          <PlanBriefDialog
+            repo={repo}
+            existing={headers.map((h) => ({ name: h.name, startDate: h.startDate, endDate: h.endDate }))}
+            initialStep={aiFlowStep}
+            onClose={() => setPlanBrief(false)}
+            onSaved={(id, resultText) => {
+              setPlanBrief(false);
+              select(id);
+              setNotice(`여행을 만들었습니다. ${resultText}`);
+              void offerPlacePhotos(id);
+            }}
+          />
+        ) : null}
+        {firstPlan && header && plan ? (
+          <FirstPlanDialog
+            key={header.tripId}
+            repo={repo}
+            header={header}
+            plan={plan}
+            places={catalogPlaces}
+            regions={catalogRegions}
+            bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+            trips={headers.map((h) => ({ tripId: h.tripId, name: h.name }))}
+            onClose={() => setFirstPlan(false)}
+            onApplied={(resultText) => {
+              setFirstPlan(false);
               void offerPlacePhotos(header.tripId);
+              setNotice(`첫 일정을 저장했습니다. ${resultText}`);
+            }}
+          />
+        ) : null}
+        {updateExport && header ? (
+          <UpdateExportDialog
+            repo={repo}
+            header={header}
+            places={catalogPlaces}
+            regions={catalogRegions}
+            initialDate={exportDate}
+            initialKind={exportKind}
+            onClose={() => {
+              setUpdateExport(false);
+              setExportKind(undefined);
+            }}
+            onPaste={() => {
+              setUpdateExport(false);
+              setExportKind(undefined);
+              setPlanPaste(true);
+            }}
+          />
+        ) : null}
+        {photoBatchTripId ? (
+          <PlacePhotoBatch
+            key={photoBatchTripId}
+            repo={repo}
+            tripId={photoBatchTripId}
+            onClose={() => setPhotoBatchTripId(null)}
+            onSaved={(count) => {
+              setPhotoBatchTripId(null);
+              setNotice(`장소 사진 ${count}장을 넣었습니다.`);
+            }}
+            onMakePlaces={() => {
+              setPhotoBatchTripId(null);
+              setExportDate(undefined);
+              setExportKind('places');
+              setUpdateExport(true);
+            }}
+          />
+        ) : null}
+        {placeMarks && header ? (
+          <PlaceMarksDialog
+            repo={repo}
+            tripId={header.tripId}
+            onClose={() => setPlaceMarks(false)}
+            onFinished={(resultText) => {
+              setPlaceMarks(false);
+              setNotice(`장소를 정리했습니다. ${resultText}`);
+            }}
+          />
+        ) : null}
+        {planPaste ? (
+          <PlanPasteDialog
+            repo={repo}
+            existing={headers.map((h) => ({ name: h.name, startDate: h.startDate, endDate: h.endDate }))}
+            onClose={() => setPlanPaste(false)}
+            current={
+              header
+                ? {
+                    header,
+                    places: catalogPlaces,
+                    regions: catalogRegions,
+                    trips: headers.map((h) => ({ tripId: h.tripId, name: h.name })),
+                  }
+                : undefined
             }
-            setNotice(`계획을 고쳤습니다. ${resultText}. 이전 버전은 버전 목록에 남아 있습니다.`);
-          }}
-          onSaved={(id, resultText) => {
-            setPlanPaste(false);
-            select(id);
-            setNotice(`여행을 만들었습니다. ${resultText}`);
-            void offerPlacePhotos(id);
-          }}
-        />
-      ) : null}
-      {taskDialog && header ? (
-        <TaskDialog
-          repo={repo}
-          header={header}
-          onClose={() => setTaskDialog(false)}
-          onSaved={(message) => {
-            setTaskDialog(false);
-            setNotice(message);
-          }}
-        />
-      ) : null}
-      {bookingDialog && header ? (
-        <BookingDialog
-          repo={repo}
-          header={header}
-          booking={bookingDialog.booking}
-          onClose={() => setBookingDialog(undefined)}
-          onSaved={(message) => {
-            setBookingDialog(undefined);
-            setNotice(message);
-          }}
-        />
-      ) : null}
-      {mapNames && header ? (
-        <MapNamesDialog
-          repo={repo}
-          header={header}
-          places={activePlaces.filter((p) => mapNames.includes(p.entityId))}
-          regions={catalogRegionContents}
-          onClose={() => setMapNames(undefined)}
-          onSaved={setNotice}
-        />
-      ) : null}
-      {bookingImport && header ? (
-        <BookingImportDialog
-          repo={repo}
-          header={header}
-          bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
-          onClose={() => setBookingImport(false)}
-          onSaved={setNotice}
-        />
-      ) : null}
-      {actualEditor ? (
-        <ActualEditor
-          repo={repo}
-          editor={actualEditor}
-          places={activePlaces}
-          onClose={() => setActualEditor(null)}
-          onNewPlace={(draft) => {
-            setActualEditor(null);
-            setPlaceDraft(draft);
-            setAuthoring('place');
-          }}
-          onSaved={() => {
-            const savedUnplannedToday =
-              actualEditor.outcome === 'unplanned' && !actualEditor.original && tab === '일정';
-            setActualEditor(null);
-            setNotice(
-              savedUnplannedToday
-                ? '예정 외 활동을 기록했습니다. 아래 타임라인과 기록 탭에서 볼 수 있습니다.'
-                : '실제 기록을 저장했습니다.',
-            );
-          }}
-        />
-      ) : null}
-      {authoring === 'region' && header ? (
-        <RegionAuthoring
-          repo={repo}
-          header={{ ...header }}
-          onClose={() => setAuthoring(null)}
-          onSaved={(regionId) => {
-            setAuthoring(null);
-            setNotice('지역을 저장했습니다.');
-            navigate('region', regionId);
-          }}
-        />
-      ) : null}
-      {authoring === 'place' && header ? (
-        <PlaceAuthoring
-          repo={repo}
-          header={{ ...header }}
-          regions={catalog.filter((c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region')}
-          onClose={() => {
-            setAuthoring(null);
-            if (placeDraft) {
-              const draft = placeDraft;
-              setPlaceDraft(null);
-              void record(draft.outcome, undefined, undefined, draft);
-            }
-          }}
-          onSaved={(placeId) => {
-            setAuthoring(null);
-            setNotice('장소와 설명을 저장했습니다.');
-            if (placeDraft) {
-              const draft = { ...placeDraft, placeId };
-              setPlaceDraft(null);
-              void record(draft.outcome, undefined, undefined, draft);
-              return;
-            }
-            navigate('place', placeId);
-          }}
-        />
-      ) : null}
-      {placeBodyOpen && header ? (
-        <PlaceBodyFillDialog
-          repo={repo}
-          header={header}
-          onClose={() => setPlaceBodyOpen(false)}
-          onSaved={(count) => {
-            setPlaceBodyOpen(false);
-            setNotice(`장소 본문 ${count}곳을 저장했습니다.`);
-          }}
-        />
-      ) : null}
-      {authoring === 'guide' && header ? (
-        <GuideAuthoring
-          repo={repo}
-          header={{ ...header }}
-          onClose={() => setAuthoring(null)}
-          onSaved={(guideId) => {
-            setAuthoring(null);
-            setNotice('여행 가이드를 저장했습니다.');
-            navigate('guide', guideId);
-          }}
-        />
-      ) : null}
-      {stayEditor ? (
-        <StayEditor
-          repo={repo}
-          editor={stayEditor}
-          regions={catalog.filter((c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region')}
-          onClose={() => setStayEditor(null)}
-          onSaved={(message) => {
-            setStayEditor(null);
-            setNotice(message);
-          }}
-        />
-      ) : null}
-      {legEditor ? (
-        <LegEditor
-          repo={repo}
-          editor={legEditor}
-          onClose={() => setLegEditor(null)}
-          onSaved={(message) => {
-            setLegEditor(null);
-            setNotice(message);
-          }}
-        />
-      ) : null}
-      {planEditor ? (
-        <PlanEditor
-          repo={repo}
-          places={catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place')}
-          editor={planEditor}
-          recorded={new Set(dayRecords?.byActivity.keys() ?? [])}
-          onClose={() => setPlanEditor(null)}
-          onSaved={() => {
-            setPlanEditor(null);
-            setNotice('새 계획 버전을 저장했습니다.');
-          }}
-        />
-      ) : null}
-      {noteTarget ? (
-        <NoteEditor
-          repo={repo}
-          target={noteTarget}
-          records={records}
-          onClose={() => setNoteTarget(null)}
-          onSaved={() => {
-            setNoteTarget(null);
-            setNotice('메모를 저장했습니다.');
-          }}
-        />
-      ) : null}
-    </div>
+            onUpdated={(resultText) => {
+              setPlanPaste(false);
+              if (header) {
+                void offerPlacePhotos(header.tripId);
+              }
+              setNotice(`계획을 고쳤습니다. ${resultText}. 이전 버전은 버전 목록에 남아 있습니다.`);
+            }}
+            onSaved={(id, resultText) => {
+              setPlanPaste(false);
+              select(id);
+              setNotice(`여행을 만들었습니다. ${resultText}`);
+              void offerPlacePhotos(id);
+            }}
+          />
+        ) : null}
+        {taskDialog && header ? (
+          <TaskDialog
+            repo={repo}
+            header={header}
+            onClose={() => setTaskDialog(false)}
+            onSaved={(message) => {
+              setTaskDialog(false);
+              setNotice(message);
+            }}
+          />
+        ) : null}
+        {bookingDialog && header ? (
+          <BookingDialog
+            repo={repo}
+            header={header}
+            booking={bookingDialog.booking}
+            onClose={() => setBookingDialog(undefined)}
+            onSaved={(message) => {
+              setBookingDialog(undefined);
+              setNotice(message);
+            }}
+          />
+        ) : null}
+        {mapNames && header ? (
+          <MapNamesDialog
+            repo={repo}
+            header={header}
+            places={activePlaces.filter((p) => mapNames.includes(p.entityId))}
+            regions={catalogRegionContents}
+            onClose={() => setMapNames(undefined)}
+            onSaved={setNotice}
+          />
+        ) : null}
+        {bookingImport && header ? (
+          <BookingImportDialog
+            repo={repo}
+            header={header}
+            bookings={catalog.filter((c): c is BookingContent => c.kind === 'booking')}
+            onClose={() => setBookingImport(false)}
+            onSaved={setNotice}
+          />
+        ) : null}
+        {actualEditor ? (
+          <ActualEditor
+            repo={repo}
+            editor={actualEditor}
+            places={activePlaces}
+            onClose={() => setActualEditor(null)}
+            onNewPlace={(draft) => {
+              setActualEditor(null);
+              setPlaceDraft(draft);
+              setAuthoring('place');
+            }}
+            onSaved={() => {
+              const savedUnplannedToday =
+                actualEditor.outcome === 'unplanned' && !actualEditor.original && tab === '일정';
+              setActualEditor(null);
+              setNotice(
+                savedUnplannedToday
+                  ? '예정 외 활동을 기록했습니다. 아래 타임라인과 기록 탭에서 볼 수 있습니다.'
+                  : '실제 기록을 저장했습니다.',
+              );
+            }}
+          />
+        ) : null}
+        {authoring === 'region' && header ? (
+          <RegionAuthoring
+            repo={repo}
+            header={{ ...header }}
+            onClose={() => setAuthoring(null)}
+            onSaved={(regionId) => {
+              setAuthoring(null);
+              setNotice('지역을 저장했습니다.');
+              navigate('region', regionId);
+            }}
+          />
+        ) : null}
+        {authoring === 'place' && header ? (
+          <PlaceAuthoring
+            repo={repo}
+            header={{ ...header }}
+            regions={catalog.filter((c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region')}
+            onClose={() => {
+              setAuthoring(null);
+              if (placeDraft) {
+                const draft = placeDraft;
+                setPlaceDraft(null);
+                void record(draft.outcome, undefined, undefined, draft);
+              }
+            }}
+            onSaved={(placeId) => {
+              setAuthoring(null);
+              setNotice('장소와 설명을 저장했습니다.');
+              if (placeDraft) {
+                const draft = { ...placeDraft, placeId };
+                setPlaceDraft(null);
+                void record(draft.outcome, undefined, undefined, draft);
+                return;
+              }
+              navigate('place', placeId);
+            }}
+          />
+        ) : null}
+        {placeBodyOpen && header ? (
+          <PlaceBodyFillDialog
+            repo={repo}
+            header={header}
+            onClose={() => setPlaceBodyOpen(false)}
+            onSaved={(count) => {
+              setPlaceBodyOpen(false);
+              setNotice(`장소 본문 ${count}곳을 저장했습니다.`);
+            }}
+          />
+        ) : null}
+        {authoring === 'guide' && header ? (
+          <GuideAuthoring
+            repo={repo}
+            header={{ ...header }}
+            onClose={() => setAuthoring(null)}
+            onSaved={(guideId) => {
+              setAuthoring(null);
+              setNotice('여행 가이드를 저장했습니다.');
+              navigate('guide', guideId);
+            }}
+          />
+        ) : null}
+        {stayEditor ? (
+          <StayEditor
+            repo={repo}
+            editor={stayEditor}
+            regions={catalog.filter((c): c is Extract<ContentRevision, { kind: 'region' }> => c.kind === 'region')}
+            onClose={() => setStayEditor(null)}
+            onSaved={(message) => {
+              setStayEditor(null);
+              setNotice(message);
+            }}
+          />
+        ) : null}
+        {legEditor ? (
+          <LegEditor
+            repo={repo}
+            editor={legEditor}
+            onClose={() => setLegEditor(null)}
+            onSaved={(message) => {
+              setLegEditor(null);
+              setNotice(message);
+            }}
+          />
+        ) : null}
+        {planEditor ? (
+          <PlanEditor
+            repo={repo}
+            places={catalog.filter((c): c is Extract<ContentRevision, { kind: 'place' }> => c.kind === 'place')}
+            editor={planEditor}
+            recorded={new Set(dayRecords?.byActivity.keys() ?? [])}
+            onClose={() => setPlanEditor(null)}
+            onSaved={() => {
+              setPlanEditor(null);
+              setNotice('새 계획 버전을 저장했습니다.');
+            }}
+          />
+        ) : null}
+        {noteTarget ? (
+          <NoteEditor
+            repo={repo}
+            target={noteTarget}
+            records={records}
+            onClose={() => setNoteTarget(null)}
+            onSaved={() => {
+              setNoteTarget(null);
+              setNotice('메모를 저장했습니다.');
+            }}
+          />
+        ) : null}
+      </div>
+    </MapProviderContext.Provider>
   );
 }
 /** 숙박 줄의 시각. 날짜는 날짜 머리에 이미 있으므로 체크인 시각이나 원문 표현이 있을 때만 붙인다. */

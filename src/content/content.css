@@ -1041,3 +1041,7 @@ dialog th {
 .detail-quick {
   margin-top: 0.25rem;
 }
+
+.map-name-fill p {
+  margin: 0;
+}

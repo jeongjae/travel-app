@@ -1,5 +1,6 @@
 import { daySummary } from './day-summary';
-import { mapDirectionsUrl, placeQuery } from './map-links';
+import { mapDirectionsUrl, mapRouteUrl, mapSearchUrl, placeQuery } from './map-links';
+import { useMapProvider, type MapProvider } from './map-provider';
 import { displayMemo } from './memo-display';
 import { bookingClock } from './prep-items';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -73,22 +74,22 @@ export function dayHeading(date: string, dayNumber: number) {
 }
 
 /** 지도 대상의 외부 지도 주소. 지도 대상이 아니면 없다. */
-export function mapHref(target?: ContentRevision) {
+export function mapHref(target?: ContentRevision, provider: MapProvider = 'google') {
   if (target?.kind !== 'map-target') {
     return undefined;
   }
   const payload = target.payload;
   if (payload.mapKind === 'place') {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(payload.query)}`;
+    return mapSearchUrl(payload.query, provider);
   }
   if (payload.mapKind === 'route') {
-    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(payload.routeOrigin)}&destination=${encodeURIComponent(payload.routeDestination)}`;
+    return mapRouteUrl(payload.routeOrigin, payload.routeDestination, [], provider);
   }
   return undefined;
 }
 
 export function MapLink({ target, primary }: { target?: ContentRevision; primary?: boolean }) {
-  const href = mapHref(target);
+  const href = mapHref(target, useMapProvider());
   return href ? (
     <a className={`journey-map-link${primary ? ' primary' : ''}`} href={href} target="_blank" rel="noreferrer">
       외부 지도 열기
@@ -233,6 +234,7 @@ export function DayLead({
   onNavigate: (kind: ContentRevision['kind'], id: string) => void;
   onAddActivity?: () => void;
 }) {
+  const mapProvider = useMapProvider();
   const timed = items.filter(
     (item) => item.category !== 'hotel' && ['local', 'instant'].includes(item.time.start.precision),
   );
@@ -254,7 +256,7 @@ export function DayLead({
   const thenLeg = then ? legs.find((leg) => leg.toActivityId === then.activityId) : undefined;
   const nextBookings = next ? bookingsOfItem(next, catalog) : [];
   const mapTarget = catalog.find((content) => content.kind === 'map-target' && content.entityId === next?.mapTargetId);
-  const hasMapAction = Boolean(mapHref(mapTarget) || (nextPlace && !next?.mapTargetId));
+  const hasMapAction = Boolean(mapHref(mapTarget, mapProvider) || (nextPlace && !next?.mapTargetId));
   // 시작 전에는 길찾기, 시작한 뒤에는 방문 기록을 강조한다. 지도 단추가 없으면 늘 방문 기록이다.
   const mapFirst = hasMapAction && !status?.started;
   const title = day.title && day.title !== day.date && day.title !== headingRegion ? day.title : '';
@@ -307,7 +309,7 @@ export function DayLead({
             {nextPlace && !next.mapTargetId ? (
               <a
                 className={`journey-map-link${mapFirst ? ' primary' : ''}`}
-                href={mapDirectionsUrl(placeQuery(nextPlace, catalog.filter(isRegion)))}
+                href={mapDirectionsUrl(placeQuery(nextPlace, catalog.filter(isRegion)), mapProvider)}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`${nextPlace.payload.name} 길찾기`}

@@ -7,7 +7,7 @@ import { PlaceMapLinks } from './PlaceMapLinks';
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 type Region = Extract<ContentRevision, { kind: 'region' }>;
 
-/** 날짜별 일정 장소를 순서대로 보이고, 각 장소를 Google 지도로 연다. */
+/** 날짜별 일정 장소를 순서대로 보이고, 각 장소를 지도 앱으로 연다. */
 export function TripPlaceMaps({
   plan,
   places,
