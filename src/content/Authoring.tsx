@@ -117,6 +117,7 @@ export function PlaceAuthoring({
   onSaved: (placeId: string) => void;
 }) {
   const [name, setName] = useState(''),
+    [mapName, setMapName] = useState(''),
     [placeKind, setPlaceKind] = useState('명소'),
     [summary, setSummary] = useState(''),
     // 지역이 하나뿐이면 그 지역을 미리 고른다(Q3). 사용자가 해제할 수 있다.
@@ -156,7 +157,7 @@ export function PlaceAuthoring({
                       payload: {
                         regionIds,
                         name: name.trim(),
-                        aliases: [],
+                        aliases: mapName.trim() ? [mapName.trim()] : [],
                         placeKind: placeKind.trim() || '명소',
                         summary: summary.trim(),
                         dontMiss: [],
@@ -205,6 +206,10 @@ export function PlaceAuthoring({
         <label>
           장소 종류
           <input value={placeKind} onChange={(e) => setPlaceKind(e.target.value)} />
+        </label>
+        <label>
+          지도 검색어 (선택 · 현지 표기)
+          <input value={mapName} onChange={(e) => setMapName(e.target.value)} />
         </label>
         <label>
           한 줄 요약

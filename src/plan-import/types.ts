@@ -68,6 +68,8 @@ export type StayRow = RowBase & {
 export type PlaceRow = RowBase & {
   id: string;
   name: string;
+  /** 지도 앱에서 찾는 이름(현지 표기). 열이 없거나 비면 빈 글이다. */
+  mapName: string;
   region: string;
   description: string;
   hours: string;

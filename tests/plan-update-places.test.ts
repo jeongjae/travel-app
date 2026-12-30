@@ -4,6 +4,7 @@ import {
   applyPlaceEdit,
   buildLinkPlan,
   buildPlaceContent,
+  buildPlaceEdit,
   chunkPlaces,
   collectMarkCandidates,
   collectPlaceCandidates,
@@ -149,11 +150,11 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
 
   it('활동에 연결된 장소만 장소 표에 내보내고 지역·영업시간은 칸으로 올린다', () => {
     expect(exported.counts.places).toBe(2);
-    expect(exported.text).toContain('## 장소\n| ID | 이름 | 지역 | 설명 | 영업시간 | 링크 |');
+    expect(exported.text).toContain('## 장소\n| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 |');
     expect(exported.text).toContain(
-      '| p-1 | 오도리 공원 | 삿포로 중심 | 넓은 공원 | 24시간 | https://example.com/odori |',
+      '| p-1 | 오도리 공원 |  | 삿포로 중심 | 넓은 공원 | 24시간 | https://example.com/odori |',
     );
-    expect(exported.text).toContain('| p-2 | 라멘 골목 | 삿포로 |  |  |  |');
+    expect(exported.text).toContain('| p-2 | 라멘 골목 |  | 삿포로 |  |  |  |');
     expect(exported.text).not.toContain('[영업시간(미확인)');
   });
 
@@ -187,12 +188,12 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
 
   const current = () => currentOf({ ...created, initialPlan: plan }, placeNames);
   const collect = (text: string) => collectPlaceCandidates(check(text), { plan: current().plan, places, regions });
-  const odori = '| p-1 | 오도리 공원 | 삿포로 중심 | 넓은 공원 | 24시간 | https://example.com/odori |';
+  const odori = '| p-1 | 오도리 공원 |  | 삿포로 중심 | 넓은 공원 | 24시간 | https://example.com/odori |';
   const withOdori = (row: string) => exported.text.replace(odori, row);
 
   it('기존 장소 줄(ID 있음)의 설명·영업시간·링크가 다르면 장소 수정 후보가 된다', () => {
     const collection = collect(
-      withOdori('| p-1 | 오도리 공원 | 삿포로 중심 | 새 설명 | 09:00-18:00 | https://example.com/new |'),
+      withOdori('| p-1 | 오도리 공원 |  | 삿포로 중심 | 새 설명 | 09:00-18:00 | https://example.com/new |'),
     );
     expect(collection.candidates).toEqual([]);
     expect(collection.edits).toHaveLength(1);
@@ -204,6 +205,7 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
       ['링크', 'https://example.com/odori', 'https://example.com/new'],
     ]);
     expect(edit.patch).toEqual({
+      aliases: [],
       summary: '새 설명 [지역: 삿포로 중심] [영업시간(미확인): 09:00-18:00]',
       regionIds: [],
       wikiRef: 'https://example.com/new',
@@ -211,21 +213,21 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
   });
 
   it('빈 칸은 변경 없음이고, 같은 값을 다시 적어도 후보가 아니다', () => {
-    expect(collect(withOdori('| p-1 | 오도리 공원 |  |  |  |  |')).edits).toEqual([]);
+    expect(collect(withOdori('| p-1 | 오도리 공원 |  |  |  |  |  |')).edits).toEqual([]);
     expect(collect(withOdori(odori)).edits).toEqual([]);
   });
 
   it('(비움)은 그 칸을 지운다. 지울 값이 이미 없으면 후보가 아니다', () => {
-    const [edit] = collect(withOdori('| p-1 | 오도리 공원 | (비움) | (비움) | (비움) | (비움) |')).edits;
+    const [edit] = collect(withOdori('| p-1 | 오도리 공원 |  | (비움) | (비움) | (비움) | (비움) |')).edits;
     expect(edit.changes.map((change) => [change.column, change.cleared])).toEqual([
       ['지역', true],
       ['설명', true],
       ['영업시간', true],
       ['링크', true],
     ]);
-    expect(edit.patch).toEqual({ summary: '', regionIds: [], wikiRef: undefined });
-    const emptyRow = '| p-2 | 라멘 골목 | 삿포로 | (비움) | (비움) | (비움) |';
-    const text = exported.text.replace('| p-2 | 라멘 골목 | 삿포로 |  |  |  |', emptyRow);
+    expect(edit.patch).toEqual({ aliases: [], summary: '', regionIds: [], wikiRef: undefined });
+    const emptyRow = '| p-2 | 라멘 골목 |  | 삿포로 | (비움) | (비움) | (비움) |';
+    const text = exported.text.replace('| p-2 | 라멘 골목 |  | 삿포로 |  |  |  |', emptyRow);
     expect(collect(text).edits).toEqual([]);
   });
 
@@ -233,25 +235,27 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
     const collection = collect(withOdori(odori.replace('오도리 공원', '다른 이름')));
     expect(collection.edits).toEqual([]);
     expect(collection.existingLines).toEqual({ nameIgnored: 1, unknown: 0 });
-    const both = collect(withOdori('| p-1 | 다른 이름 | 삿포로 중심 | 새 설명 | 24시간 | https://example.com/odori |'));
+    const both = collect(
+      withOdori('| p-1 | 다른 이름 |  | 삿포로 중심 | 새 설명 | 24시간 | https://example.com/odori |'),
+    );
     expect(both.edits).toHaveLength(1);
     expect(both.existingLines.nameIgnored).toBe(1);
   });
 
   it('지역 이름이 맞으면 regionIds에 연결하고 표시를 떼며, 안 맞으면 표시로 남긴다', () => {
-    const [linked] = collect(withOdori('| p-1 | 오도리 공원 | 삿포로 |  |  |  |')).edits;
+    const [linked] = collect(withOdori('| p-1 | 오도리 공원 |  | 삿포로 |  |  |  |')).edits;
     expect(linked.patch.regionIds).toEqual(['r-1']);
     expect(linked.patch.summary).toBe('넓은 공원 [영업시간(미확인): 24시간]');
-    const [typed] = collect(withOdori('| p-1 | 오도리 공원 | 오타루 |  |  |  |')).edits;
+    const [typed] = collect(withOdori('| p-1 | 오도리 공원 |  | 오타루 |  |  |  |')).edits;
     expect(typed.patch.regionIds).toEqual([]);
     expect(typed.patch.summary).toBe('넓은 공원 [지역: 오타루] [영업시간(미확인): 24시간]');
-    const ramen = '| p-2 | 라멘 골목 | 오타루 |  |  |  |';
-    const [moved] = collect(exported.text.replace('| p-2 | 라멘 골목 | 삿포로 |  |  |  |', ramen)).edits;
-    expect(moved.patch).toEqual({ summary: '[지역: 오타루]', regionIds: [], wikiRef: undefined });
+    const ramen = '| p-2 | 라멘 골목 |  | 오타루 |  |  |  |';
+    const [moved] = collect(exported.text.replace('| p-2 | 라멘 골목 |  | 삿포로 |  |  |  |', ramen)).edits;
+    expect(moved.patch).toEqual({ aliases: [], summary: '[지역: 오타루]', regionIds: [], wikiRef: undefined });
   });
 
   it('http(s)가 아닌 링크는 가져오기 검사가 비워 두므로 후보가 되지 않는다', () => {
-    const edits = collect(withOdori('| p-1 | 오도리 공원 |  |  |  | ftp://example.com/x |')).edits;
+    const edits = collect(withOdori('| p-1 | 오도리 공원 |  |  |  |  | ftp://example.com/x |')).edits;
     expect(edits).toEqual([]);
   });
 
@@ -262,7 +266,7 @@ describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => 
   });
 
   it('고친 값은 장소 본문 검사를 통과하고 다른 칸은 그대로다', () => {
-    const [edit] = collect(withOdori('| p-1 | 오도리 공원 | 삿포로 | (비움) | (비움) | (비움) |')).edits;
+    const [edit] = collect(withOdori('| p-1 | 오도리 공원 |  | 삿포로 | (비움) | (비움) | (비움) |')).edits;
     const base = {
       tripId: 't',
       entityId: 'p-1',
@@ -374,5 +378,36 @@ describe('장소 만들기가 올린 revision', () => {
     current.header.domainRevision = base + 2;
     const bridged = { ...current, revisionBridge: { from: base, to: base + 1 } };
     expect(computeUpdate(check(text), bridged).status).toBe('blocked');
+  });
+});
+
+describe('지도 검색어 열', () => {
+  const table = (cell: string) =>
+    [
+      '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 |',
+      '|---|---|---|---|---|---|---|',
+      `|  | 와이탄 | ${cell} | 상하이 |  |  |  |`,
+    ].join('\n');
+  const file = (cell: string) => {
+    const text = `# 여행: 상하이\n- 양식: travel-app-plan/1\n- 기간: 2027-01-01 ~ 2027-01-02\n- 시간대: Asia/Shanghai\n\n## 일정\n\n## 장소\n${table(cell)}\n`;
+    return check(text);
+  };
+
+  it('새 장소는 지도 검색어를 첫 별칭으로 만든다', () => {
+    const { candidates } = collectPlaceCandidates(file('外滩 上海'), { places: [], regions: [] });
+    expect(buildPlaceContent('trip', candidates[0], []).payload.aliases).toEqual(['外滩 上海']);
+  });
+
+  it('기존 장소의 빈 지도 검색어는 수정 후보가 되고 다른 별칭은 남긴다', () => {
+    const place = { entityId: 'p1', name: '와이탄', summary: '', regionIds: [] };
+    const edit = buildPlaceEdit({ ...file('外滩').places[0], id: 'p1', region: '' }, place, [])!;
+    expect(edit.changes.map((change) => change.column)).toEqual(['지도 검색어']);
+    expect(edit.patch.aliases).toEqual(['外滩']);
+    const kept = buildPlaceEdit(
+      { ...file('外滩').places[0], id: 'p1', region: '' },
+      { ...place, aliases: ['The Bund', 'Waitan'] },
+      [],
+    )!;
+    expect(kept.patch.aliases).toEqual(['外滩', 'Waitan']);
   });
 });

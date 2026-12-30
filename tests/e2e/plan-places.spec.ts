@@ -88,7 +88,9 @@ test('새 여행: 여행 저장 → 장소 단계 승인 → 연결 승인 → �
   await expect(page.getByRole('heading', { name: NAME, exact: true, level: 1 })).toBeVisible();
   const text = await exportedText(page);
   expect(text).toContain('## 장소');
-  expect(text).toMatch(/\| 가상 라멘집 \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \| https:\/\/example.com\/ramen \|/);
+  expect(text).toMatch(
+    /\| 가상 라멘집 \|  \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \| https:\/\/example.com\/ramen \|/,
+  );
   expect(text).not.toContain('[영업시간(미확인)');
   await pastePlan(page, text, 'update');
   await expect(page.getByTestId('update-counts')).toContainText('추가 0 · 수정 0 · 삭제 0');
@@ -151,7 +153,7 @@ async function tripWithPlaces(page: Page) {
   return exportedText(page);
 }
 
-const RAMEN_ROW = /^(\| [0-9a-f-]{36} \| 가상 라멘집 \| 가상 구역 \| )작은 가게( \| 11:00-20:00 \|)/m;
+const RAMEN_ROW = /^(\| [0-9a-f-]{36} \| 가상 라멘집 \|  \| 가상 구역 \| )작은 가게( \| 11:00-20:00 \|)/m;
 
 test('수정 글: 기존 장소의 설명을 고쳐 고르면 장소 화면에 반영되고, 같은 글의 일정 변경도 이어서 적용된다', async ({
   page,
@@ -172,7 +174,7 @@ test('수정 글: 기존 장소의 설명을 고쳐 고르면 장소 화면에 �
   await page.getByRole('button', { name: /^고른 \d+건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다')).toBeVisible();
   const after = await exportedText(page);
-  expect(after).toMatch(/\| 가상 라멘집 \| 가상 구역 \| 줄이 긴 가게 \| 11:00-20:00 \|/);
+  expect(after).toMatch(/\| 가상 라멘집 \|  \| 가상 구역 \| 줄이 긴 가게 \| 11:00-20:00 \|/);
   expect(after).toContain('줄 서기 30분');
   await pastePlan(page, after, 'update');
   await expect(page.getByTestId('update-counts')).toContainText('추가 0 · 수정 0 · 삭제 0');
@@ -190,6 +192,33 @@ test('수정 글: 장소 수정을 고르지 않으면 장소는 그대로다', 
   await page.getByRole('button', { name: /^고른 \d+건 적용/ }).click();
   await expect(page.getByText('계획을 고쳤습니다')).toBeVisible();
   const after = await exportedText(page);
-  expect(after).toMatch(/\| 가상 라멘집 \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \|/);
+  expect(after).toMatch(/\| 가상 라멘집 \|  \| 가상 구역 \| 작은 가게 \| 11:00-20:00 \|/);
   expect(after).toContain('줄 서기 30분');
+});
+
+test('장소 표의 지도 검색어는 처음부터 저장되어 동선 링크가 그 이름으로 열린다', async ({ page }) => {
+  await page.goto('/?workspace=content');
+  const withMapNames = PLAN.replace(
+    /## 장소[\s\S]*$/,
+    [
+      '## 장소',
+      '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 |',
+      '|---|---|---|---|---|---|---|',
+      '|  | 가상 공항 | 上海浦东国际机场 | 가상 구역 |  |  |  |',
+      '|  | 가상 라멘집 | 外滩 上海 | 가상 구역 |  |  |  |',
+      '',
+    ].join('\n'),
+  );
+  await pastePlan(page, withMapNames);
+  await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
+  await expect(page.getByRole('region', { name: '장소 단계' })).toContainText('지도 검색어 外滩 上海');
+  await page.getByRole('button', { name: /^장소 3개 만들기/ }).click();
+  await page.getByRole('button', { name: /^활동 \d+개에 연결/ }).click();
+  await ensureDayView(page);
+  const route = page.getByRole('link', { name: /이 날 동선 열기/ });
+  const href = (await route.getAttribute('href')) ?? '';
+  const stops = new URL(href).searchParams;
+  expect(stops.get('origin')).toBe('上海浦东国际机场');
+  expect(stops.get('waypoints')).toBe('外滩 上海');
+  expect(await exportedText(page)).toContain('| 가상 라멘집 | 外滩 上海 |');
 });

@@ -6,6 +6,7 @@
 
 ## 현재 기준
 
+- 2026-12-30 지도 검색어: 양식 `## 장소`에 `지도 검색어` 열(v1.4). 새 장소는 가져올 때 `aliases[0]`에 저장되고 동선·길찾기가 사용. 기존 빈 장소는 `AI로 수정하기 → 빈 칸 채우기`. 남음: 앱 내 자동 채움·중국 지도 앱(사용자 결정 대기).
 - [실행계획](development-plan.md) → [범위](product-requirements.md) → [결정](decisions.md). 이전 상세는 [history](history/handoff-2026-11-13-g3-pending.md).
 - D 단계: [종료 근거표](d-phase-closeout.md)(G-03~07 모두 "부분"으로 종료, 미검증 목록 유지) · [T-D5 결과](claude-task-d05-result.md) · [검토](claude-task-d05-review.md).
 - 배포: Pages = main `e71b448`(12/14 U8, 실행 49256657652 성공, 운영 버전 일치). **Worker 운영 `https://travel-app-ai.jeongjae-kim.workers.dev` 버전 `c5bc2d69…`**(롤백 `b3720c46…`). DAILY_LIMIT 20, preview 끔. 패스키 2개(PC Chrome·iPhone).

@@ -11,6 +11,8 @@ export const PLACE_BATCH_SIZE = 20;
 export type CatalogPlace = {
   entityId: string;
   name: string;
+  /** 첫 항목이 지도 검색어다. */
+  aliases?: string[];
   summary: string;
   wikiRef?: string;
   regionIds: string[];
@@ -84,13 +86,15 @@ export function placeCellsOf(place: CatalogPlace, regions: readonly CatalogRegio
   const linkedRegion = place.regionIds
     .map((id) => regions.find((region) => region.entityId === id)?.name)
     .find((name) => name !== undefined);
-  return { description, region: linkedRegion ?? regionText, hours, link: place.wikiRef ?? '' };
+  const mapName = place.aliases?.[0] ?? '';
+  return { mapName, description, region: linkedRegion ?? regionText, hours, link: place.wikiRef ?? '' };
 }
 
 export type PlaceCandidate = {
   /** 고르기에서 쓰는 열쇠(이름). */
   name: string;
   kind: PlaceKindCode;
+  mapName: string;
   region: string;
   description: string;
   hours: string;
@@ -106,7 +110,7 @@ export type PlaceCandidate = {
 /** 글에 있지만 받지 않는 기존 장소 줄: 이름만 다른 줄(이름은 글로 고치지 않는다)과 이 여행에 없는 ID. */
 export type ExistingPlaceLines = { nameIgnored: number; unknown: number };
 
-export type PlaceEditColumn = '지역' | '설명' | '영업시간' | '링크';
+export type PlaceEditColumn = '지도 검색어' | '지역' | '설명' | '영업시간' | '링크';
 
 export type PlaceEditChange = { column: PlaceEditColumn; before: string; after: string; cleared: boolean };
 
@@ -121,7 +125,12 @@ export type PlaceEdit = {
   warnings: string[];
 };
 
-export type PlaceEditPatch = { summary: string; regionIds: string[]; wikiRef: string | undefined };
+export type PlaceEditPatch = {
+  aliases: string[];
+  summary: string;
+  regionIds: string[];
+  wikiRef: string | undefined;
+};
 
 export type PlaceCollection = {
   candidates: PlaceCandidate[];
@@ -207,10 +216,10 @@ function nameDiffers(row: CheckedPlanFile['places'][number], place: CatalogPlace
   return !row.cleared.includes('이름') && row.name !== '' && viaTable(row.name) !== viaTable(place.name);
 }
 
-const EDIT_COLUMNS: PlaceEditColumn[] = ['지역', '설명', '영업시간', '링크'];
+const EDIT_COLUMNS: PlaceEditColumn[] = ['지도 검색어', '지역', '설명', '영업시간', '링크'];
 
 /**
- * 기존 장소 줄에서 지역·설명·영업시간·링크가 현재와 다른 칸을 모은다. 이름 칸은 보지 않는다.
+ * 기존 장소 줄에서 지도 검색어·지역·설명·영업시간·링크가 현재와 다른 칸을 모은다. 이름 칸은 보지 않는다.
  * 빈 칸은 변경 없음, `(비움)`은 지움. 링크는 http(s) 주소만 받고 아니면 그 칸은 넣지 않는다.
  */
 export function buildPlaceEdit(
@@ -220,12 +229,14 @@ export function buildPlaceEdit(
 ): PlaceEdit | undefined {
   const current = placeCellsOf(place, regions);
   const given: Record<PlaceEditColumn, string> = {
+    '지도 검색어': row.mapName,
     지역: row.region,
     설명: row.description,
     영업시간: row.hours,
     링크: row.link,
   };
   const now: Record<PlaceEditColumn, string> = {
+    '지도 검색어': current.mapName,
     지역: current.region,
     설명: current.description,
     영업시간: current.hours,
@@ -259,7 +270,12 @@ export function buildPlaceEdit(
     name: place.name,
     changes,
     patch: buildPatch(place, regions, changes),
-    base: { summary: place.summary, regionIds: [...place.regionIds], wikiRef: place.wikiRef },
+    base: {
+      aliases: [...(place.aliases ?? [])],
+      summary: place.summary,
+      regionIds: [...place.regionIds],
+      wikiRef: place.wikiRef,
+    },
     warnings,
   };
 }
@@ -282,16 +298,25 @@ function buildPatch(
     regionText = match ? '' : region.after;
   }
   const link = after('링크');
+  const mapName = after('지도 검색어');
   return {
+    aliases: mapName ? withMapName(place.aliases ?? [], mapName.after) : [...(place.aliases ?? [])],
     summary: composePlaceSummary({ description, regionText, hours }),
     regionIds: [...regionIds],
     wikiRef: link ? (link.after === '' ? undefined : link.after) : place.wikiRef,
   };
 }
 
+/** 지도 검색어(첫 별칭)만 바꾼다. 빈 값이면 첫 별칭을 뺀다. */
+function withMapName(aliases: readonly string[], next: string) {
+  const rest = aliases.slice(1).filter((alias) => alias !== next);
+  return next ? [next, ...rest] : rest;
+}
+
 /** 저장 직전 다시 읽은 장소가 후보를 만들 때와 같은지 본다(그사이 바뀌었으면 막는다). */
 export function placeEditIsFresh(edit: PlaceEdit, place: CatalogPlace) {
   return (
+    JSON.stringify(edit.base.aliases) === JSON.stringify(place.aliases ?? []) &&
     edit.base.summary === place.summary &&
     edit.base.wikiRef === place.wikiRef &&
     JSON.stringify(edit.base.regionIds) === JSON.stringify(place.regionIds)
@@ -314,6 +339,7 @@ function buildCandidate(
   return {
     name,
     kind: placeKindOf(first?.category),
+    mapName: row?.mapName.trim() ?? '',
     region: row?.region ?? '',
     description: row?.description ?? '',
     hours: row?.hours ?? '',
@@ -417,7 +443,7 @@ export function buildPlaceContent(
     payload: {
       regionIds: region ? [region.entityId] : [],
       name: candidate.name,
-      aliases: [],
+      aliases: candidate.mapName === '' ? [] : [candidate.mapName],
       placeKind: candidate.kind,
       summary: composePlaceSummary({
         description: candidate.description,
