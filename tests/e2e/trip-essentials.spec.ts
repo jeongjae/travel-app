@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ensureDayView } from './helpers/nav';
 
 const PLAN = `# 여행: 가상 온천 1박 2일
 - 양식: travel-app-plan/1
@@ -142,4 +143,16 @@ test('지도 검색어를 현지 표기로 채우면 지도 링크가 그 검색
     'href',
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('仮想神社')}`,
   );
+});
+
+test('해외 여행의 하루 화면은 지도 검색어가 없는 장소를 알리고, 거기서 채운다', async ({ page }) => {
+  await createFromPlan(page);
+  await ensureDayView(page);
+  const outing = page.getByRole('group', { name: '이 날 동선과 날씨' });
+  await expect(outing).toContainText('지도 검색어가 없는 장소 1곳');
+  await outing.getByRole('button', { name: '지도 검색어 채우기' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('가상 신사', { exact: true }).fill('仮想神社');
+  await dialog.getByRole('button', { name: '1곳 저장', exact: true }).click();
+  await expect(outing).not.toContainText('지도 검색어가 없는 장소');
 });

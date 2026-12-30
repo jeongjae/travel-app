@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBookingTable } from '../src/content/booking-import';
 import { routeSegments, weatherHref } from '../src/content/day-outing';
-import { placeQuery } from '../src/content/map-links';
+import { needsMapName, placeQuery } from '../src/content/map-links';
 import { parseMapNames } from '../src/content/map-names';
 
 /** P1·P2(2026-12-23): 하루 동선, 날씨 링크, 예약 메일 표 읽기. 가상 값만 쓴다. */
@@ -84,4 +84,12 @@ describe('지도 검색어', () => {
     place.payload.aliases = [];
     expect(placeQuery(place as never, [region as never])).toBe('가상 신사 가상시');
   });
+});
+
+it('해외 여행에서 지도 검색어가 없는 한글 이름 장소만 알린다', () => {
+  const place = (name: string, aliases: string[]) => ({ payload: { name, aliases } }) as never;
+  expect(needsMapName(place('가상 신사', []), 'Asia/Shanghai')).toBe(true);
+  expect(needsMapName(place('가상 신사', ['仮想神社']), 'Asia/Shanghai')).toBe(false);
+  expect(needsMapName(place('Fictional Museum', []), 'Asia/Shanghai')).toBe(false);
+  expect(needsMapName(place('가상 신사', []), 'Asia/Seoul')).toBe(false);
 });

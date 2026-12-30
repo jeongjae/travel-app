@@ -1041,3 +1041,10 @@ dialog th {
 .detail-quick {
   margin-top: 0.25rem;
 }
+
+.outing-warning {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

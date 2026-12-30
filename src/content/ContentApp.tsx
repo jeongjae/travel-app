@@ -4,7 +4,7 @@ import { DayOuting } from './DayOuting';
 import { showDevTools } from './deploy-env';
 import './design-hig.css';
 import { looseBookings, staysOn } from './day-summary';
-import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
+import { mapDirectionsUrl, mapSearchUrl, needsMapName, placeQuery } from './map-links';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -1324,7 +1324,21 @@ export function ContentApp() {
                       }
                       onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
                     />
-                    <DayOuting date={activeDay.date} region={region} stops={stops} />
+                    <DayOuting
+                      date={activeDay.date}
+                      region={region}
+                      stops={stops}
+                      unnamed={
+                        new Set(
+                          places
+                            .filter((place) => needsMapName(place, header.defaultTimeZone))
+                            .map((place) => place.entityId),
+                        ).size
+                      }
+                      onFillNames={
+                        canEditPrep ? () => setMapNames([...new Set(places.map((p) => p.entityId))]) : undefined
+                      }
+                    />
                     <DayPhotos repo={repo} day={activeDay} items={plan.items} places={activePlaces} context={context} />
                     {orderDraft ? (
                       <div className="day-toolbar">
