@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { ContentRevision, TripDataset } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
 import { placeQuery } from './map-links';
+import { saveMapName } from './map-name-save';
 import { mapNamePrompt, parseMapNames } from './map-names';
-import { command, ErrorText, errorText, Modal } from './ui';
+import { ErrorText, errorText, Modal } from './ui';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 type Region = Extract<ContentRevision, { kind: 'region' }>;
@@ -64,26 +65,7 @@ export function MapNamesDialog({
     setError('');
     try {
       for (const { place, next } of changed) {
-        const latest = (await repo.list()).find((row) => row.tripId === header.tripId);
-        if (!latest) {
-          throw new Error('여행을 찾을 수 없습니다.');
-        }
-        const { commitSeq: _seq, recordedAt: _at, actor: _actor, ...stable } = place;
-        const rest = place.payload.aliases.slice(1).filter((alias) => alias !== next);
-        const content = {
-          ...stable,
-          revisionId: crypto.randomUUID(),
-          previousRevisionId: place.revisionId,
-          payload: { ...place.payload, aliases: next ? [next, ...rest] : rest },
-        };
-        await repo.execute(
-          command(
-            header.tripId,
-            'UpdateContent',
-            { expectedRevisionId: place.revisionId, content },
-            latest.domainRevision,
-          ),
-        );
+        await saveMapName(repo, header.tripId, place, next);
       }
       onSaved(`지도 검색어 ${changed.length}곳을 저장했습니다.`);
       onClose();

@@ -4,7 +4,8 @@ import { DayOuting } from './DayOuting';
 import { showDevTools } from './deploy-env';
 import './design-hig.css';
 import { looseBookings, staysOn } from './day-summary';
-import { mapDirectionsUrl, mapSearchUrl, placeQuery } from './map-links';
+import { mapDirectionsUrl, mapSearchUrl, needsMapName, placeQuery } from './map-links';
+import { MapNameFill } from './MapNameFill';
 import { MapProviderContext, mapProviderOf } from './map-provider';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -1334,6 +1335,15 @@ export function ContentApp() {
                         }
                         onNavigate={(kind, id) => navigate(kind, id, 'next-place')}
                       />
+                      {canEditPrep && header ? (
+                        <MapNameFill
+                          repo={repo}
+                          header={header}
+                          places={activePlaces.filter((place) => needsMapName(place, header.defaultTimeZone))}
+                          regions={catalogRegionContents}
+                          onFilled={setNotice}
+                        />
+                      ) : null}
                       <DayOuting date={activeDay.date} region={region} stops={stops} />
                       <DayPhotos
                         repo={repo}

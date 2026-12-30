@@ -56,3 +56,8 @@ export function mapRouteUrl(
   });
   return `https://www.google.com/maps/dir/?${params}`;
 }
+
+/** 해외 여행에서 지도 검색어 없이 한글 이름만 있는 장소인가. 한국 시간대 여행은 한글 이름으로 찾을 수 있다. */
+export function needsMapName(place: Place, timeZone: string | undefined) {
+  return timeZone !== 'Asia/Seoul' && !place.payload.aliases[0]?.trim() && /[가-힣]/.test(place.payload.name);
+}

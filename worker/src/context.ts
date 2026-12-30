@@ -84,6 +84,7 @@ export function createApp(vars: WorkerVars, runtime: AppRuntime): AppContext {
       now,
       fetcher: runtime.fetcher,
     },
+    mapNames: { openai, store, now },
     origins,
     // 초기화 경로는 로컬(rpId=localhost) 시험 설정에서만 열린다. 운영 RP ID에서는 값을 줘도 닫혀 있다.
     allowReset: vars.E2E_RESET === '1' && rpId === 'localhost',

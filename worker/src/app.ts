@@ -4,6 +4,7 @@ import { AiV2RequestError } from '../../src/ai-v2-jobs-core.ts';
 import type { Auth } from './auth.ts';
 import type { WorkerJobs } from './jobs.ts';
 import { findPhoto, type PhotoDeps } from './photos.ts';
+import { findMapNames, type MapNameDeps } from './map-names.ts';
 import type { AiStore } from './store.ts';
 
 export type AppContext = {
@@ -11,6 +12,7 @@ export type AppContext = {
   auth: Auth;
   jobs: WorkerJobs;
   photos: PhotoDeps;
+  mapNames: MapNameDeps;
   /** CORS·Origin 허용 목록. WebAuthn origin 비교와 같은 값이다. */
   origins: string[];
   /** 로컬 E2E에서만 켠다. 모든 표를 비운다. */
@@ -148,6 +150,10 @@ export async function handleRequest(request: Request, app: AppContext): Promise<
         return reply(200, app.jobs.acknowledge(match[1]));
       }
       return reply(404, { error: '없는 v2 API 경로입니다.', code: 'not_found' });
+    }
+    if (path === '/api/map-names' && request.method === 'POST') {
+      await app.auth.verify(request.headers.get('Authorization'));
+      return reply(200, await findMapNames(app.mapNames, body));
     }
     if (path === '/api/photos/find' && request.method === 'POST') {
       await app.auth.verify(request.headers.get('Authorization'));

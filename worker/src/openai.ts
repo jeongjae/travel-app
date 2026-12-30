@@ -31,13 +31,13 @@ export class OpenAiBackground {
   get configured() {
     return Boolean(this.options.key);
   }
-  private async call(path: string, init: RequestInit) {
+  private async call(path: string, init: RequestInit, timeoutMs = 30_000) {
     const fetcher = this.options.fetcher ?? fetch;
     try {
       return await fetcher(`${this.options.base}${path}`, {
         ...init,
         headers: { Authorization: `Bearer ${this.options.key}`, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch {
       throw new OpenAiNetworkError('OpenAI에 연결하지 못했습니다.');
@@ -71,6 +71,15 @@ export class OpenAiBackground {
       throw new OpenAiHttpError(502, 'OpenAI 응답에 작업 ID가 없습니다.');
     }
     return { id: data.id, status: data.status ?? 'queued' };
+  }
+  /** 결과를 바로 받는 짧은 요청. 웹 검색을 쓰므로 시간 한도를 늘린다. */
+  async respond(body: Record<string, unknown>): Promise<ResponseData> {
+    const request = { method: 'POST', body: JSON.stringify({ model: this.options.model, store: false, ...body }) };
+    const response = await this.call('/responses', request, 120_000);
+    if (!response.ok) {
+      return this.failure(response);
+    }
+    return (await response.json()) as ResponseData;
   }
   async get(id: string): Promise<ResponseData> {
     const response = await this.call(`/responses/${encodeURIComponent(id)}`, { method: 'GET' });

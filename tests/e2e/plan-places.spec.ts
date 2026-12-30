@@ -222,3 +222,26 @@ test('장소 표의 지도 검색어는 처음부터 저장되어 동선 링크�
   expect(stops.get('waypoints')).toBe('外滩 上海');
   expect(await exportedText(page)).toContain('| 가상 라멘집 | 外滩 上海 |');
 });
+
+test('해외 장소의 빈 지도 검색어는 로그인돼 있으면 AI가 채우고 동선에 쓴다', async ({ page }) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem('travel-app-ai-token', JSON.stringify({ token: 't', expiresAt: '2099-01-01T00:00:00Z' })),
+  );
+  const names: Record<string, string> = { '가상 공항': '上海浦东国际机场', '가상 라멘집': '外滩 上海' };
+  await page.route('**/api/map-names', async (route) => {
+    const { places } = route.request().postDataJSON() as { places: { name: string }[] };
+    await route.fulfill({ json: { names: places.map((place) => names[place.name] ?? '') } });
+  });
+  await page.goto('/?workspace=content');
+  await pastePlan(page, PLAN.replace('Asia/Tokyo', 'Asia/Shanghai'));
+  await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
+  await page.getByRole('button', { name: /^장소 3개 만들기/ }).click();
+  await page.getByRole('button', { name: /^활동 \d+개에 연결/ }).click();
+  await ensureDayView(page);
+  await expect(page.getByText('지도 검색어 2곳을 AI가 채웠습니다.')).toBeVisible();
+  const route = page.getByRole('link', { name: /이 날 동선 열기/ });
+  await expect(route).toHaveAttribute('href', /^https:\/\/maps\.apple\.com\/directions/);
+  const href = new URL((await route.getAttribute('href')) ?? '');
+  expect(href.searchParams.get('source')).toBe('上海浦东国际机场');
+  expect(href.searchParams.getAll('waypoint')).toEqual(['外滩 上海']);
+});
