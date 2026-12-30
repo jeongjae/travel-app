@@ -58,3 +58,57 @@ test('장소를 일정에 넣고, 잡아 둔 식사 자리를 채우고, 분류�
   await dialog.getByRole('button', { name: '일정에 넣기', exact: true }).click();
   await expect(page.getByText('점심 · 가상 식당').first()).toBeVisible();
 });
+
+test('이름만 넣으면 AI가 채우고, 공연장은 예약 기록까지 잇는다', async ({ page }) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem('travel-app-ai-token', JSON.stringify({ token: 't', expiresAt: '2099-01-01T00:00:00Z' })),
+  );
+  await page.route('**/api/place-lookup', async (route) => {
+    await route.fulfill({
+      json: {
+        found: true,
+        name: '가상 극장',
+        kind: 'performance',
+        mapName: 'Théâtre fictif',
+        description: '연극을 봅니다.',
+        hours: '',
+        closed: '월요일',
+        booking: '온라인 예약 필수',
+        url: 'https://example.com/theatre',
+        intro: '가상 소개',
+        highlights: '',
+        practical: '',
+        sources: ['https://example.com/theatre'],
+      },
+    });
+  });
+  await page.goto('/?workspace=content');
+  await openNewAiPaste(page);
+  await page.getByLabel('붙여 넣은 글').fill(PLAN);
+  await page.getByRole('button', { name: '미리보기', exact: true }).click();
+  await page.getByRole('button', { name: '새 여행으로 저장', exact: true }).click();
+  await page.getByRole('button', { name: '장소 없이 닫기', exact: true }).click();
+
+  const tabs = page.getByRole('navigation', { name: '주요 메뉴' });
+  await tabs.getByRole('button', { name: '가이드', exact: true }).click();
+  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
+  await page.getByLabel('장소 이름').fill('가상 극장');
+  await page.getByRole('button', { name: 'AI로 채우기', exact: true }).click();
+  await expect(page.getByLabel('참고 링크 (선택)')).toHaveValue('https://example.com/theatre');
+  await page.getByRole('button', { name: '장소 저장', exact: true }).click();
+
+  await page.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: '예약 기록 넣기', exact: true }).click();
+  await expect(dialog.getByLabel('예약 이름')).toHaveValue('가상 극장');
+  await expect(dialog.getByLabel('날짜')).toHaveValue('2027-03-01');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await tabs.getByRole('button', { name: '일정', exact: true }).click();
+  await ensureDayView(page);
+  await expect(page.getByText('휴무일일 수 있습니다 (휴무: 월요일)')).toBeVisible();
+});

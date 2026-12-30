@@ -5,6 +5,7 @@ import type { Auth } from './auth.ts';
 import type { WorkerJobs } from './jobs.ts';
 import { findPhoto, type PhotoDeps } from './photos.ts';
 import { findMapNames, type MapNameDeps } from './map-names.ts';
+import { lookupPlace } from './place-lookup.ts';
 import type { AiStore } from './store.ts';
 
 export type AppContext = {
@@ -154,6 +155,10 @@ export async function handleRequest(request: Request, app: AppContext): Promise<
     if (path === '/api/map-names' && request.method === 'POST') {
       await app.auth.verify(request.headers.get('Authorization'));
       return reply(200, await findMapNames(app.mapNames, body));
+    }
+    if (path === '/api/place-lookup' && request.method === 'POST') {
+      await app.auth.verify(request.headers.get('Authorization'));
+      return reply(200, await lookupPlace(app.mapNames, body));
     }
     if (path === '/api/photos/find' && request.method === 'POST') {
       await app.auth.verify(request.headers.get('Authorization'));
