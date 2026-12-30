@@ -1045,3 +1045,25 @@ dialog th {
 .map-name-fill p {
   margin: 0;
 }
+
+/* 가이드의 장소 거르기 칩 */
+.guide-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+}
+.guide-chips > button.guide-chip {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+}
+.guide-chips > button.guide-chip[aria-pressed='true'] {
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--on-primary);
+}

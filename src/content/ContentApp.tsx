@@ -32,6 +32,8 @@ import { markReturnSpot, restoreReturnSpot, type ReturnSpot } from './return-spo
 import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import { PlaceLinkDialog, PlaceSchedule } from './PlaceLink';
+import { SchedulePlaceDialog } from './SchedulePlaceDialog';
+import { closedWarning } from './closed-days';
 import { matchPlace } from './place-match';
 import { useAutoPlaceLink } from './auto-place-link';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
@@ -299,6 +301,7 @@ export function ContentApp() {
     [prepReturnTab, setPrepReturnTab] = useState<'일정' | '더보기'>('더보기'),
     [retroDate, setRetroDate] = useState(''),
     [retroPlanId, setRetroPlanId] = useState(''),
+    [schedulePlace, setSchedulePlace] = useState<{ placeId?: string; dayId?: string }>(),
     [planEditor, setPlanEditor] = useState<{
       header: TripDataset['header'];
       plan: PlanVersion;
@@ -1249,6 +1252,15 @@ export function ContentApp() {
                       disabled: historical,
                       onSelect: () => setPlanEditor({ header: { ...header }, plan, dayId: activeDay.dayId }),
                     },
+                    ...(activePlaces.length
+                      ? [
+                          {
+                            label: '저장한 장소',
+                            disabled: historical,
+                            onSelect: () => setSchedulePlace({ dayId: activeDay.dayId }),
+                          },
+                        ]
+                      : []),
                     {
                       label: '숙박',
                       disabled: historical,
@@ -2076,6 +2088,11 @@ export function ContentApp() {
                       onSaved={(message) => setNotice(message ?? '본문을 저장했습니다.')}
                       onAddPhoto={historical || meta?.mode !== 'v2' ? undefined : (place) => setPhotoPlace(place)}
                     />
+                    {plan && target.kind === 'place' && !historical && meta?.mode === 'v2' ? (
+                      <button className="primary" onClick={() => setSchedulePlace({ placeId: target.id })}>
+                        일정에 넣기
+                      </button>
+                    ) : null}
                     {plan && target.kind === 'place' ? (
                       <PlaceSchedule plan={plan} placeId={target.id} onOpenDay={openScheduleDay} />
                     ) : null}
@@ -2761,6 +2778,21 @@ export function ContentApp() {
               </button>
             </div>
           </Modal>
+        ) : null}
+        {schedulePlace && header && plan ? (
+          <SchedulePlaceDialog
+            repo={repo}
+            header={header}
+            plan={plan}
+            places={activePlaces}
+            place={activePlaces.find((candidate) => candidate.entityId === schedulePlace.placeId)}
+            dayId={schedulePlace.dayId}
+            onClose={() => setSchedulePlace(undefined)}
+            onSaved={(_dayId, message) => {
+              setSchedulePlace(undefined);
+              setNotice(message);
+            }}
+          />
         ) : null}
         {linkTarget ? (
           <PlaceLinkDialog

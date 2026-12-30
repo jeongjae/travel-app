@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { categoryOf, PLACE_KIND_LABEL, PLACE_KINDS, splitPlaceSummary, type PlaceKindCode } from '../plan-update';
 import type { ContentRevision, FieldRecord, PlanVersion, RevisionRef } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
 import { AssetImage } from './Guide';
@@ -80,16 +82,64 @@ export function GuideList({
   /** 사진 없는 장소 행의 "+ 사진"(Q1). 없으면 단추를 숨긴다. */
   onAddPhoto?: (placeId: string) => void;
 }) {
-  const grouping = groupGuideCatalog(catalog, search);
+  const [kind, setKind] = useState<PlaceKindCode | ''>('');
+  const [unscheduledOnly, setUnscheduledOnly] = useState(false);
   const placeStatusMap = buildPlaceStatusMap(plan, records);
+  const places = catalog.filter((content): content is Place => content.kind === 'place');
+  const kinds = PLACE_KINDS.filter((code) => places.some((place) => categoryOf(place.payload.placeKind) === code));
+  const unscheduled = places.filter((place) => !placeStatusMap.has(place.entityId)).length;
+  // 고른 분류의 장소가 없어지면 거르지 않는다.
+  const activeKind = kind && kinds.includes(kind) ? kind : '';
+  const filtering = activeKind !== '' || unscheduledOnly;
+  const shown = catalog.filter(
+    (content) =>
+      content.kind !== 'place' ||
+      ((!activeKind || categoryOf(content.payload.placeKind) === activeKind) &&
+        (!unscheduledOnly || !placeStatusMap.has(content.entityId))),
+  );
+  const grouping = groupGuideCatalog(shown, search);
+  if (filtering) {
+    grouping.regions = grouping.regions.filter((group) => group.places.length > 0);
+    grouping.matchCount = grouping.regions.length + grouping.unassigned.length;
+  }
+  const chip = (label: string, pressed: boolean, onClick: () => void) => (
+    <button type="button" key={label} className="guide-chip" aria-pressed={pressed} onClick={onClick}>
+      {label}
+    </button>
+  );
+  const chips =
+    places.length > 0 ? (
+      <div className="guide-chips" role="group" aria-label="장소 거르기">
+        {chip('전체', !filtering, () => {
+          setKind('');
+          setUnscheduledOnly(false);
+        })}
+        {kinds.map((code) =>
+          chip(PLACE_KIND_LABEL[code], activeKind === code, () => setKind(activeKind === code ? '' : code)),
+        )}
+        {unscheduled > 0
+          ? chip(`일정에 없는 곳 ${unscheduled}`, unscheduledOnly, () => setUnscheduledOnly(!unscheduledOnly))
+          : null}
+      </div>
+    ) : null;
   if (!grouping.matchCount) {
     return (
-      <p className="notice guide-empty">
-        일치하는 장소가 없습니다 ·{' '}
-        <button type="button" onClick={onClearSearch}>
-          검색어 지우기
-        </button>
-      </p>
+      <>
+        {chips}
+        <p className="notice guide-empty">
+          일치하는 장소가 없습니다 ·{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setKind('');
+              setUnscheduledOnly(false);
+              onClearSearch();
+            }}
+          >
+            검색어 지우기
+          </button>
+        </p>
+      </>
     );
   }
   const placeRow = (place: Place, keyPrefix: string) => {
@@ -113,12 +163,12 @@ export function GuideList({
           </button>
           {(() => {
             const visitStatus = placeStatusMap.get(place.entityId);
-            const summaryLine = firstSummaryLine(place.payload.summary);
-            if (!visitStatus && !summaryLine) {
-              return null;
-            }
+            const summaryLine = firstSummaryLine(splitPlaceSummary(place.payload.summary).description);
+            const category = categoryOf(place.payload.placeKind);
             return (
               <span className="muted guide-place-sub">
+                {category === 'spot' ? null : `${PLACE_KIND_LABEL[category]}`}
+                {category !== 'spot' && (visitStatus || summaryLine) ? ' · ' : null}
                 {visitStatus ? <strong className="guide-place-status">{visitStatus}</strong> : null}
                 {visitStatus && summaryLine ? ' · ' : null}
                 {summaryLine}
@@ -143,6 +193,7 @@ export function GuideList({
   };
   return (
     <div className="guide-regions">
+      {chips}
       {grouping.regions.map(({ region, places }) => (
         <section key={region.entityId} className="guide-region">
           <header className="guide-region-head">
