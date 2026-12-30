@@ -404,7 +404,9 @@ export function PlanPastePanel({
                 />
               )
             ) : null}
-            {updateCollection && current && (updateCollection.edits.length > 0 || edited) ? (
+            {updateCollection &&
+            current &&
+            (updateCollection.edits.length > 0 || updateCollection.guideFills.length > 0 || edited) ? (
               edited ? (
                 <p role="status" data-testid="place-edit-done">
                   장소 수정 완료: {edited.count}건. 아래 미리보기에서 일정 변경을 이어서 적용합니다.
@@ -414,6 +416,7 @@ export function PlanPastePanel({
                   repo={repo}
                   tripId={current.header.tripId}
                   edits={updateCollection.edits}
+                  guideFills={updateCollection.guideFills}
                   onDone={setEdited}
                 />
               )

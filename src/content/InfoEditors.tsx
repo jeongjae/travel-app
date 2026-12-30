@@ -1,3 +1,4 @@
+import { PlaceKindSelect } from './PlaceKindSelect';
 import { useRef, useState, type ReactNode } from 'react';
 import type { ContentRevision, TripDataset } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
@@ -233,7 +234,7 @@ export function PlaceInfoEditor({
       </label>
       <label>
         장소 종류
-        <input required value={placeKind} onChange={(e) => setPlaceKind(e.target.value)} />
+        <PlaceKindSelect value={placeKind} initial={initial.placeKind} onChange={setPlaceKind} />
       </label>
       <label>
         한 줄 요약

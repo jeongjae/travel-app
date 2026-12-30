@@ -154,15 +154,14 @@ test('두 여행의 작성 내용은 섞이지 않고, 입력 오류는 입력�
   await ensureDayView(page);
   await expect(page.getByText('이 날에는 아직 일정이 없습니다.', { exact: false })).toBeVisible();
 
-  // 필수 설명이 없으면 저장되지 않고 입력이 남는다.
+  // 설명 없이 이름만으로 장소를 저장한다.
   await openTab(page, '가이드');
   await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
   await page.locator('.action-menu-panel').getByRole('button', { name: '장소 작성', exact: true }).click();
-  await page.getByLabel('장소 이름').fill('보존될 이름');
+  await page.getByLabel('장소 이름').fill('이름만 적은 곳');
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('왜 가는가');
-  await expect(page.getByLabel('장소 이름')).toHaveValue('보존될 이름');
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '이름만 적은 곳', exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByText('연결된 본문이 없습니다.')).toBeVisible();
 
   await openTripMenu(page);
   await page

@@ -1,6 +1,7 @@
 import type { PlanVersion } from '../contracts/v2';
-import type { CheckedPlanFile } from '../plan-import';
+import type { CheckedPlanFile, GuideRow } from '../plan-import';
 import { joinText, PLACE_MARK, placeCellOf, viaTable } from './cells';
+import { categoryOf, parsePlaceKind, PLACE_KIND_LABEL, type PlaceKindCode } from './place-categories';
 import type { UpdateOperation } from './update-types';
 
 type PlanItem = PlanVersion['items'][number];
@@ -16,11 +17,12 @@ export type CatalogPlace = {
   summary: string;
   wikiRef?: string;
   regionIds: string[];
+  placeKind?: string;
+  /** 장소 안내 본문이 있으면 그 가이드 ID. */
+  guideId?: string;
 };
 
 export type CatalogRegion = { entityId: string; name: string };
-
-export type PlaceKindCode = 'sight' | 'food' | 'transport' | 'lodging' | 'shopping' | 'spot';
 
 /** 양식의 종류 값 → 장소 종류. 활동의 종류는 저장될 때 변환 없이 글 그대로이므로 그 글을 그대로 판정한다. */
 const KIND_BY_CATEGORY: Record<string, PlaceKindCode> = {
@@ -31,19 +33,12 @@ const KIND_BY_CATEGORY: Record<string, PlaceKindCode> = {
   쇼핑: 'shopping',
 };
 
-export const PLACE_KIND_LABEL: Record<PlaceKindCode, string> = {
-  sight: '관광',
-  food: '식사',
-  transport: '이동',
-  lodging: '숙박',
-  shopping: '쇼핑',
-  spot: '기타',
-};
-
 export function placeKindOf(category: string | undefined): PlaceKindCode {
   return KIND_BY_CATEGORY[(category ?? '').trim()] ?? 'spot';
 }
 
+const BOOKING_TAIL = /\s*\[예약: ([^\]]*)\]$/;
+const CLOSED_TAIL = /\s*\[휴무: ([^\]]*)\]$/;
 const HOURS_TAIL = /\s*\[영업시간\(미확인\): ([^\]]*)\]$/;
 const REGION_TAIL = /\s*\[지역: ([^\]]*)\]$/;
 
@@ -51,43 +46,65 @@ function plain(value: string) {
   return value.replace(/\[/g, '(').replace(/\]/g, ')').trim();
 }
 
-/** 장소 설명 끝에 지역·영업시간 표시를 붙인다. 순서는 `설명 [지역: 값] [영업시간(미확인): 값]`. 빈 값은 표시를 만들지 않는다. */
-export function composePlaceSummary(parts: { description: string; regionText: string; hours: string }) {
-  const region = plain(parts.regionText);
-  const hours = plain(parts.hours);
+export type SummaryParts = {
+  description: string;
+  regionText: string;
+  hours: string;
+  closed?: string;
+  booking?: string;
+};
+
+/** 장소 설명 끝에 표시를 붙인다. 순서는 `설명 [지역] [영업시간(미확인)] [휴무] [예약]`. 빈 값은 표시를 만들지 않는다. */
+export function composePlaceSummary(parts: SummaryParts) {
+  const mark = (label: string, value: string | undefined) => {
+    const text = plain(value ?? '');
+    return text === '' ? '' : `[${label}: ${text}]`;
+  };
   return joinText([
     parts.description.trim(),
-    region === '' ? '' : `[지역: ${region}]`,
-    hours === '' ? '' : `[영업시간(미확인): ${hours}]`,
+    mark('지역', parts.regionText),
+    mark('영업시간(미확인)', parts.hours),
+    mark('휴무', parts.closed),
+    mark('예약', parts.booking),
   ]);
 }
 
-/** 설명 끝의 두 표시를 뗀다. 표시가 없으면 값은 빈 글이다. */
+/** 설명 끝의 표시를 뗀다. 표시가 없으면 값은 빈 글이다. */
 export function splitPlaceSummary(summary: string) {
   let rest = summary.trim();
-  let hours = '';
-  let regionText = '';
-  const hoursMatch = HOURS_TAIL.exec(rest);
-  if (hoursMatch) {
-    hours = hoursMatch[1].trim();
-    rest = rest.slice(0, hoursMatch.index).trim();
-  }
-  const regionMatch = REGION_TAIL.exec(rest);
-  if (regionMatch) {
-    regionText = regionMatch[1].trim();
-    rest = rest.slice(0, regionMatch.index).trim();
-  }
-  return { description: rest, regionText, hours };
+  const take = (pattern: RegExp) => {
+    const match = pattern.exec(rest);
+    if (!match) {
+      return '';
+    }
+    rest = rest.slice(0, match.index).trim();
+    return match[1].trim();
+  };
+  const booking = take(BOOKING_TAIL);
+  const closed = take(CLOSED_TAIL);
+  const hours = take(HOURS_TAIL);
+  const regionText = take(REGION_TAIL);
+  return { description: rest, regionText, hours, ...(closed ? { closed } : {}), ...(booking ? { booking } : {}) };
 }
 
 /** 내보내기·비교에 쓰는 장소 한 줄의 칸 값. 지역은 연결된 지역의 이름(첫째), 없으면 설명 끝 표시의 값. */
 export function placeCellsOf(place: CatalogPlace, regions: readonly CatalogRegion[]) {
-  const { description, regionText, hours } = splitPlaceSummary(place.summary);
+  const { description, regionText, hours, closed, booking } = splitPlaceSummary(place.summary);
   const linkedRegion = place.regionIds
     .map((id) => regions.find((region) => region.entityId === id)?.name)
     .find((name) => name !== undefined);
   const mapName = place.aliases?.[0] ?? '';
-  return { mapName, description, region: linkedRegion ?? regionText, hours, link: place.wikiRef ?? '' };
+  const category = place.placeKind === undefined ? '' : PLACE_KIND_LABEL[categoryOf(place.placeKind)];
+  return {
+    mapName,
+    description,
+    region: linkedRegion ?? regionText,
+    hours,
+    link: place.wikiRef ?? '',
+    category,
+    closed: closed ?? '',
+    booking: booking ?? '',
+  };
 }
 
 export type PlaceCandidate = {
@@ -98,7 +115,11 @@ export type PlaceCandidate = {
   region: string;
   description: string;
   hours: string;
+  closed?: string;
+  booking?: string;
   link: string;
+  /** 챗봇이 함께 준 장소 안내 본문. */
+  guide?: GuideRow;
   /** 이름이 같은 기존 장소. 있으면 "연결" 후보로 보이고 자동으로 합치지 않는다. */
   existing?: { entityId: string; name: string };
   /** 이 장소를 장소 칸에 적은 활동 수. */
@@ -110,7 +131,7 @@ export type PlaceCandidate = {
 /** 글에 있지만 받지 않는 기존 장소 줄: 이름만 다른 줄(이름은 글로 고치지 않는다)과 이 여행에 없는 ID. */
 export type ExistingPlaceLines = { nameIgnored: number; unknown: number };
 
-export type PlaceEditColumn = '지도 검색어' | '지역' | '설명' | '영업시간' | '링크';
+export type PlaceEditColumn = '지도 검색어' | '지역' | '설명' | '영업시간' | '링크' | '종류' | '휴무일' | '예약';
 
 export type PlaceEditChange = { column: PlaceEditColumn; before: string; after: string; cleared: boolean };
 
@@ -130,12 +151,16 @@ export type PlaceEditPatch = {
   summary: string;
   regionIds: string[];
   wikiRef: string | undefined;
+  /** 종류를 바꿀 때만 담는다. */
+  placeKind?: string;
 };
 
 export type PlaceCollection = {
   candidates: PlaceCandidate[];
   existingLines: ExistingPlaceLines;
   edits: PlaceEdit[];
+  /** 안내 본문이 아직 없는 기존 장소에 넣을 본문. */
+  guideFills: { entityId: string; name: string; guide: GuideRow }[];
 };
 
 export type CollectContext = {
@@ -207,16 +232,26 @@ export function collectPlaceCandidates(file: CheckedPlanFile, context: CollectCo
       tableRows.set(name, row);
     }
   }
-  const names = [...new Set([...tableRows.keys(), ...uses.keys()])];
-  const candidates = names.map((name) => buildCandidate(name, tableRows.get(name), uses.get(name) ?? [], places));
-  return { candidates, existingLines, edits };
+  const guides = new Map(file.guides.map((guide) => [guide.name, guide]));
+  const known = (name: string) => places.find((place) => place.name.trim() === name);
+  const names = [
+    ...new Set([...tableRows.keys(), ...uses.keys(), ...[...guides.keys()].filter((name) => !known(name))]),
+  ];
+  const candidates = names.map((name) =>
+    buildCandidate(name, tableRows.get(name), uses.get(name) ?? [], places, guides.get(name)),
+  );
+  const guideFills = [...guides.values()].flatMap((guide) => {
+    const place = known(guide.name);
+    return place && !place.guideId ? [{ entityId: place.entityId, name: place.name, guide }] : [];
+  });
+  return { candidates, existingLines, edits, guideFills };
 }
 
 function nameDiffers(row: CheckedPlanFile['places'][number], place: CatalogPlace) {
   return !row.cleared.includes('이름') && row.name !== '' && viaTable(row.name) !== viaTable(place.name);
 }
 
-const EDIT_COLUMNS: PlaceEditColumn[] = ['지도 검색어', '지역', '설명', '영업시간', '링크'];
+const EDIT_COLUMNS: PlaceEditColumn[] = ['지도 검색어', '지역', '설명', '영업시간', '링크', '종류', '휴무일', '예약'];
 
 /**
  * 기존 장소 줄에서 지도 검색어·지역·설명·영업시간·링크가 현재와 다른 칸을 모은다. 이름 칸은 보지 않는다.
@@ -234,6 +269,10 @@ export function buildPlaceEdit(
     설명: row.description,
     영업시간: row.hours,
     링크: row.link,
+    // 모르는 종류 글은 받지 않고, 아는 글은 분류 이름으로 맞춘다.
+    종류: parsePlaceKind(row.category) ? PLACE_KIND_LABEL[parsePlaceKind(row.category)!] : '',
+    휴무일: row.closed,
+    예약: row.booking,
   };
   const now: Record<PlaceEditColumn, string> = {
     '지도 검색어': current.mapName,
@@ -241,6 +280,9 @@ export function buildPlaceEdit(
     설명: current.description,
     영업시간: current.hours,
     링크: current.link,
+    종류: current.category,
+    휴무일: current.closed,
+    예약: current.booking,
   };
   const warnings: string[] = [];
   const changes: PlaceEditChange[] = [];
@@ -248,7 +290,7 @@ export function buildPlaceEdit(
     const cleared = row.cleared.includes(column);
     const value = viaTable(given[column]);
     if (cleared) {
-      if (now[column] !== '') {
+      if (now[column] !== '' && column !== '종류') {
         changes.push({ column, before: now[column], after: '', cleared: true });
       }
       continue;
@@ -275,6 +317,7 @@ export function buildPlaceEdit(
       summary: place.summary,
       regionIds: [...place.regionIds],
       wikiRef: place.wikiRef,
+      ...(place.placeKind === undefined ? {} : { placeKind: place.placeKind }),
     },
     warnings,
   };
@@ -297,11 +340,15 @@ function buildPatch(
     regionIds = match ? [match.entityId] : [];
     regionText = match ? '' : region.after;
   }
+  const closed = after('휴무일') ? after('휴무일')!.after : parts.closed;
+  const booking = after('예약') ? after('예약')!.after : parts.booking;
+  const kind = parsePlaceKind(after('종류')?.after);
   const link = after('링크');
   const mapName = after('지도 검색어');
   return {
     aliases: mapName ? withMapName(place.aliases ?? [], mapName.after) : [...(place.aliases ?? [])],
-    summary: composePlaceSummary({ description, regionText, hours }),
+    ...(kind ? { placeKind: kind } : {}),
+    summary: composePlaceSummary({ description, regionText, hours, closed, booking }),
     regionIds: [...regionIds],
     wikiRef: link ? (link.after === '' ? undefined : link.after) : place.wikiRef,
   };
@@ -319,6 +366,7 @@ export function placeEditIsFresh(edit: PlaceEdit, place: CatalogPlace) {
     JSON.stringify(edit.base.aliases) === JSON.stringify(place.aliases ?? []) &&
     edit.base.summary === place.summary &&
     edit.base.wikiRef === place.wikiRef &&
+    edit.base.placeKind === place.placeKind &&
     JSON.stringify(edit.base.regionIds) === JSON.stringify(place.regionIds)
   );
 }
@@ -328,6 +376,7 @@ function buildCandidate(
   row: CheckedPlanFile['places'][number] | undefined,
   used: Use[],
   places: readonly CatalogPlace[],
+  guide?: GuideRow,
 ): PlaceCandidate {
   const first = [...used].sort((a, b) => (a.date === b.date ? a.line - b.line : a.date < b.date ? -1 : 1))[0];
   const match = places.find((place) => place.name.trim() === name);
@@ -338,7 +387,10 @@ function buildCandidate(
   }
   return {
     name,
-    kind: placeKindOf(first?.category),
+    kind: parsePlaceKind(row?.category) ?? placeKindOf(first?.category),
+    closed: row?.closed ?? '',
+    booking: row?.booking ?? '',
+    ...(guide ? { guide } : {}),
     mapName: row?.mapName.trim() ?? '',
     region: row?.region ?? '',
     description: row?.description ?? '',
@@ -449,6 +501,8 @@ export function buildPlaceContent(
         description: candidate.description,
         regionText: region ? '' : regionName,
         hours: candidate.hours,
+        closed: candidate.closed,
+        booking: candidate.booking,
       }),
       dontMiss: [],
       assetRefs: [],

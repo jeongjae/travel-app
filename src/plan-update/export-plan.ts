@@ -207,8 +207,8 @@ class PlanExporter {
     this.lines.push(
       '',
       '## 장소',
-      '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 |',
-      '|---|---|---|---|---|---|---|',
+      '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 | 종류 | 휴무일 | 예약 |',
+      '|---|---|---|---|---|---|---|---|---|---|',
     );
     for (const place of shown) {
       const where = `장소 ${place.name}`;
@@ -221,9 +221,16 @@ class PlanExporter {
         this.cell(cells.description, where),
         this.cell(cells.hours, where),
         this.cell(cells.link, where),
+        this.cell(cells.category, where),
+        this.cell(cells.closed, where),
+        this.cell(cells.booking, where),
       ];
       this.lines.push(`| ${values.join(' | ')} |`);
       this.placeCount++;
+    }
+    const bare = shown.filter((place) => !place.guideId).map((place) => place.name.replace(/\s+/g, ' '));
+    if (bare.length) {
+      this.lines.push('', `> 안내 본문이 없는 장소(\`## 장소 안내\`에 채워 줘): ${bare.join(', ')}`);
     }
   }
 

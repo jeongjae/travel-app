@@ -203,9 +203,50 @@ export function parsePlaceBodyResponse(
   return { ok: true, items };
 }
 
-export function formatPracticalBody(item: ParsedPlaceBody): string {
+export function formatPracticalBody(item: Pick<ParsedPlaceBody, 'practical' | 'verifiedDate' | 'sources'>): string {
   const sourcesText = item.sources.length > 0 ? item.sources.join(', ') : UNKNOWN_VALUE;
   return `${item.practical}\n\n- 확인일: ${item.verifiedDate}\n- 출처: ${sourcesText}`;
+}
+
+type PlaceBodyText = Pick<ParsedPlaceBody, 'intro' | 'highlights' | 'practical' | 'verifiedDate' | 'sources'>;
+
+/** 장소 안내 하나(`place-guide`, 소개·볼거리·이용 정보). 빈 칸은 '확인 필요'로 둔다. */
+export function buildPlaceGuide(tripId: string, placeId: string, placeName: string, body: PlaceBodyText) {
+  const item = {
+    ...body,
+    practical: cleanFieldValue(body.practical),
+    verifiedDate: cleanFieldValue(body.verifiedDate),
+  };
+  const section = (key: string, title: string, order: number, bodyMd: string) => ({
+    key,
+    title,
+    order,
+    bodyMd,
+    factRefs: [],
+    assetRefs: [],
+    linkRefs: [],
+  });
+  return {
+    tripId,
+    entityId: crypto.randomUUID(),
+    revisionId: crypto.randomUUID(),
+    schemaVersion: 2 as const,
+    sourceRefs: [],
+    kind: 'guide' as const,
+    payload: {
+      documentKind: 'place-guide' as const,
+      ownerRef: { tripId, targetKind: 'place' as const, entityId: placeId },
+      title: `${placeName} 안내`,
+      language: 'ko',
+      sections: [
+        section('why_go', '소개', 0, cleanFieldValue(item.intro)),
+        section('deep', '볼거리', 1, cleanFieldValue(item.highlights)),
+        section('practical', '이용 정보', 2, formatPracticalBody(item)),
+      ],
+      factBindings: [],
+      assetRefs: [],
+    },
+  };
 }
 
 /**
@@ -230,55 +271,10 @@ export function buildPlaceBodyBatchPayload(
     if (placeHasBody(place, guides)) {
       throw new Error(`이미 본문이 있는 장소는 덮어쓰지 않습니다: ${place.payload.name}`);
     }
-    const guideId = crypto.randomUUID();
-    const guideRevisionId = crypto.randomUUID();
+    const guide = buildPlaceGuide(tripId, place.entityId, place.payload.name, item);
+    const guideId = guide.entityId;
     const placeRevisionId = crypto.randomUUID();
-
-    create.push({
-      tripId,
-      entityId: guideId,
-      revisionId: guideRevisionId,
-      schemaVersion: 2,
-      sourceRefs: [],
-      kind: 'guide',
-      payload: {
-        documentKind: 'place-guide',
-        ownerRef: { tripId, targetKind: 'place', entityId: place.entityId },
-        title: `${place.payload.name} 안내`,
-        language: 'ko',
-        sections: [
-          {
-            key: 'why_go',
-            title: '소개',
-            order: 0,
-            bodyMd: item.intro,
-            factRefs: [],
-            assetRefs: [],
-            linkRefs: [],
-          },
-          {
-            key: 'deep',
-            title: '볼거리',
-            order: 1,
-            bodyMd: item.highlights,
-            factRefs: [],
-            assetRefs: [],
-            linkRefs: [],
-          },
-          {
-            key: 'practical',
-            title: '이용 정보',
-            order: 2,
-            bodyMd: formatPracticalBody(item),
-            factRefs: [],
-            assetRefs: [],
-            linkRefs: [],
-          },
-        ],
-        factBindings: [],
-        assetRefs: [],
-      },
-    });
+    create.push(guide);
 
     const { commitSeq: _seq, recordedAt: _at, actor: _actor, ...stable } = place;
     updateOwners.push({

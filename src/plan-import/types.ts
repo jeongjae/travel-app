@@ -74,6 +74,21 @@ export type PlaceRow = RowBase & {
   description: string;
   hours: string;
   link: string;
+  /** 분류 이름(식당·카페 등). 열이 없거나 비면 빈 글이다. */
+  category: string;
+  closed: string;
+  booking: string;
+};
+
+/** `## 장소 안내`의 한 곳. 이름으로 장소와 맞춘다. */
+export type GuideRow = {
+  line: number;
+  name: string;
+  intro: string;
+  highlights: string;
+  practical: string;
+  verifiedDate: string;
+  sources: string[];
 };
 
 export type DeletionRow = RowBase & {
@@ -113,6 +128,7 @@ export type PlanFile = {
   days: PlanDay[];
   stays: StayRow[];
   places: PlaceRow[];
+  guides: GuideRow[];
   deletions: DeletionRow[];
   issues: PlanIssue[];
   notImported: NotImported[];
