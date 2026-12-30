@@ -1,4 +1,5 @@
 import { routeSegments, weatherHref } from './day-outing';
+import { useMapProvider } from './map-provider';
 
 /** 하루의 동선 열기와 날씨 예보. 둘 다 앱 밖(지도·검색)에서 연다. */
 export function DayOuting({
@@ -10,7 +11,7 @@ export function DayOuting({
   region: string;
   date: string;
 }) {
-  const segments = routeSegments(stops);
+  const segments = routeSegments(stops, useMapProvider());
   const weather = weatherHref(region, date);
   if (!segments.length && !weather) {
     return null;
