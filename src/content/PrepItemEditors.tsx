@@ -18,6 +18,7 @@ export function BookingDialog({
   repo,
   header,
   booking,
+  prefill,
   onClose,
   onSaved,
 }: {
@@ -25,6 +26,11 @@ export function BookingDialog({
   header: TripDataset['header'];
   /** 있으면 고치기, 없으면 새 예약. */
   booking?: BookingContent;
+  /** 장소 화면에서 여는 새 예약의 미리 채운 값과 연결할 장소·활동. */
+  prefill?: {
+    fields: Partial<BookingFields>;
+    link: Pick<BookingContent['payload'], 'placeId' | 'planVersionId' | 'activityIds'>;
+  };
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -40,6 +46,7 @@ export function BookingDialog({
       confirmationCode: payload?.privateDetails?.confirmationCode ?? '',
       officialUrl: payload?.officialUrl ?? '',
       note: payload?.note ?? '',
+      ...prefill?.fields,
     };
   });
   const [busy, setBusy] = useState(false),
@@ -70,7 +77,7 @@ export function BookingDialog({
           ),
         );
       } else {
-        await createPrepItems(repo, header.tripId, [newBooking(header.tripId, payload)]);
+        await createPrepItems(repo, header.tripId, [newBooking(header.tripId, { ...payload, ...prefill?.link })]);
       }
       onSaved('예약을 저장했습니다.');
     } catch (err) {

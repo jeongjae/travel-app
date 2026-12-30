@@ -8,6 +8,7 @@
 
 - 2026-12-30 장소 확장(Jason 승인, 0~3단계) 1단계: 분류 10종, 양식 v1.5(종류·휴무일·예약 열, `장소 안내` 구역), 첫 계획 요청서의 지도 검색어 누락 수정, 장소 작성의 설명 선택화. 실제 챗봇 시험·iPhone 미확인.
 - 12/30 장소 확장 2단계: 장소 화면 `일정에 넣기`, 날짜 `+ → 저장한 장소`, 분류별 시각 제안, 식사·카페 빈 자리 채우기, 휴무 요일 경고, 가이드 분류·`일정에 없는 곳` 칩. iPhone 미확인.
+- 12/30 장소 확장 3단계: 장소 작성 `AI로 채우기`(Worker `POST /api/place-lookup`, 하루 20회), 참고 링크, 일정 카드 휴무 안내, 장소에서 `예약 기록 넣기`. **Worker 재배포 필요**. 실제 OpenAI 응답·iPhone 미확인.
 - 2026-12-30 지도 검색어: 양식 `## 장소`에 `지도 검색어` 열(v1.4). 새 장소는 가져올 때 `aliases[0]`에 저장되고 동선·길찾기가 사용. 기존 빈 장소는 `AI로 수정하기 → 빈 칸 채우기`. 12/30 Jason 결정: 중국 본토 시간대는 Apple 지도, 빈 검색어는 Worker `POST /api/map-names`(OpenAI 웹 검색, 하루 30회·회당 12곳)가 자동 채움. **Worker 재배포 필요**(PC에서 `wrangler deploy --env production`). 배포 전에는 앱이 조용히 건너뜀.
 - [실행계획](development-plan.md) → [범위](product-requirements.md) → [결정](decisions.md). 이전 상세는 [history](history/handoff-2026-11-13-g3-pending.md).
 - D 단계: [종료 근거표](d-phase-closeout.md)(G-03~07 모두 "부분"으로 종료, 미검증 목록 유지) · [T-D5 결과](claude-task-d05-result.md) · [검토](claude-task-d05-review.md).

@@ -33,7 +33,7 @@ import { UpdateExportDialog } from './UpdateExport';
 import { PlaceMarksDialog } from './PlaceStage';
 import { PlaceLinkDialog, PlaceSchedule } from './PlaceLink';
 import { SchedulePlaceDialog } from './SchedulePlaceDialog';
-import { closedWarning } from './closed-days';
+import { ClosedNotice, needsBooking, placeBookingPrefill } from './place-visit';
 import { matchPlace } from './place-match';
 import { useAutoPlaceLink } from './auto-place-link';
 import type { CatalogPlace, CatalogRegion } from '../plan-update';
@@ -253,7 +253,7 @@ export function ContentApp() {
     [firstPlan, setFirstPlan] = useState(false),
     [aiFlowStep, setAiFlowStep] = useState<1 | 3 | undefined>(undefined),
     [taskDialog, setTaskDialog] = useState(false),
-    [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent }>(),
+    [bookingDialog, setBookingDialog] = useState<{ booking?: BookingContent; placeId?: string }>(),
     [bookingImport, setBookingImport] = useState(false),
     [mapNames, setMapNames] = useState<string[]>(),
     [authoring, setAuthoring] = useState<'region' | 'place' | 'guide' | null>(null),
@@ -1597,6 +1597,7 @@ export function ContentApp() {
                                           })()
                                         : null}
                                       <h3>{i.title}</h3>
+                                      {targetPlace ? <ClosedNotice place={targetPlace} date={activeDay.date} /> : null}
                                       {placeId && !isCurrentCard ? (
                                         <button
                                           type="button"
@@ -2092,6 +2093,9 @@ export function ContentApp() {
                       <button className="primary" onClick={() => setSchedulePlace({ placeId: target.id })}>
                         일정에 넣기
                       </button>
+                    ) : null}
+                    {canEditPrep && target.kind === 'place' && needsBooking(activePlaces, target.id) ? (
+                      <button onClick={() => setBookingDialog({ placeId: target.id })}>예약 기록 넣기</button>
                     ) : null}
                     {plan && target.kind === 'place' ? (
                       <PlaceSchedule plan={plan} placeId={target.id} onOpenDay={openScheduleDay} />
@@ -2974,6 +2978,10 @@ export function ContentApp() {
             repo={repo}
             header={header}
             booking={bookingDialog.booking}
+            prefill={placeBookingPrefill(
+              activePlaces.find((candidate) => candidate.entityId === bookingDialog.placeId),
+              plan,
+            )}
             onClose={() => setBookingDialog(undefined)}
             onSaved={(message) => {
               setBookingDialog(undefined);

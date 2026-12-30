@@ -1,4 +1,8 @@
+import type { PlaceLookupResult } from '../place-lookup-contract';
+import { composePlaceSummary } from '../plan-update';
 import { PlaceKindSelect } from './PlaceKindSelect';
+import { PlaceLookup } from './PlaceLookup';
+import { formatPracticalBody } from './place-body-fill';
 import { useState } from 'react';
 import type { ContentRevision, TripDataset } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
@@ -126,7 +130,32 @@ export function PlaceAuthoring({
     [bodies, setBodies] = useState<Record<string, string>>({ why_go: '', deep: '', practical: '' }),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
+    [url, setUrl] = useState(''),
     [expected] = useState(header.domainRevision);
+  function fill(found: PlaceLookupResult) {
+    setName(found.name || name);
+    setMapName(found.mapName);
+    setPlaceKind(found.kind);
+    setSummary(
+      composePlaceSummary({
+        description: found.description,
+        regionText: '',
+        hours: found.hours,
+        closed: found.closed,
+        booking: found.booking,
+      }),
+    );
+    setUrl(/^https?:\/\//i.test(found.url) ? found.url : '');
+    setBodies({
+      why_go: found.intro,
+      deep: found.highlights,
+      practical: formatPracticalBody({
+        practical: found.practical,
+        verifiedDate: found.sources.length ? new Date().toISOString().slice(0, 10) : '',
+        sources: found.sources,
+      }),
+    });
+  }
   return (
     <Modal title="장소 작성" onClose={onClose}>
       <form
@@ -161,6 +190,7 @@ export function PlaceAuthoring({
                         placeKind,
                         summary: summary.trim(),
                         dontMiss: [],
+                        ...(url.trim() ? { wikiRef: url.trim() } : {}),
                         ...(hasBody ? { guideId } : {}),
                         assetRefs: [],
                       },
@@ -207,6 +237,12 @@ export function PlaceAuthoring({
           장소 이름
           <input required value={name} onChange={(e) => setName(e.target.value)} />
         </label>
+        <PlaceLookup
+          query={name}
+          timeZone={header.defaultTimeZone ?? ''}
+          region={regions.find((region) => regionIds.includes(region.entityId))?.payload.name ?? ''}
+          onFound={fill}
+        />
         <label>
           장소 종류
           <PlaceKindSelect value={placeKind} onChange={setPlaceKind} />
@@ -252,6 +288,10 @@ export function PlaceAuthoring({
             />
           </label>
         ))}
+        <label>
+          참고 링크 (선택)
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </label>
         <ErrorText error={error} />
         <button className="primary" disabled={busy}>
           장소 저장
