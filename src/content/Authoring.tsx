@@ -248,7 +248,7 @@ export function PlaceAuthoring({
           <PlaceKindSelect value={placeKind} onChange={setPlaceKind} />
         </label>
         <label>
-          지도 검색어 (선택 · 현지 표기)
+          지도 검색어 (선택 · 해외는 영어)
           <input value={mapName} onChange={(e) => setMapName(e.target.value)} />
         </label>
         <label>

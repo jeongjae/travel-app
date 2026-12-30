@@ -11,7 +11,7 @@ export async function saveMapName(repo: ContentRepository, tripId: string, place
     throw new Error('여행을 찾을 수 없습니다.');
   }
   const { commitSeq: _seq, recordedAt: _at, actor: _actor, ...stable } = place;
-  const rest = place.payload.aliases.slice(1).filter((alias) => alias !== next);
+  const rest = place.payload.aliases.slice(1).filter((alias) => alias && alias !== next);
   const content = {
     ...stable,
     revisionId: crypto.randomUUID(),

@@ -78,7 +78,7 @@ export function MapNamesDialog({
   return (
     <Modal title="지도 검색어" onClose={onClose}>
       <p className="muted">
-        지도·길찾기·동선은 이 검색어로 엽니다. 한글 이름으로 위치를 못 찾으면 현지 표기나 주소를 적으세요.
+        지도·길찾기·동선은 이 검색어로 엽니다. 해외 장소는 영어 이름을 적고, 못 찾으면 주소를 적으세요.
       </p>
       <button type="button" onClick={() => void copy()}>
         챗봇용 요청서 복사
