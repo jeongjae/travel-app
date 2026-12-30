@@ -4,6 +4,7 @@ import type {
   ActivityRow,
   DeletionRow,
   DroppedTable,
+  GuideRow,
   HeaderKey,
   PlaceRow,
   PlanDay,
@@ -20,7 +21,10 @@ type SectionSpec = { required: string[]; optional: string[] };
 const SECTION_SPECS: Record<string, SectionSpec> = {
   일정: { required: ['ID', '시간', '제목', '종류'], optional: ['장소', '메모', '예약', '링크'] },
   숙소: { required: ['ID', '체크인', '체크아웃', '이름'], optional: ['지역', '예약'] },
-  장소: { required: ['ID', '이름'], optional: ['지도 검색어', '지역', '설명', '영업시간', '링크'] },
+  장소: {
+    required: ['ID', '이름'],
+    optional: ['지도 검색어', '지역', '설명', '영업시간', '링크', '종류', '휴무일', '예약'],
+  },
   삭제: { required: ['종류', 'ID'], optional: ['제목'] },
 };
 
@@ -44,6 +48,7 @@ function emptyPlan(): PlanFile {
     days: [],
     stays: [],
     places: [],
+    guides: [],
     deletions: [],
     issues: [],
     notImported: [],
@@ -57,6 +62,49 @@ function rejected(rejection: Rejection): PlanFile {
 
 type IgnoredSection = { name: string; lineCount: number };
 
+const GUIDE_SECTION = '장소 안내';
+const GUIDE_FIELD = /^[-*]?\s*(소개|볼거리|이용\s*정보|확인일|출처)\s*[:：]\s*(.*)$/;
+
+/** `## 장소 안내`: `### 장소 이름` 아래의 `- 칸: 값` 줄. 칸 이름이 없는 줄은 앞 칸에 이어 붙인다. */
+class GuideSectionReader {
+  private readonly blocks: { line: number; name: string; fields: Map<string, string> }[] = [];
+  private field = '';
+
+  read(entry: SourceLine) {
+    const text = entry.text.replace(/\*\*/g, '').trim();
+    if (text.startsWith('### ')) {
+      this.blocks.push({ line: entry.line, name: text.slice(4).trim(), fields: new Map() });
+      this.field = '';
+      return;
+    }
+    const block = this.blocks.at(-1);
+    if (!block || text === '') {
+      return;
+    }
+    const match = GUIDE_FIELD.exec(text);
+    if (match) {
+      this.field = match[1].replace(/\s+/g, '');
+      block.fields.set(this.field, match[2].trim());
+    } else if (this.field) {
+      block.fields.set(this.field, `${block.fields.get(this.field)}\n${text}`.trim());
+    }
+  }
+
+  rows(): GuideRow[] {
+    return this.blocks.flatMap(({ line, name, fields }) => {
+      const value = (key: string) => fields.get(key) ?? '';
+      const intro = value('소개');
+      const highlights = value('볼거리');
+      const practical = value('이용정보');
+      if (name === '' || !(intro || highlights || practical)) {
+        return [];
+      }
+      const sources = value('출처').match(/https?:\/\/[^\s,)\]]+/g) ?? [];
+      return [{ line, name, intro, highlights, practical, verifiedDate: value('확인일'), sources }];
+    });
+  }
+}
+
 /** 한 번의 읽기 동안 쌓이는 상태. 함수들이 같은 결과 객체를 채운다. */
 class PlanReader {
   readonly plan = emptyPlan();
@@ -66,6 +114,7 @@ class PlanReader {
   private titleSeen = false;
   private readonly idHeaderCounts = new Map<HeaderKey, number>();
   private duplicatedIdHeader = false;
+  private readonly guides = new GuideSectionReader();
 
   constructor(private readonly body: SourceLine[]) {}
 
@@ -75,6 +124,7 @@ class PlanReader {
       index = this.readAt(index);
     }
     this.closeIgnoredSection();
+    this.plan.guides = this.guides.rows();
     this.plan.kind = this.decideKind();
     return this.plan;
   }
@@ -83,6 +133,10 @@ class PlanReader {
     const entry = this.body[index];
     if (entry.text.startsWith('## ')) {
       this.startSection(entry.text.slice(3).trim());
+      return index + 1;
+    }
+    if (this.section === GUIDE_SECTION) {
+      this.guides.read(entry);
       return index + 1;
     }
     if (this.section === '' && !entry.text.startsWith('|')) {
@@ -108,7 +162,7 @@ class PlanReader {
     this.closeIgnoredSection();
     this.section = name;
     this.currentDay = undefined;
-    if (!(name in SECTION_SPECS)) {
+    if (!(name in SECTION_SPECS) && name !== GUIDE_SECTION) {
       this.ignored = { name, lineCount: 0 };
     }
   }
@@ -321,6 +375,9 @@ class PlanReader {
         description: value('설명'),
         hours: value('영업시간'),
         link: value('링크'),
+        category: value('종류'),
+        closed: value('휴무일'),
+        booking: value('예약'),
       };
       this.plan.places.push(row);
     } else if (this.section === '삭제') {

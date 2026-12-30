@@ -41,7 +41,6 @@ export {
   collectPlaceCandidates,
   composePlaceSummary,
   PLACE_BATCH_SIZE,
-  PLACE_KIND_LABEL,
   placeCellsOf,
   placeEditIsFresh,
   placeKindOf,
@@ -58,5 +57,5 @@ export type {
   PlaceEditChange,
   PlaceEditPatch,
   PlaceContent,
-  PlaceKindCode,
 } from './places';
+export { categoryOf, parsePlaceKind, PLACE_KIND_LABEL, PLACE_KINDS, type PlaceKindCode } from './place-categories';

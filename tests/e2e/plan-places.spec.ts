@@ -77,7 +77,7 @@ test('새 여행: 여행 저장 → 장소 단계 승인 → 연결 승인 → �
   const stage = page.getByRole('region', { name: '장소 단계' });
   await expect(stage).toContainText('나머지는 메모에 남깁니다');
   await expect(stage).toContainText('후보 3개');
-  await expect(stage).toContainText('종류 식사');
+  await expect(stage).toContainText('종류 식당');
   await expect(stage).toContainText('영업시간 11:00-20:00');
   await expect(stage.getByLabel('가상 공항 처리')).toHaveValue('create');
   await stage.getByLabel('가상 공원 처리').selectOption('skip');

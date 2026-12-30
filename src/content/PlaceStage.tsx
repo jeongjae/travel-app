@@ -14,11 +14,13 @@ import {
   type ExistingPlaceLines,
   type LinkPlan,
   type PlaceCandidate,
+  type PlaceCollection,
   type PlaceEdit,
   extendSpan,
   missingRegionNames,
   type SaveSpan,
 } from '../plan-update';
+import { activeContentsByKind, buildPlaceBodyBatchPayload, buildPlaceGuide } from './place-body-fill';
 import { newRegionContent } from './regions';
 import { command, errorText, ErrorText, Modal } from './ui';
 
@@ -53,6 +55,9 @@ function CandidateDetail({ candidate }: { candidate: PlaceCandidate }) {
     candidate.mapName === '' ? '' : `지도 검색어 ${candidate.mapName}`,
     candidate.region === '' ? '' : `지역 ${candidate.region}`,
     candidate.hours === '' ? '' : `영업시간 ${candidate.hours}`,
+    candidate.closed ? `휴무 ${candidate.closed}` : '',
+    candidate.booking ? `예약 ${candidate.booking}` : '',
+    candidate.guide ? '장소 안내 있음' : '',
     candidate.usedBy > 0 ? `활동 ${candidate.usedBy}곳` : '',
   ].filter((part) => part !== '');
   return (
@@ -121,7 +126,18 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
         );
       }
       const knownRegions = [...regions, ...createdRegionsRef.current];
-      const batches = chunkPlaces(pending.map((candidate) => buildPlaceContent(tripId, candidate, knownRegions)));
+      // 장소 안내가 있는 곳은 장소와 안내를 같은 저장에 담는다.
+      const batches = chunkPlaces(
+        pending.map((candidate) => {
+          const place = buildPlaceContent(tripId, candidate, knownRegions);
+          if (!candidate.guide) {
+            return { place, create: [place] as unknown[] };
+          }
+          const guide = buildPlaceGuide(tripId, place.entityId, place.payload.name, candidate.guide);
+          const linked = { ...place, payload: { ...place.payload, guideId: guide.entityId } };
+          return { place: linked, create: [linked, guide] as unknown[] };
+        }),
+      );
       let done = 0;
       for (const batch of batches) {
         const header = (await repo.list()).find((row) => row.tripId === tripId);
@@ -129,10 +145,15 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
           throw new Error('여행을 찾을 수 없습니다.');
         }
         const result = await repo.execute(
-          command(tripId, 'CreateContentBatch', { create: batch, updateOwners: [] }, header.domainRevision),
+          command(
+            tripId,
+            'CreateContentBatch',
+            { create: batch.flatMap((entry) => entry.create), updateOwners: [] },
+            header.domainRevision,
+          ),
         );
         revisionRef.current = extendSpan(revisionRef.current, header.domainRevision, result.domainRevision);
-        batch.forEach((content) => createdRef.current.set(content.payload.name, content.entityId));
+        batch.forEach(({ place }) => createdRef.current.set(place.payload.name, place.entityId));
         done += batch.length;
         setProgress(`장소를 만드는 중 ${done}/${pending.length}`);
       }
@@ -239,11 +260,14 @@ export function PlaceEditStage({
   repo,
   tripId,
   edits,
+  guideFills = [],
   onDone,
 }: {
   repo: ContentRepository;
   tripId: string;
   edits: PlaceEdit[];
+  /** 본문이 비어 있는 기존 장소에 넣을 안내. 덮어쓰는 것이 없어 처음부터 골라 둔다. */
+  guideFills?: PlaceCollection['guideFills'];
   onDone: (done: EditDone) => void;
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -251,6 +275,8 @@ export function PlaceEditStage({
   const [error, setError] = useState('');
   const workingRef = useRef(false);
   const chosen = edits.filter((edit) => picked.has(edit.entityId));
+  const [skippedGuides, setSkippedGuides] = useState<ReadonlySet<string>>(() => new Set());
+  const chosenGuides = guideFills.filter((fill) => !skippedGuides.has(fill.entityId));
 
   function toggle(entityId: string) {
     const next = new Set(picked);
@@ -264,7 +290,7 @@ export function PlaceEditStage({
   }
 
   async function approve() {
-    if (workingRef.current || chosen.length === 0) {
+    if (workingRef.current || chosen.length + chosenGuides.length === 0) {
       return;
     }
     workingRef.current = true;
@@ -273,6 +299,18 @@ export function PlaceEditStage({
     let span: SaveSpan | undefined;
     let saved = 0;
     try {
+      if (chosenGuides.length) {
+        const latest = await repo.get(tripId);
+        const payload = buildPlaceBodyBatchPayload(
+          tripId,
+          chosenGuides.map((fill) => ({ ...fill.guide, placeId: fill.entityId, placeName: fill.name })),
+          activeContentsByKind(latest, 'place'),
+          activeContentsByKind(latest, 'guide'),
+        );
+        const result = await repo.execute(command(tripId, 'CreateContentBatch', payload, latest.header.domainRevision));
+        span = extendSpan(span, latest.header.domainRevision, result.domainRevision);
+        saved += chosenGuides.length;
+      }
       for (const edit of chosen) {
         const header = (await repo.list()).find((row) => row.tripId === tripId);
         if (!header) {
@@ -288,6 +326,8 @@ export function PlaceEditStage({
             summary: content.payload.summary,
             wikiRef: content.payload.wikiRef,
             regionIds: content.payload.regionIds,
+            placeKind: content.payload.placeKind,
+            guideId: content.payload.guideId,
           });
         if (content?.kind !== 'place' || !fresh) {
           throw new Error(`장소 "${edit.name}"이 그사이 바뀌었습니다. 다시 'AI로 수정하기'로 복사해 작업하세요.`);
@@ -322,9 +362,29 @@ export function PlaceEditStage({
 
   return (
     <section aria-label="기존 장소 수정">
-      <h3>기존 장소 수정 {edits.length}건</h3>
+      <h3>기존 장소 수정 {edits.length + guideFills.length}건</h3>
       <p className="muted">고른 장소만 고칩니다. 이름은 바꾸지 않고, 고르지 않으면 그대로 둡니다.</p>
       <ul>
+        {guideFills.map((fill) => (
+          <li key={`guide-${fill.entityId}`}>
+            <label>
+              <input
+                type="checkbox"
+                checked={!skippedGuides.has(fill.entityId)}
+                disabled={busy}
+                onChange={() => {
+                  const next = new Set(skippedGuides);
+                  if (!next.delete(fill.entityId)) {
+                    next.add(fill.entityId);
+                  }
+                  setSkippedGuides(next);
+                }}
+              />{' '}
+              <strong>{fill.name}</strong> 장소 안내 넣기
+            </label>
+            <p className="muted">{fill.guide.intro || fill.guide.highlights || fill.guide.practical}</p>
+          </li>
+        ))}
         {edits.map((edit) => (
           <li key={edit.entityId}>
             <label>
@@ -360,8 +420,13 @@ export function PlaceEditStage({
             모두 선택
           </button>
         ) : null}
-        <button type="button" className="primary" disabled={busy || chosen.length === 0} onClick={() => void approve()}>
-          {`장소 ${chosen.length}건 수정`}
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || chosen.length + chosenGuides.length === 0}
+          onClick={() => void approve()}
+        >
+          {`장소 ${chosen.length + chosenGuides.length}건 수정`}
         </button>
       </div>
       <ErrorText error={error} />
@@ -401,6 +466,8 @@ async function loadTrip(
               summary: content.payload.summary,
               wikiRef: content.payload.wikiRef,
               regionIds: content.payload.regionIds,
+              placeKind: content.payload.placeKind,
+              guideId: content.payload.guideId,
             },
           ]
         : [],

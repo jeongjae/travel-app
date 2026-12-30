@@ -231,7 +231,7 @@ test('지역·장소 기본정보를 고치면 목록·검색·상세·연결 �
   await openFromList(page, '가상 카페');
   await guideMenu(page, '기본정보 수정');
   await page.getByLabel('장소 이름').fill('새 가상 카페');
-  await page.getByLabel('장소 종류').fill('카페');
+  await page.getByLabel('장소 종류').selectOption('cafe');
   await page.getByLabel('한 줄 요약').fill('바뀐 요약');
   await page.getByLabel('가상 동네', { exact: true }).uncheck();
   await page.getByLabel('가상 해변', { exact: true }).check();

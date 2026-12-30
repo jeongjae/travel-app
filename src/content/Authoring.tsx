@@ -1,3 +1,4 @@
+import { PlaceKindSelect } from './PlaceKindSelect';
 import { useState } from 'react';
 import type { ContentRevision, TripDataset } from '../contracts/v2';
 import type { ContentRepository } from '../repository';
@@ -118,7 +119,7 @@ export function PlaceAuthoring({
 }) {
   const [name, setName] = useState(''),
     [mapName, setMapName] = useState(''),
-    [placeKind, setPlaceKind] = useState('명소'),
+    [placeKind, setPlaceKind] = useState<string>('sight'),
     [summary, setSummary] = useState(''),
     // 지역이 하나뿐이면 그 지역을 미리 고른다(Q3). 사용자가 해제할 수 있다.
     [regionIds, setRegionIds] = useState<string[]>(() => (regions.length === 1 ? [regions[0].entityId] : [])),
@@ -140,9 +141,8 @@ export function PlaceAuthoring({
             if (!name.trim()) {
               throw new Error('장소 이름을 입력하세요.');
             }
-            if (!bodies.why_go.trim()) {
-              throw new Error("'왜 가는가' 설명을 입력하세요.");
-            }
+            // 설명을 하나도 안 쓰면 빈 안내를 만들지 않는다. 나중에 AI로 채울 수 있다.
+            const hasBody = Object.values(bodies).some((body) => body.trim() !== '');
             const placeId = crypto.randomUUID(),
               guideId = crypto.randomUUID();
             await repo.execute(
@@ -158,33 +158,37 @@ export function PlaceAuthoring({
                         regionIds,
                         name: name.trim(),
                         aliases: mapName.trim() ? [mapName.trim()] : [],
-                        placeKind: placeKind.trim() || '명소',
+                        placeKind,
                         summary: summary.trim(),
                         dontMiss: [],
-                        guideId,
+                        ...(hasBody ? { guideId } : {}),
                         assetRefs: [],
                       },
                     },
-                    {
-                      ...newContent(header.tripId, guideId),
-                      kind: 'guide',
-                      payload: {
-                        documentKind: 'place-guide',
-                        ownerRef: { tripId: header.tripId, targetKind: 'place', entityId: placeId },
-                        title: `${name.trim()} 안내`,
-                        sections: placeSections.map((section, order) => ({
-                          key: section.key,
-                          title: section.title,
-                          order,
-                          bodyMd: bodies[section.key],
-                          factRefs: [],
-                          assetRefs: [],
-                          linkRefs: [],
-                        })),
-                        factBindings: [],
-                        assetRefs: [],
-                      },
-                    },
+                    ...(hasBody
+                      ? [
+                          {
+                            ...newContent(header.tripId, guideId),
+                            kind: 'guide',
+                            payload: {
+                              documentKind: 'place-guide',
+                              ownerRef: { tripId: header.tripId, targetKind: 'place', entityId: placeId },
+                              title: `${name.trim()} 안내`,
+                              sections: placeSections.map((section, order) => ({
+                                key: section.key,
+                                title: section.title,
+                                order,
+                                bodyMd: bodies[section.key],
+                                factRefs: [],
+                                assetRefs: [],
+                                linkRefs: [],
+                              })),
+                              factBindings: [],
+                              assetRefs: [],
+                            },
+                          },
+                        ]
+                      : []),
                   ],
                   updateOwners: [],
                 },
@@ -205,7 +209,7 @@ export function PlaceAuthoring({
         </label>
         <label>
           장소 종류
-          <input value={placeKind} onChange={(e) => setPlaceKind(e.target.value)} />
+          <PlaceKindSelect value={placeKind} onChange={setPlaceKind} />
         </label>
         <label>
           지도 검색어 (선택 · 현지 표기)

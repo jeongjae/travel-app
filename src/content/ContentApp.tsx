@@ -411,6 +411,8 @@ export function ContentApp() {
             summary: content.payload.summary,
             wikiRef: content.payload.wikiRef,
             regionIds: content.payload.regionIds,
+            placeKind: content.payload.placeKind,
+            guideId: content.payload.guideId,
           },
         ]
       : [],
