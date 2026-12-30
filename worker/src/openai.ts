@@ -7,9 +7,12 @@ export class OpenAiNetworkError extends Error {}
 /** 상대가 응답한 실패. 생성 호출이 거부되었으므로 과금된 작업이 남지 않는다. */
 export class OpenAiHttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** OpenAI 오류의 `code`(없으면 `type`)와 `param`. 원인 확인용이며 입력·키를 담지 않는다. */
+  detail: string;
+  constructor(status: number, message: string, detail = '') {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -44,18 +47,16 @@ export class OpenAiBackground {
     }
   }
   private async failure(response: Response): Promise<never> {
-    if (response.status === 429) {
-      let code = '';
-      try {
-        const body = (await response.json()) as { error?: { code?: string } };
-        code = body.error?.code ?? '';
-      } catch {
-        code = '';
-      }
-      throw new OpenAiHttpError(429, rateLimitMessageFor(code));
+    let error: { code?: string | null; type?: string; param?: string | null } = {};
+    try {
+      error = ((await response.json()) as { error?: typeof error }).error ?? {};
+    } catch {
+      error = {};
     }
-    await response.body?.cancel();
-    throw new OpenAiHttpError(response.status, `OpenAI 요청 실패 (HTTP ${response.status}).`);
+    const detail = [error.code || error.type, error.param].filter(Boolean).join(' ');
+    const message =
+      response.status === 429 ? rateLimitMessageFor(error.code ?? '') : `OpenAI 요청 실패 (HTTP ${response.status}).`;
+    throw new OpenAiHttpError(response.status, message, detail);
   }
   /** background 생성. store:false라도 OpenAI는 폴링을 위해 약 10분 보관한다(결정 11/06 수용). */
   async create(body: Record<string, unknown>): Promise<{ id: string; status: string }> {

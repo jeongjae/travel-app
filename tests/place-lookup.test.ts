@@ -59,3 +59,16 @@ it('인증 없이는 부를 수 없다', async () => {
   );
   expect(response.status).toBe(401);
 });
+
+it('OpenAI가 거절하면 상태와 오류 종류를 알려 주고 입력은 담지 않는다', async () => {
+  const fetcher: typeof fetch = async () =>
+    new Response(JSON.stringify({ error: { code: 'invalid_value', param: 'tools', message: input.query } }), {
+      status: 400,
+    });
+  const openai = new OpenAiBackground({ base: 'https://ai.invalid', key: 'fictional', model: 'm', fetcher });
+  const failed = lookupPlace({ openai, store: new AiStore(memorySql()), now: () => 0 }, input);
+  await expect(failed).rejects.toMatchObject({
+    code: 'place_lookup_failed',
+    message: '장소를 찾지 못했습니다. (원인: OpenAI HTTP 400 invalid_value tools)',
+  });
+});

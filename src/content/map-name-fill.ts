@@ -35,6 +35,7 @@ export async function fillMapNames(
   regions: readonly Region[],
 ) {
   let filled = 0;
+  let missed = 0;
   for (let start = 0; start < places.length; start += mapNameLimits.placesPerCall) {
     const batch = places.slice(start, start + mapNameLimits.placesPerCall);
     const request: MapNameRequest = {
@@ -55,7 +56,8 @@ export async function fillMapNames(
         unknown.push(triedMark(place));
       }
     }
+    missed += unknown.length;
     localStorage.setItem(triedKey, JSON.stringify([...tried(), ...unknown]));
   }
-  return filled;
+  return { filled, missed };
 }

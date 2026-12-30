@@ -4,6 +4,7 @@ import { AiV2RequestError } from '../../src/ai-v2-jobs-core.ts';
 import { assertCompleted, responseText } from '../../src/ai-v2-openai.ts';
 import { mapNameLimits, mapNameRequestSchema, mapNameResultSchema } from '../../src/map-name-contract.ts';
 import { limitDay } from './jobs.ts';
+import { lookupFailure } from './lookup-failure.ts';
 import type { OpenAiBackground } from './openai.ts';
 import type { AiStore } from './store.ts';
 
@@ -46,7 +47,7 @@ export async function findMapNames(deps: MapNameDeps, body: Record<string, unkno
       (_place, index) => found.places.find((row) => row.index === index)?.mapName.trim() ?? '',
     );
     return { names };
-  } catch {
-    throw new AiV2RequestError(502, 'map_names_failed', '지도 검색어를 찾지 못했습니다. 잠시 뒤 다시 시도합니다.');
+  } catch (error) {
+    throw lookupFailure(error, 'map_names_failed', '지도 검색어를 찾지 못했습니다.');
   }
 }

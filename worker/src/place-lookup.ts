@@ -8,6 +8,7 @@ import {
   placeLookupResultSchema,
 } from '../../src/place-lookup-contract.ts';
 import { limitDay } from './jobs.ts';
+import { lookupFailure } from './lookup-failure.ts';
 import type { MapNameDeps } from './map-names.ts';
 
 const instructions =
@@ -47,7 +48,7 @@ export async function lookupPlace(deps: MapNameDeps, body: Record<string, unknow
     });
     assertCompleted(data);
     return placeLookupResultSchema.parse(JSON.parse(responseText(data)));
-  } catch {
-    throw new AiV2RequestError(502, 'place_lookup_failed', '장소를 찾지 못했습니다. 잠시 뒤 다시 시도하세요.');
+  } catch (error) {
+    throw lookupFailure(error, 'place_lookup_failed', '장소를 찾지 못했습니다.');
   }
 }
