@@ -3,12 +3,12 @@
   gap: 20px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: var(--font-sm);
   flex-wrap: wrap;
 }
 .content-app .sidebar h2 {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-regular);
   color: var(--muted);
 }
 .content-app .trip-list {
@@ -28,13 +28,13 @@
 }
 .content-app .file-picker {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   margin: 24px 0;
   overflow-wrap: anywhere;
 }
 .content-app .file-picker input {
   margin-top: 8px;
-  font-size: max(16px, 1rem);
+  font-size: var(--font-input);
   max-width: 100%;
 }
 .content-app .tabs {
@@ -51,7 +51,7 @@
   margin-bottom: 24px;
 }
 .content-app .version-controls label {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   min-width: 220px;
 }
 /* CL-45: 보고 있는 계획과 저장 번호는 선택 상자 아래 줄에 전체 글로 적는다. */
@@ -79,15 +79,15 @@
   max-height: 330px;
   width: 100%;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .day-details figcaption {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   color: var(--muted);
   margin-top: 8px;
 }
 .content-row h3 {
-  font-size: 1.0625rem;
+  font-size: var(--font-lg);
   margin: 6px 0;
 }
 .content-row p {
@@ -97,7 +97,7 @@
   margin: 12px 0;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--canvas);
 }
 .saved-note + .saved-note {
@@ -115,7 +115,7 @@
   margin-top: 16px;
 }
 .content-row .button-row button {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   min-height: 44px;
 }
 .guide-detail {
@@ -151,12 +151,12 @@ dialog th {
   margin: 16px 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .content-app pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   max-width: 100%;
   margin: 12px 0;
 }
@@ -165,7 +165,7 @@ dialog th {
   padding: 18px 0;
 }
 .content-app .review-unit h3 {
-  font-size: 0.9375rem;
+  font-size: var(--font-md);
   overflow-wrap: anywhere;
 }
 .content-app .comparison {
@@ -179,7 +179,7 @@ dialog th {
 }
 .content-app .muted {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
 }
 .content-app dialog .primary {
   margin-top: 12px;
@@ -243,7 +243,7 @@ dialog th {
     gap: 20px;
   }
   .content-row h3 {
-    font-size: 1rem;
+    font-size: var(--font-lg);
   }
 }
 
@@ -268,14 +268,14 @@ dialog th {
   padding: 8px 0;
   background: var(--surface);
   border-bottom: 2px solid var(--line-strong, var(--line));
-  font-size: 1rem;
+  font-size: var(--font-lg);
 }
 .record-row h4 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-lg);
 }
 .record-row .record-aux {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   margin: 4px 0;
 }
 .record-row .button-row {
@@ -290,7 +290,7 @@ dialog th {
   cursor: pointer;
   list-style: none;
   border: 1px solid var(--line-strong, var(--line));
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .row-more > summary::-webkit-details-marker {
   display: none;
@@ -310,7 +310,7 @@ dialog th {
 }
 .correction-fold summary {
   cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -328,14 +328,14 @@ dialog th {
   min-height: 44px;
   line-height: 44px;
   padding: 0 8px;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   text-decoration: underline;
   color: var(--muted);
 }
 .help-note[open] > p {
   display: block;
   margin: 6px 0;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
 }
 .retro-legend {
   grid-column: 1 / -1;
@@ -348,8 +348,8 @@ dialog th {
   gap: 4px 10px;
 }
 .retro-plan-number {
-  font-size: 0.8125rem;
-  font-weight: 400;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-regular);
 }
 .retro-badge {
   display: inline-block;
@@ -357,8 +357,8 @@ dialog th {
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid var(--line-strong, var(--line));
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 .retro-badge-added {
@@ -381,13 +381,13 @@ dialog th {
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 1.125rem;
+  font-size: var(--font-lg);
   text-align: left;
   min-height: 44px;
 }
 .guide-region-head p {
   margin: 2px 0;
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
 }
 .guide-region ul {
   list-style: none;
@@ -417,12 +417,12 @@ dialog th {
   background: transparent;
   padding: 0;
   min-height: 44px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-align: left;
   overflow-wrap: anywhere;
 }
 .guide-place-row .muted {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
@@ -444,7 +444,7 @@ dialog th {
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 @media (min-width: 701px) {
@@ -481,7 +481,7 @@ dialog th {
   background: var(--surface);
   color: CanvasText;
   border: 1px solid currentColor;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   text-align: center;
 }
 
@@ -491,7 +491,7 @@ dialog th {
 }
 .prep-section-title {
   margin: 1rem 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--font-md);
   border-bottom: 1px solid var(--line);
 }
 .guide-head {
@@ -509,11 +509,11 @@ dialog th {
 }
 .guide-head .action-menu .menu-toggle {
   padding: 0 12px;
-  font-size: 0.95rem;
+  font-size: var(--font-md);
   white-space: nowrap;
 }
 .guide-toc .toc-level-1 {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .guide-toc .toc-level-3 {
   margin-left: 12px;
@@ -522,7 +522,7 @@ dialog th {
   margin-top: 1.5rem;
 }
 .day-cover figcaption {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 .day-photo-band ul {
   display: flex;
@@ -536,7 +536,7 @@ dialog th {
 .day-photo-band li {
   flex: none;
   width: 88px;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
 }
 .day-photo-band li span {
   display: block;
@@ -547,7 +547,7 @@ dialog th {
 .day-photo-thumb {
   width: 88px;
   height: 66px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 .activity-photo {
@@ -557,14 +557,14 @@ dialog th {
   margin: 4px 0;
 }
 .activity-photo figcaption {
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   color: var(--muted, inherit);
 }
 .activity-thumb {
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 
@@ -579,7 +579,7 @@ dialog th {
 
 .proposal-card {
   border: 1px solid rgb(0 0 0 / 15%);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.6rem 0.75rem;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -632,7 +632,7 @@ dialog th {
 .chip-group legend {
   padding: 0;
   margin-bottom: 0.25rem;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .guide-panel {
@@ -667,7 +667,7 @@ dialog th {
   background: var(--surface-hover);
 }
 .guide-card-kind {
-  font-size: 0.8125rem;
+  font-size: var(--font-xs);
   color: var(--muted);
 }
 .guide-card-choices {
@@ -700,7 +700,7 @@ dialog th {
 .prep-actions > button,
 .prep-actions > .file-picker {
   min-height: 44px;
-  font-size: 0.875rem;
+  font-size: var(--font-sm);
 }
 .prep-actions > .primary {
   margin-left: auto;
@@ -715,9 +715,9 @@ dialog th {
   margin: 0;
   padding: 9px 15px;
   border: 1px solid var(--line-mid);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  font-weight: 550;
+  font-weight: var(--weight-semibold);
   overflow: hidden;
   cursor: pointer;
 }
@@ -763,7 +763,7 @@ dialog th {
   max-width: 100%;
   -webkit-appearance: none;
   appearance: none;
-  font-size: 1rem;
+  font-size: var(--font-input);
 }
 
 /* 고르는 화면: 요약·종류 칩은 스크롤해도 위에 붙는다 */
@@ -892,7 +892,7 @@ dialog th {
 
 /* U7: 활동 안에서 계획과 실제를 이어 읽는다. */
 .retro-summary {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   margin: 0.75rem 0;
 }
 .retro-count-details {
@@ -900,7 +900,7 @@ dialog th {
 }
 .retro-activity {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.75rem;
   margin-bottom: 0.75rem;
   display: grid;
@@ -939,7 +939,7 @@ dialog th {
 }
 .next-action .action-detail-wrap {
   margin: 2px 0;
-  font-size: 0.875rem;
+  font-size: var(--font-sm);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -953,8 +953,8 @@ dialog th {
   margin: 8px 0 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -1024,7 +1024,7 @@ dialog th {
 /* 첫 일정 만들기 */
 .first-plan-card {
   border: 1px solid var(--line, #d9d9d9);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   margin: 0 0 12px;
 }
@@ -1033,7 +1033,7 @@ dialog th {
   margin: 0 0 8px;
 }
 .first-plan-card h2 {
-  font-size: 1.0625rem;
+  font-size: var(--font-lg);
 }
 .detail-question {
   margin: 0.5rem 0;
