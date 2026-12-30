@@ -20,7 +20,7 @@ type SectionSpec = { required: string[]; optional: string[] };
 const SECTION_SPECS: Record<string, SectionSpec> = {
   일정: { required: ['ID', '시간', '제목', '종류'], optional: ['장소', '메모', '예약', '링크'] },
   숙소: { required: ['ID', '체크인', '체크아웃', '이름'], optional: ['지역', '예약'] },
-  장소: { required: ['ID', '이름'], optional: ['지역', '설명', '영업시간', '링크'] },
+  장소: { required: ['ID', '이름'], optional: ['지도 검색어', '지역', '설명', '영업시간', '링크'] },
   삭제: { required: ['종류', 'ID'], optional: ['제목'] },
 };
 
@@ -316,6 +316,7 @@ class PlanReader {
         ...base,
         id: value('ID'),
         name: value('이름'),
+        mapName: value('지도 검색어'),
         region: value('지역'),
         description: value('설명'),
         hours: value('영업시간'),

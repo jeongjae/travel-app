@@ -50,6 +50,7 @@ function defaultAction(candidate: PlaceCandidate): Action {
 function CandidateDetail({ candidate }: { candidate: PlaceCandidate }) {
   const parts = [
     `종류 ${PLACE_KIND_LABEL[candidate.kind]}`,
+    candidate.mapName === '' ? '' : `지도 검색어 ${candidate.mapName}`,
     candidate.region === '' ? '' : `지역 ${candidate.region}`,
     candidate.hours === '' ? '' : `영업시간 ${candidate.hours}`,
     candidate.usedBy > 0 ? `활동 ${candidate.usedBy}곳` : '',
@@ -283,6 +284,7 @@ export function PlaceEditStage({
           placeEditIsFresh(edit, {
             entityId: content.entityId,
             name: content.payload.name,
+            aliases: content.payload.aliases,
             summary: content.payload.summary,
             wikiRef: content.payload.wikiRef,
             regionIds: content.payload.regionIds,
@@ -349,6 +351,15 @@ export function PlaceEditStage({
         ))}
       </ul>
       <div className="button-row prep-actions">
+        {edits.length > 1 ? (
+          <button
+            type="button"
+            disabled={busy || chosen.length === edits.length}
+            onClick={() => setPicked(new Set(edits.map((edit) => edit.entityId)))}
+          >
+            모두 선택
+          </button>
+        ) : null}
         <button type="button" className="primary" disabled={busy || chosen.length === 0} onClick={() => void approve()}>
           {`장소 ${chosen.length}건 수정`}
         </button>
@@ -386,6 +397,7 @@ async function loadTrip(
             {
               entityId: content.entityId,
               name: content.payload.name,
+              aliases: content.payload.aliases,
               summary: content.payload.summary,
               wikiRef: content.payload.wikiRef,
               regionIds: content.payload.regionIds,

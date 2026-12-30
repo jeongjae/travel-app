@@ -204,13 +204,19 @@ class PlanExporter {
     if (shown.length === 0 || dayIds.size === 0) {
       return;
     }
-    this.lines.push('', '## 장소', '| ID | 이름 | 지역 | 설명 | 영업시간 | 링크 |', '|---|---|---|---|---|---|');
+    this.lines.push(
+      '',
+      '## 장소',
+      '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 |',
+      '|---|---|---|---|---|---|---|',
+    );
     for (const place of shown) {
       const where = `장소 ${place.name}`;
       const cells = placeCellsOf(place, regions);
       const values = [
         this.checkId(place.entityId, where),
         this.cell(place.name, where),
+        this.cell(cells.mapName, where),
         this.cell(cells.region, where),
         this.cell(cells.description, where),
         this.cell(cells.hours, where),

@@ -8,6 +8,7 @@ import { buildTravelBrief } from '../src/plan-import/travel-brief';
 const candidate = (name: string, region: string): PlaceCandidate => ({
   name,
   kind: 'sight',
+  mapName: '',
   region,
   description: '',
   hours: '',

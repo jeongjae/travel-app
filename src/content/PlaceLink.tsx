@@ -38,6 +38,7 @@ export function PlaceLinkDialog({
   const suggested = match ? ('sure' in match ? [match.sure] : match.candidates) : [];
   const [placeId, setPlaceId] = useState(suggested[0]?.entityId ?? NEW_PLACE),
     [name, setName] = useState(item.title),
+    [mapName, setMapName] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   /** 장소는 만들었는데 연결이 실패한 경우, 다시 눌러도 장소를 두 번 만들지 않는다. */
@@ -72,6 +73,7 @@ export function PlaceLinkDialog({
       {
         name: trimmed,
         kind: placeKindOf(item.category),
+        mapName: mapName.trim(),
         region: region?.payload.name ?? '',
         description: '',
         hours: '',
@@ -146,10 +148,16 @@ export function PlaceLinkDialog({
           </select>
         </label>
         {placeId === NEW_PLACE ? (
-          <label>
-            새 장소 이름
-            <input value={name} onChange={(event) => setName(event.target.value)} />
-          </label>
+          <>
+            <label>
+              새 장소 이름
+              <input value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <label>
+              지도 검색어 (선택 · 현지 표기)
+              <input value={mapName} onChange={(event) => setMapName(event.target.value)} />
+            </label>
+          </>
         ) : null}
         <ErrorText error={error} />
         <button className="primary" disabled={busy}>

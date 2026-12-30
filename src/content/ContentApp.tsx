@@ -404,6 +404,7 @@ export function ContentApp() {
           {
             entityId: content.entityId,
             name: content.payload.name,
+            aliases: content.payload.aliases,
             summary: content.payload.summary,
             wikiRef: content.payload.wikiRef,
             regionIds: content.payload.regionIds,

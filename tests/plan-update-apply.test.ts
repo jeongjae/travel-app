@@ -321,7 +321,7 @@ describe('기존 장소 수정 (실제 저장소)', () => {
     }
     const { commitSeq: _seq, recordedAt: _at, actor: _actor, ...stable } = content;
     const next = {
-      ...applyPlaceEdit(stable, { summary: '고친 설명', regionIds: [], wikiRef: 'https://example.com/a' }),
+      ...applyPlaceEdit(stable, { aliases: [], summary: '고친 설명', regionIds: [], wikiRef: 'https://example.com/a' }),
       revisionId: crypto.randomUUID(),
       previousRevisionId: content.revisionId,
     };
@@ -365,7 +365,7 @@ describe('저장 구간 잇기 (실제 저장소)', () => {
       const current = (await repo.catalog(tripId, 'place')).find((item) => item.entityId === row.entityId)!;
       const { commitSeq: _seq, recordedAt: _at, actor: _actor, ...stable } = current as typeof row;
       const next = {
-        ...applyPlaceEdit(stable, { summary, regionIds: [], wikiRef: undefined }),
+        ...applyPlaceEdit(stable, { aliases: [], summary, regionIds: [], wikiRef: undefined }),
         revisionId: crypto.randomUUID(),
         previousRevisionId: current.revisionId,
       };
