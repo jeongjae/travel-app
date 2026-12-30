@@ -27,11 +27,3 @@ export function mapSearchUrl(query: string) {
 export function mapDirectionsUrl(destination: string) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
-
-/**
- * 해외 여행에서 지도 검색어 없이 한글 이름으로 지도를 여는 장소인가. Google 지도가 현지 장소를 못 찾을 수 있다.
- * 한국 시간대 여행은 한글 이름으로 찾을 수 있어 제외한다.
- */
-export function needsMapName(place: Place, timeZone: string | undefined) {
-  return timeZone !== 'Asia/Seoul' && !place.payload.aliases[0]?.trim() && /[가-힣]/.test(place.payload.name);
-}
