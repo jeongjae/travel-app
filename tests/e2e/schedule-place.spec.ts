@@ -22,7 +22,7 @@ const PLAN = [
   '',
 ].join('\n');
 
-test('장소를 일정에 넣고, 잡아 둔 식사 자리를 채우고, 분류로 거른다', async ({ page }) => {
+test('장소를 날짜의 활동에 연결하고, 활동이 없으면 새로 만들고, 분류로 거른다', async ({ page }) => {
   await page.goto('/?workspace=content');
   await openNewAiPaste(page);
   await page.getByLabel('붙여 넣은 글').fill(PLAN);
@@ -39,24 +39,28 @@ test('장소를 일정에 넣고, 잡아 둔 식사 자리를 채우고, 분류�
   await expect(page.getByRole('button', { name: '가상 식당', exact: true })).toBeHidden();
 
   await page.getByRole('button', { name: '가상 미술관', exact: true }).click();
-  await page.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  await page.getByRole('button', { name: '일정에 연결', exact: true }).click();
   const dialog = page.getByRole('dialog');
   // 2027-03-01은 월요일이라 휴무 경고가 보인다.
   await expect(dialog.getByRole('alert')).toContainText('월요일');
   await dialog.getByLabel('날짜').selectOption({ index: 1 });
   await expect(dialog.getByRole('alert')).toBeHidden();
-  await dialog.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  // 활동이 없는 날은 새 활동 만들기가 골라져 있다.
+  await expect(dialog.getByLabel('연결할 활동')).toHaveValue('__new__');
+  await dialog.getByRole('button', { name: '연결', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('에 넣었습니다.')).toBeVisible();
+  await expect(page.getByText('새 활동으로 넣었습니다.')).toBeVisible();
 
   await tabs.getByRole('button', { name: '일정', exact: true }).click();
   await ensureDayView(page);
   await page.getByRole('button', { name: /추가$/ }).first().click();
   await page.locator('.action-menu-panel').getByRole('button', { name: '저장한 장소', exact: true }).click();
   await dialog.locator('select').first().selectOption({ label: '가상 식당 · 식당' });
-  await dialog.getByLabel('넣는 방법').selectOption({ label: '‘점심’ 자리 채우기' });
-  await dialog.getByRole('button', { name: '일정에 넣기', exact: true }).click();
-  await expect(page.getByText('점심 · 가상 식당').first()).toBeVisible();
+  // 식당은 같은 분류의 점심 활동이 미리 골라진다.
+  await expect(dialog.getByLabel('연결할 활동').locator('option:checked')).toContainText('점심');
+  await dialog.getByRole('button', { name: '연결', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: '장소 안내 · 가상 식당' })).toBeVisible();
 });
 
 test('이름만 넣으면 AI가 채우고, 공연장은 예약 기록까지 잇는다', async ({ page }) => {
@@ -98,9 +102,10 @@ test('이름만 넣으면 AI가 채우고, 공연장은 예약 기록까지 잇�
   await expect(page.getByLabel('참고 링크 (선택)')).toHaveValue('https://example.com/theatre');
   await page.getByRole('button', { name: '장소 저장', exact: true }).click();
 
-  await page.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  await page.getByRole('button', { name: '일정에 연결', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: '일정에 넣기', exact: true }).click();
+  await dialog.getByLabel('연결할 활동').selectOption('__new__');
+  await dialog.getByRole('button', { name: '연결', exact: true }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: '예약 기록 넣기', exact: true }).click();
   await expect(dialog.getByLabel('예약 이름')).toHaveValue('가상 극장');

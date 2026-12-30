@@ -154,7 +154,7 @@ export function PlaceLinkDialog({
               <input value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             <label>
-              지도 검색어 (선택 · 현지 표기)
+              지도 검색어 (선택 · 해외는 영어)
               <input value={mapName} onChange={(event) => setMapName(event.target.value)} />
             </label>
           </>

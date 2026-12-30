@@ -8,12 +8,15 @@ import { endIsBeforeStart, endTimeSpec } from './end-time';
 import { planErrorText, reorderEditedActivity, runFreshChangePlan } from './plan-save';
 import { confirmedZone } from './quick-time';
 import { ACTIVITY_CATEGORY_OF, suggestSlot } from './schedule-place';
+import { planTimeLabel } from './today-view';
 import { ErrorText, Modal } from './ui';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 
+const NEW_ACTIVITY = '__new__';
+
 /**
- * 저장한 장소를 일정에 넣는다. 장소 화면에서는 `place`가 정해져 있고,
+ * 저장한 장소를 고른 날짜의 활동에 연결한다. 맞는 활동이 없을 때만 새 활동을 만든다. 장소 화면에서는 `place`가 정해져 있고,
  * 일정 화면에서는 `dayId`의 지역에 있는 아직 안 넣은 곳부터 보여 준다.
  */
 export function SchedulePlaceDialog({
@@ -48,87 +51,112 @@ export function SchedulePlaceDialog({
   const slotFor = (target: Place | undefined, id: string) =>
     suggestSlot(categoryOf(target?.payload.placeKind), itemsOf(id));
 
+  const dayItems = (id: string) => itemsOf(id).toSorted((a, b) => a.order - b.order);
+  const linkable = (target: Place | undefined, id: string) =>
+    dayItems(id).filter((item) => !item.placeLinks.some((link) => link.placeId === target?.entityId));
+  // 분류가 같거나 제목에 장소 이름이 있는 빈 활동만 미리 고른다. 그 밖에는 사용자가 고른다.
+  const defaultActivity = (target: Place | undefined, id: string) => {
+    const items = linkable(target, id);
+    if (items.length === 0) {
+      return NEW_ACTIVITY;
+    }
+    const empty = items.filter((item) => item.placeLinks.length === 0);
+    const category = ACTIVITY_CATEGORY_OF[categoryOf(target?.payload.placeKind)];
+    const match =
+      empty.find((item) => target && item.title.includes(target.payload.name)) ??
+      (category === '식사' || category === '휴식' ? empty.find((item) => item.category === category) : undefined);
+    return match?.activityId ?? '';
+  };
+
   const [placeId, setPlaceId] = useState(place?.entityId ?? choices[0]?.entityId ?? '');
   const [selectedDay, setSelectedDay] = useState(startDay?.dayId ?? '');
   const chosen = place ?? choices.find((candidate) => candidate.entityId === placeId);
+  const [activity, setActivity] = useState(() => defaultActivity(chosen, startDay?.dayId ?? ''));
   const [slot, setSlot] = useState(() => slotFor(chosen, startDay?.dayId ?? ''));
-  const [fillId, setFillId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const date = days.find((day) => day.dayId === selectedDay)?.date ?? '';
-  const kind = categoryOf(chosen?.payload.placeKind);
-  // '점심'처럼 장소 없이 잡아 둔 식사·카페 자리는 새로 만들지 않고 채울 수 있다.
-  const openSlots =
-    kind === 'food' || kind === 'cafe'
-      ? itemsOf(selectedDay)
-          .filter((item) => item.placeLinks.length === 0 && item.category === ACTIVITY_CATEGORY_OF[kind])
-          .toSorted((a, b) => a.order - b.order)
-      : [];
-  const filled = openSlots.find((item) => item.activityId === fillId);
   const warning = chosen ? closedWarning(splitPlaceSummary(chosen.payload.summary).closed, date) : undefined;
+  const nameOf = (id: string) => places.find((candidate) => candidate.entityId === id)?.payload.name;
+  const current = itemsOf(selectedDay).find((item) => item.activityId === activity);
+  const replaced = current?.placeLinks[0] ? nameOf(current.placeLinks[0].placeId) : undefined;
 
-  async function fillSlot(target: Place, activityId: string) {
+  function choose(target: Place | undefined, id: string) {
+    setActivity(defaultActivity(target, id));
+    setSlot(slotFor(target, id));
+  }
+
+  async function linkActivity(target: Place, activityId: string) {
     await runFreshChangePlan(repo, header.tripId, (_latest, latestPlan) => {
-      const current = latestPlan.items.find((item) => item.activityId === activityId);
-      if (!current || current.placeLinks.length > 0) {
+      const item = latestPlan.items.find((candidate) => candidate.activityId === activityId);
+      if (!item) {
         throw new Error('그사이 일정이 바뀌었습니다. 창을 닫고 다시 여세요.');
       }
       const next: PlanVersion['items'][number] = {
-        ...current,
+        ...item,
         planVersionId: latestPlan.planVersionId,
-        title: `${current.title} · ${target.payload.name}`,
-        placeLinks: [{ placeId: target.entityId, relation: 'visit' }],
+        placeLinks: [
+          { placeId: target.entityId, relation: 'visit' },
+          ...item.placeLinks.filter((link) => link.placeId !== target.entityId),
+        ],
       };
       return { operations: [{ type: 'upsert-item', item: next }], reason: `장소 연결: ${target.payload.name}` };
     });
-    onSaved(selectedDay, `‘${target.payload.name}’을(를) 잡아 둔 일정에 연결했습니다.`);
+    onSaved(selectedDay, `‘${target.payload.name}’을(를) 일정에 연결했습니다.`);
+  }
+
+  async function addActivity(target: Place) {
+    const zone = confirmedZone(header);
+    const start = {
+      precision: 'local' as const,
+      date,
+      localTime: slot.start,
+      ...(zone ? { timeZone: zone, timeZoneStatus: 'confirmed' as const } : { timeZoneStatus: 'unknown' as const }),
+    };
+    const end = endTimeSpec(start, slot.end, date, endIsBeforeStart(slot.start, slot.end));
+    const activityId = crypto.randomUUID();
+    await runFreshChangePlan(repo, header.tripId, (latest, latestPlan) => {
+      const sameDay = latestPlan.items.filter((item) => item.dayId === selectedDay);
+      const next: PlanVersion['items'][number] = {
+        tripId: header.tripId,
+        planVersionId: latestPlan.planVersionId,
+        activityId,
+        dayId: selectedDay,
+        order: Math.max(-1, ...sameDay.map((item) => item.order)) + 1,
+        title: target.payload.name,
+        category: ACTIVITY_CATEGORY_OF[categoryOf(target.payload.placeKind)],
+        time: { start, ...(end ? { end } : {}) },
+        summary: '',
+        optional: false,
+        placeLinks: [{ placeId: target.entityId, relation: 'visit' }],
+        bookingIds: [],
+        taskRefs: [],
+        executionMarkers: [],
+        sourceFlags: [],
+      };
+      return {
+        operations: reorderEditedActivity(next, latest.header, latestPlan),
+        reason: `장소를 일정에 넣기: ${target.payload.name}`,
+      };
+    });
+    onSaved(
+      selectedDay,
+      `‘${target.payload.name}’을(를) ${formatLongDate(date)} ${slot.start}에 새 활동으로 넣었습니다.`,
+    );
   }
 
   async function save() {
-    if (!chosen) {
+    if (!chosen || !activity) {
       return;
     }
     setBusy(true);
     setError('');
     try {
-      if (filled) {
-        await fillSlot(chosen, filled.activityId);
-        return;
+      if (activity === NEW_ACTIVITY) {
+        await addActivity(chosen);
+      } else {
+        await linkActivity(chosen, activity);
       }
-      const zone = confirmedZone(header);
-      const start = {
-        precision: 'local' as const,
-        date,
-        localTime: slot.start,
-        ...(zone ? { timeZone: zone, timeZoneStatus: 'confirmed' as const } : { timeZoneStatus: 'unknown' as const }),
-      };
-      const end = endTimeSpec(start, slot.end, date, endIsBeforeStart(slot.start, slot.end));
-      const activityId = crypto.randomUUID();
-      await runFreshChangePlan(repo, header.tripId, (latest, latestPlan) => {
-        const sameDay = latestPlan.items.filter((item) => item.dayId === selectedDay);
-        const next: PlanVersion['items'][number] = {
-          tripId: header.tripId,
-          planVersionId: latestPlan.planVersionId,
-          activityId,
-          dayId: selectedDay,
-          order: Math.max(-1, ...sameDay.map((item) => item.order)) + 1,
-          title: chosen.payload.name,
-          category: ACTIVITY_CATEGORY_OF[categoryOf(chosen.payload.placeKind)],
-          time: { start, ...(end ? { end } : {}) },
-          summary: '',
-          optional: false,
-          placeLinks: [{ placeId: chosen.entityId, relation: 'visit' }],
-          bookingIds: [],
-          taskRefs: [],
-          executionMarkers: [],
-          sourceFlags: [],
-        };
-        return {
-          operations: reorderEditedActivity(next, latest.header, latestPlan),
-          reason: `장소를 일정에 넣기: ${chosen.payload.name}`,
-        };
-      });
-      onSaved(selectedDay, `‘${chosen.payload.name}’을(를) ${formatLongDate(date)} ${slot.start}에 넣었습니다.`);
     } catch (err) {
       setError(planErrorText(err));
     } finally {
@@ -137,7 +165,7 @@ export function SchedulePlaceDialog({
   }
 
   return (
-    <Modal title="일정에 넣기" onClose={onClose}>
+    <Modal title="일정에 연결" onClose={onClose}>
       {days.length === 0 || !chosen ? (
         <p>{days.length === 0 ? '여행에 날짜가 없습니다.' : '저장한 장소가 없습니다. 가이드에서 먼저 추가하세요.'}</p>
       ) : (
@@ -160,11 +188,9 @@ export function SchedulePlaceDialog({
                 value={placeId}
                 onChange={(event) => {
                   setPlaceId(event.target.value);
-                  setSlot(
-                    slotFor(
-                      choices.find((candidate) => candidate.entityId === event.target.value),
-                      selectedDay,
-                    ),
+                  choose(
+                    choices.find((candidate) => candidate.entityId === event.target.value),
+                    selectedDay,
                   );
                 }}
               >
@@ -183,7 +209,7 @@ export function SchedulePlaceDialog({
               value={selectedDay}
               onChange={(event) => {
                 setSelectedDay(event.target.value);
-                setSlot(slotFor(chosen, event.target.value));
+                choose(chosen, event.target.value);
               }}
             >
               {days.map((day, index) => (
@@ -193,20 +219,26 @@ export function SchedulePlaceDialog({
               ))}
             </select>
           </label>
-          {openSlots.length > 0 ? (
-            <label>
-              넣는 방법
-              <select value={filled ? fillId : ''} onChange={(event) => setFillId(event.target.value)}>
-                <option value="">새 일정으로 넣기</option>
-                {openSlots.map((item) => (
+          <label>
+            연결할 활동
+            <select required value={activity} onChange={(event) => setActivity(event.target.value)}>
+              <option value="" disabled>
+                활동을 고르세요
+              </option>
+              {linkable(chosen, selectedDay).map((item) => {
+                const linked = item.placeLinks[0] ? nameOf(item.placeLinks[0].placeId) : undefined;
+                return (
                   <option key={item.activityId} value={item.activityId}>
-                    ‘{item.title}’ 자리 채우기
+                    {[planTimeLabel(item.time), item.title].filter(Boolean).join(' ')}
+                    {linked ? ` (연결: ${linked})` : ''}
                   </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {filled ? null : (
+                );
+              })}
+              <option value={NEW_ACTIVITY}>새 활동 만들어 연결</option>
+            </select>
+          </label>
+          {replaced ? <p className="muted">지금 연결된 ‘{replaced}’ 대신 이 장소를 대표로 보여 줍니다.</p> : null}
+          {activity === NEW_ACTIVITY ? (
             <>
               <label>
                 시작 시각
@@ -227,15 +259,15 @@ export function SchedulePlaceDialog({
               </label>
               {slot.free ? null : <p className="notice">그날 빈 시간이 없어 겹칠 수 있습니다.</p>}
             </>
-          )}
+          ) : null}
           {warning ? (
             <p className="notice" role="alert">
               {warning}
             </p>
           ) : null}
           <ErrorText error={error} />
-          <button className="primary" disabled={busy}>
-            일정에 넣기
+          <button className="primary" disabled={busy || !activity}>
+            연결
           </button>
         </form>
       )}

@@ -53,10 +53,15 @@ export function MapNameFill({
     setError('');
     try {
       const now = latest.current;
-      const filled = await fillMapNames(now.repo, now.header, notTried(now.places), now.regions);
+      const { filled, missed } = await fillMapNames(now.repo, now.header, notTried(now.places), now.regions);
       setMode('hidden');
-      if (filled) {
-        now.onFilled(`지도 검색어 ${filled}곳을 AI가 채웠습니다.`);
+      // 못 찾은 곳이 있으면 버튼이 말없이 사라지지 않게 알린다.
+      const parts = [
+        filled ? `지도 검색어 ${filled}곳을 AI가 채웠습니다.` : '',
+        missed ? `${missed}곳은 AI가 확인하지 못했습니다. 장소 이름에 도시를 함께 적으면 다시 찾습니다.` : '',
+      ];
+      if (filled || missed) {
+        now.onFilled(parts.filter(Boolean).join(' '));
       }
     } catch (cause) {
       if (needsLogin(cause)) {

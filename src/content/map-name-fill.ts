@@ -3,7 +3,9 @@ import type { ContentRevision, TripDataset } from '../contracts/v2';
 import { mapNameLimits, type MapNameRequest } from '../map-name-contract';
 import type { ContentRepository } from '../repository';
 import { aiFetch } from './ai-client';
+import { hasNonLatinLetter } from './map-links';
 import { saveMapName } from './map-name-save';
+import { mapProviderOf } from './map-provider';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 type Region = Extract<ContentRevision, { kind: 'region' }>;
@@ -35,6 +37,7 @@ export async function fillMapNames(
   regions: readonly Region[],
 ) {
   let filled = 0;
+  let missed = 0;
   for (let start = 0; start < places.length; start += mapNameLimits.placesPerCall) {
     const batch = places.slice(start, start + mapNameLimits.placesPerCall);
     const request: MapNameRequest = {
@@ -48,14 +51,18 @@ export async function fillMapNames(
     const unknown: string[] = [];
     for (const [index, place] of batch.entries()) {
       const name = names[index]?.trim();
-      if (name) {
-        await saveMapName(repo, header.tripId, place, name);
+      // 영어로 받아야 하는 곳에 다른 글자가 오면 저장하지 않는다(같은 장소를 되풀이해 묻지 않도록).
+      if (name && !(mapProviderOf(header.defaultTimeZone) === 'google' && hasNonLatinLetter(name))) {
+        // 전에 쓰던 검색어는 지우지 않고 뒤에 남긴다.
+        const kept = { ...place, payload: { ...place.payload, aliases: ['', ...place.payload.aliases] } };
+        await saveMapName(repo, header.tripId, kept, name);
         filled++;
       } else {
         unknown.push(triedMark(place));
       }
     }
+    missed += unknown.length;
     localStorage.setItem(triedKey, JSON.stringify([...tried(), ...unknown]));
   }
-  return filled;
+  return { filled, missed };
 }

@@ -2091,7 +2091,7 @@ export function ContentApp() {
                     />
                     {plan && target.kind === 'place' && !historical && meta?.mode === 'v2' ? (
                       <button className="primary" onClick={() => setSchedulePlace({ placeId: target.id })}>
-                        일정에 넣기
+                        일정에 연결
                       </button>
                     ) : null}
                     {canEditPrep && target.kind === 'place' && needsBooking(activePlaces, target.id) ? (
