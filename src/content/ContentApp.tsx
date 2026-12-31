@@ -6,7 +6,6 @@ import './design-hig.css';
 import { looseBookings, staysOn } from './day-summary';
 import { mapDirectionsUrl, mapSearchUrl, needsMapName, placeQuery } from './map-links';
 import { MapNameFill } from './MapNameFill';
-import { MapProviderContext, mapProviderOf } from './map-provider';
 import { browserStorage } from '../guide-import/draft';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -347,7 +346,6 @@ export function ContentApp() {
       (selected && !hiddenTrips.includes(selected) ? selected : undefined) ?? nearestTrip(headers, hiddenTrips),
     header = headers.find((h) => h.tripId === tripId),
     currentPlanId = planId || header?.currentPlanVersionId;
-  const mapProvider = mapProviderOf(header?.defaultTimeZone);
   // 홈 화면 앱은 하루 넘게 켜진 채 이어질 수 있다. 다시 보일 때 여행 날짜가 바뀌었으면 오늘을 다시 정한다.
   useEffect(() => {
     if (!header) {
@@ -987,7 +985,7 @@ export function ContentApp() {
     </label>
   );
   return (
-    <MapProviderContext.Provider value={mapProvider}>
+    <>
       <div className="content-app journey-layout">
         <header ref={topbarRef} className="journey-topbar">
           <a className="brand" aria-label="여행 가이드 열기" href={workspaceUrl('content', location.search)}>
@@ -1496,7 +1494,6 @@ export function ContentApp() {
                                   catalog.find(
                                     (content) => content.kind === 'map-target' && content.entityId === i.mapTargetId,
                                   ),
-                                  mapProvider,
                                 );
                                 const menuActions: MenuAction[] = [
                                   ...(dayRecords?.byActivity.get(i.activityId)
@@ -1522,17 +1519,11 @@ export function ContentApp() {
                                     ? [
                                         {
                                           label: '지도에서 보기',
-                                          href: mapSearchUrl(
-                                            placeQuery(targetPlace, catalogRegionContents),
-                                            mapProvider,
-                                          ),
+                                          href: mapSearchUrl(placeQuery(targetPlace, catalogRegionContents)),
                                         },
                                         {
                                           label: '길찾기',
-                                          href: mapDirectionsUrl(
-                                            placeQuery(targetPlace, catalogRegionContents),
-                                            mapProvider,
-                                          ),
+                                          href: mapDirectionsUrl(placeQuery(targetPlace, catalogRegionContents)),
                                         },
                                       ]
                                     : []),
@@ -2360,11 +2351,11 @@ export function ContentApp() {
                       <p key={m.entityId}>
                         {m.payload.label} ·{' '}
                         {m.payload.mapKind === 'place' ? (
-                          <a href={mapHref(m, mapProvider)} target="_blank" rel="noreferrer">
+                          <a href={mapHref(m)} target="_blank" rel="noreferrer">
                             외부 지도 열기
                           </a>
                         ) : m.payload.mapKind === 'route' ? (
-                          <a href={mapHref(m, mapProvider)} target="_blank" rel="noreferrer">
+                          <a href={mapHref(m)} target="_blank" rel="noreferrer">
                             외부 동선 열기
                           </a>
                         ) : (
@@ -3141,7 +3132,7 @@ export function ContentApp() {
           />
         ) : null}
       </div>
-    </MapProviderContext.Provider>
+    </>
   );
 }
 /** 숙박 줄의 시각. 날짜는 날짜 머리에 이미 있으므로 체크인 시각이나 원문 표현이 있을 때만 붙인다. */

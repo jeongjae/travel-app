@@ -5,7 +5,6 @@ import type { ContentRepository } from '../repository';
 import { aiFetch } from './ai-client';
 import { hasNonLatinLetter } from './map-links';
 import { saveMapName } from './map-name-save';
-import { mapProviderOf } from './map-provider';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 type Region = Extract<ContentRevision, { kind: 'region' }>;
@@ -52,7 +51,8 @@ export async function fillMapNames(
     for (const [index, place] of batch.entries()) {
       const name = names[index]?.trim();
       // 영어로 받아야 하는 곳에 다른 글자가 오면 저장하지 않는다(같은 장소를 되풀이해 묻지 않도록).
-      if (name && !(mapProviderOf(header.defaultTimeZone) === 'google' && hasNonLatinLetter(name))) {
+      // 한국 시간대 여행은 애초에 채우지 않는다.
+      if (name && !hasNonLatinLetter(name)) {
         // 전에 쓰던 검색어는 지우지 않고 뒤에 남긴다.
         const kept = { ...place, payload: { ...place.payload, aliases: ['', ...place.payload.aliases] } };
         await saveMapName(repo, header.tripId, kept, name);

@@ -9,7 +9,7 @@ export function mapNamePrompt(places: readonly Target[]) {
 ${places.map((place, index) => `| ${index + 1} | ${[place.name, place.region && `(${place.region})`].filter(Boolean).join(' ')} |  |`).join('\n')}
 
 규칙
-- 지도 검색어는 영어 공식 이름(한국은 한글, 중국 본토는 중국어)으로, 필요하면 도시 이름을 붙입니다.
+- 지도 검색어는 영어 공식 이름(한국은 한글)으로, 필요하면 도시 이름을 붙입니다.
 - 확실하지 않으면 지어내지 말고 빈칸으로 둡니다.
 - 번호는 바꾸지 말고, 같은 표 하나로만 답해 주세요.
 `;

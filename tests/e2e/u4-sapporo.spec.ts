@@ -141,6 +141,9 @@ test('삿포로 대본 v2: 새 여행→가이드→계획(변경 이유)→현�
   const source = `u4-src-${project}`;
   const destination = `u4-dst-${project}`;
 
+  // 대본의 여행은 2026-12-31에 시작한다. 실제 날짜가 여행 중이면 화면이 달라지므로 준비 시점을 여행 전으로 고정한다.
+  await page.clock.setFixedTime(new Date('2026-12-20T00:00:00Z'));
+
   await test.step('S1 · 새 여행: 기간·시간대 자동 적용', async () => {
     await page.goto(space(source));
     await openTripMenu(page);
