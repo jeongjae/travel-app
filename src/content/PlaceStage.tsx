@@ -74,7 +74,7 @@ function CandidateDetail({ candidate }: { candidate: PlaceCandidate }) {
 }
 
 /**
- * 장소 단계: 새 장소 후보를 보이고 고른 것만 `CreateContentBatch`로 만든다(한 번에 최대 20개).
+ * 장소 단계: 새 장소 후보를 보이고 고른 것만 `CreateContentBatch`로 만든다(저장 한 번에 콘텐츠 최대 20개).
  * 같은 이름의 기존 장소가 있으면 "연결" 후보로만 보이고 자동으로 합치지 않는다.
  */
 export function PlaceStage({ repo, tripId, candidates, existingLines, regions, onDone, onSkip }: StageProps) {
@@ -111,12 +111,12 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
     try {
       const pending = creates.filter((candidate) => !createdRef.current.has(candidate.name));
       const regionsToMake = makeRegions ? missingRegionNames(pending, [...regions, ...createdRegionsRef.current]) : [];
-      if (regionsToMake.length) {
+      for (const names of chunkPlaces(regionsToMake)) {
         const header = (await repo.list()).find((row) => row.tripId === tripId);
         if (!header) {
           throw new Error('여행을 찾을 수 없습니다.');
         }
-        const contents = regionsToMake.map((name) => newRegionContent(tripId, name));
+        const contents = names.map((name) => newRegionContent(tripId, name));
         const result = await repo.execute(
           command(tripId, 'CreateContentBatch', { create: contents, updateOwners: [] }, header.domainRevision),
         );
@@ -137,6 +137,7 @@ export function PlaceStage({ repo, tripId, candidates, existingLines, regions, o
           const linked = { ...place, payload: { ...place.payload, guideId: guide.entityId } };
           return { place: linked, create: [linked, guide] as unknown[] };
         }),
+        (entry) => entry.create.length,
       );
       let done = 0;
       for (const batch of batches) {
@@ -299,17 +300,17 @@ export function PlaceEditStage({
     let span: SaveSpan | undefined;
     let saved = 0;
     try {
-      if (chosenGuides.length) {
+      for (const fills of chunkPlaces(chosenGuides)) {
         const latest = await repo.get(tripId);
         const payload = buildPlaceBodyBatchPayload(
           tripId,
-          chosenGuides.map((fill) => ({ ...fill.guide, placeId: fill.entityId, placeName: fill.name })),
+          fills.map((fill) => ({ ...fill.guide, placeId: fill.entityId, placeName: fill.name })),
           activeContentsByKind(latest, 'place'),
           activeContentsByKind(latest, 'guide'),
         );
         const result = await repo.execute(command(tripId, 'CreateContentBatch', payload, latest.header.domainRevision));
         span = extendSpan(span, latest.header.domainRevision, result.domainRevision);
-        saved += chosenGuides.length;
+        saved += fills.length;
       }
       for (const edit of chosen) {
         const header = (await repo.list()).find((row) => row.tripId === tripId);

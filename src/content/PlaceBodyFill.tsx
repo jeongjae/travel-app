@@ -14,6 +14,7 @@ import {
   UNKNOWN_VALUE,
   type ParsedPlaceBody,
 } from './place-body-fill';
+import { chunkPlaces } from '../plan-update';
 import './place-body-fill.css';
 
 /**
@@ -122,15 +123,22 @@ export function PlaceBodyFillDialog({
     }
     setBusy(true);
     setError('');
+    let saved = 0;
     try {
-      const latest = await repo.get(header.tripId);
-      const latestPlaces = activeContentsByKind(latest, 'place');
-      const latestGuides = activeContentsByKind(latest, 'guide');
-      const payload = buildPlaceBodyBatchPayload(header.tripId, chosen, latestPlaces, latestGuides);
-      await repo.execute(command(header.tripId, 'CreateContentBatch', payload, latest.header.domainRevision));
-      onSaved(chosen.length);
+      for (const items of chunkPlaces(chosen)) {
+        const latest = await repo.get(header.tripId);
+        const latestPlaces = activeContentsByKind(latest, 'place');
+        const latestGuides = activeContentsByKind(latest, 'guide');
+        const payload = buildPlaceBodyBatchPayload(header.tripId, items, latestPlaces, latestGuides);
+        await repo.execute(command(header.tripId, 'CreateContentBatch', payload, latest.header.domainRevision));
+        saved += items.length;
+        // 중간에 실패해도 다시 누르면 남은 곳만 저장하도록, 저장한 곳은 선택에서 뺀다.
+        const done = new Set(items.map((item) => item.placeId));
+        setCheckedPreviewIds((prev) => prev.filter((id) => !done.has(id)));
+      }
+      onSaved(saved);
     } catch (err) {
-      setError(errorText(err));
+      setError(`${errorText(err)}${saved > 0 ? ` 이미 저장한 장소 ${saved}곳은 남아 있습니다.` : ''}`);
     } finally {
       setBusy(false);
     }
