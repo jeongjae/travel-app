@@ -127,6 +127,14 @@ describe('장소 만들기 묶음', () => {
     expect(chunks.map((chunk) => chunk.length)).toEqual([20, 20, 5]);
     expect(chunkPlaces([])).toEqual([]);
   });
+
+  it('장소와 안내를 함께 저장해도 저장 한 번이 콘텐츠 20개를 넘지 않고 짝을 가르지 않는다', () => {
+    const sizes = Array.from({ length: 31 }, (_, index) => (index === 0 ? 1 : 2));
+    const chunks = chunkPlaces(sizes, (size) => size);
+    expect(chunks.map((chunk) => chunk.length)).toEqual([10, 10, 10, 1]);
+    expect(chunks.every((chunk) => chunk.reduce((sum, size) => sum + size, 0) <= 20)).toBe(true);
+    expect(chunks.flat()).toHaveLength(31);
+  });
 });
 
 describe('장소가 든 여행: 내보내기 → 그대로 가져오기', () => {

@@ -511,11 +511,21 @@ export function buildPlaceContent(
   };
 }
 
-/** 만들 장소를 한 번에 최대 20개씩 나눈다. */
-export function chunkPlaces<T>(items: readonly T[]): T[][] {
+/**
+ * 저장 한 번(`CreateContentBatch`)의 한도는 콘텐츠 20개다. 장소와 장소 안내처럼 함께 저장할 묶음은 `sizeOf`로
+ * 콘텐츠 수를 알려 한 저장 안에 둔다.
+ */
+export function chunkPlaces<T>(items: readonly T[], sizeOf: (item: T) => number = () => 1): T[][] {
   const chunks: T[][] = [];
-  for (let index = 0; index < items.length; index += PLACE_BATCH_SIZE) {
-    chunks.push(items.slice(index, index + PLACE_BATCH_SIZE));
+  let used = PLACE_BATCH_SIZE;
+  for (const item of items) {
+    const size = sizeOf(item);
+    if (used + size > PLACE_BATCH_SIZE) {
+      chunks.push([]);
+      used = 0;
+    }
+    chunks[chunks.length - 1].push(item);
+    used += size;
   }
   return chunks;
 }

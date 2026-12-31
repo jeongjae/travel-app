@@ -201,3 +201,31 @@ test('새 여행의 AI로 계획 만들기 요청서에 추가 질문과 일정 
   expect(request).not.toContain('바뀐 부분만 돌려줘');
   await shot(page, '6-new-trip-questions');
 });
+
+test('장소와 장소 안내가 20개를 넘어도 모두 만들고 같은 글을 적용한다', async ({ page }) => {
+  await createEmptyTrip(page);
+  await openFirstPlan(page);
+  const request = await requestText(page);
+  const names = Array.from({ length: 12 }, (_, index) => `가상 장소 ${index + 1}`);
+  const places = [
+    '## 장소',
+    '| ID | 이름 | 지도 검색어 | 지역 | 설명 | 영업시간 | 링크 | 종류 | 휴무일 | 예약 |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    ...names.map((name) => `|  | ${name} | ${name} | 가상 지역 | 시험 장소 | 확인 필요 |  | 명소 |  |  |`),
+  ];
+  const guides = names.flatMap((name) => [
+    `### ${name}`,
+    '- 소개: 시험용 소개',
+    '- 볼거리: 시험용 볼거리',
+    '- 이용 정보: 확인 필요',
+    '- 확인일: 확인 필요',
+    '- 출처: 확인 필요',
+    '',
+  ]);
+  const reply = [replyFrom(request, ['2027-03-01', '2027-03-02']), '', ...places, '', '## 장소 안내', '', ...guides];
+  await paste(page, reply.join('\n'));
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '장소 12개 만들기' }).click();
+  await expect(dialog.getByRole('button', { name: /적용/ })).toBeVisible();
+  await apply(page);
+});
