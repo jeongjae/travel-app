@@ -227,7 +227,7 @@ test('해외 장소의 빈 지도 검색어는 로그인돼 있으면 AI가 채�
   await page.addInitScript(() =>
     sessionStorage.setItem('travel-app-ai-token', JSON.stringify({ token: 't', expiresAt: '2099-01-01T00:00:00Z' })),
   );
-  const names: Record<string, string> = { '가상 공항': '上海浦东国际机场', '가상 라멘집': '外滩 上海' };
+  const names: Record<string, string> = { '가상 공항': 'Shanghai Pudong Airport', '가상 라멘집': 'The Bund Shanghai' };
   await page.route('**/api/map-names', async (route) => {
     const { places } = route.request().postDataJSON() as { places: { name: string }[] };
     await route.fulfill({ json: { names: places.map((place) => names[place.name] ?? '') } });
@@ -240,8 +240,8 @@ test('해외 장소의 빈 지도 검색어는 로그인돼 있으면 AI가 채�
   await ensureDayView(page);
   await expect(page.getByText('지도 검색어 2곳을 AI가 채웠습니다.')).toBeVisible();
   const route = page.getByRole('link', { name: /이 날 동선 열기/ });
-  await expect(route).toHaveAttribute('href', /^https:\/\/maps\.apple\.com\/directions/);
+  await expect(route).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\//);
   const href = new URL((await route.getAttribute('href')) ?? '');
-  expect(href.searchParams.get('source')).toBe('上海浦东国际机场');
-  expect(href.searchParams.getAll('waypoint')).toEqual(['外滩 上海']);
+  expect(href.searchParams.get('origin')).toBe('Shanghai Pudong Airport');
+  expect(href.searchParams.get('waypoints')).toBe('The Bund Shanghai');
 });

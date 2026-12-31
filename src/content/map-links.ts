@@ -1,5 +1,4 @@
 import type { ContentRevision } from '../contracts/v2';
-import { mapProviderOf, type MapProvider } from './map-provider';
 
 type Place = Extract<ContentRevision, { kind: 'place' }>;
 type Region = Extract<ContentRevision, { kind: 'region' }>;
@@ -20,34 +19,17 @@ export function placeQuery(place: Place, regions: readonly Region[]) {
   return regionName && !name.includes(regionName) ? `${name} ${regionName}` : name;
 }
 
-/** Apple 지도 통합 URL: https://developer.apple.com/documentation/mapkit/unified-map-urls (iOS 18.4 이상). */
-const APPLE_MAPS = 'https://maps.apple.com';
-
-export function mapSearchUrl(query: string, provider: MapProvider = 'google') {
-  return provider === 'apple'
-    ? `${APPLE_MAPS}/search?query=${encodeURIComponent(query)}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+export function mapSearchUrl(query: string) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 /** 출발지를 비우면 지도 앱이 현재 위치에서 출발한다. */
-export function mapDirectionsUrl(destination: string, provider: MapProvider = 'google') {
-  return provider === 'apple'
-    ? `${APPLE_MAPS}/directions?destination=${encodeURIComponent(destination)}`
-    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+export function mapDirectionsUrl(destination: string) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
 
 /** 출발지·경유지·도착지를 지정한 동선. */
-export function mapRouteUrl(
-  origin: string,
-  destination: string,
-  waypoints: readonly string[],
-  provider: MapProvider = 'google',
-) {
-  if (provider === 'apple') {
-    const params = new URLSearchParams({ source: origin, destination });
-    waypoints.forEach((waypoint) => params.append('waypoint', waypoint));
-    return `${APPLE_MAPS}/directions?${params.toString().replaceAll('+', '%20')}`;
-  }
+export function mapRouteUrl(origin: string, destination: string, waypoints: readonly string[]) {
   const params = new URLSearchParams({
     api: '1',
     origin,
@@ -65,7 +47,6 @@ export function hasNonLatinLetter(text: string) {
 /**
  * AI가 지도 검색어를 채워야 하는 장소인가. 한국 시간대 여행은 한글 이름으로 찾을 수 있다.
  * 그 밖의 해외는 영어가 기본이라, 검색어가 비었거나 영어가 아닌 글자면 채운다.
- * 중국 본토(Apple 지도)는 중국어 검색어를 그대로 둔다.
  */
 export function needsMapName(place: Place, timeZone: string | undefined) {
   if (timeZone === 'Asia/Seoul') {
@@ -75,5 +56,5 @@ export function needsMapName(place: Place, timeZone: string | undefined) {
   if (!search) {
     return /[가-힣]/.test(place.payload.name);
   }
-  return mapProviderOf(timeZone) === 'google' && hasNonLatinLetter(search);
+  return hasNonLatinLetter(search);
 }
