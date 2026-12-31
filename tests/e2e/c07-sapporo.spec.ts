@@ -376,6 +376,9 @@ test('삿포로 가상 여행 대본: 준비→계획 변경→현장 기록(연
   const source = `c07-src-${project}`;
   const destination = `c07-dst-${project}`;
 
+  // 대본의 여행 기간에 실제 날짜가 들어가면 화면이 달라지므로 준비 시점을 여행 전으로 고정한다.
+  await page.clock.setFixedTime(new Date('2026-12-20T00:00:00Z'));
+
   await test.step('S1 · C-S1 지역 없는 새 여행 만들기', async () => {
     await page.goto(space(source));
     await createTrip(page);
